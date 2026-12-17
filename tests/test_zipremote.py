@@ -63,3 +63,53 @@ def test_plan_by_crc_of_previous_generation(archive):
     assert not any(p.needs_fetch for p in oversized)
     with pytest.raises(SourceIntegrityError):
         plan_members(members, crc, key=key, only=('tbAusente.csv',))
+
+
+def forge(member, **changes):
+    fields = {
+        'name': member.name,
+        'compressed_size': member.compressed_size,
+        'uncompressed_size': member.uncompressed_size,
+        'local_header_offset': member.local_header_offset,
+        'crc32': member.crc32,
+        'method': member.method,
+    }
+    return type(member)(**{**fields, **changes})
+
+
+def test_decompression_stops_at_the_declared_size(tmp_path):
+    import tracemalloc
+
+    path = tmp_path / 'bomba.zip'
+    with zipfile.ZipFile(path, 'w') as zf:
+        zf.writestr('zeros.csv', b'\x00' * 5_000_000, compress_type=zipfile.ZIP_DEFLATED)
+    transport = LocalTransport(tmp_path)
+    member = forge(list_members(transport, path.name, path.stat().st_size)[0], uncompressed_size=10)
+    tracemalloc.start()
+    try:
+        with pytest.raises(SourceIntegrityError, match='além dos 10 bytes'):
+            fetch_member(transport, path.name, member)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 1_000_000
+
+
+def test_stored_member_sizes_must_agree(archive):
+    transport, name, size = archive
+    stored = next(m for m in list_members(transport, name, size) if m.method == 0)
+    with pytest.raises(SourceIntegrityError, match='guardado'):
+        fetch_member(transport, name, forge(stored, uncompressed_size=stored.uncompressed_size - 1))
+
+
+@pytest.mark.parametrize('offset', [20, 24, 42])
+def test_zip64_member_is_refused(tmp_path, offset):
+    path = tmp_path / 'z64.zip'
+    with zipfile.ZipFile(path, 'w') as zf:
+        zf.writestr('a.csv', b'abc')
+    data = bytearray(path.read_bytes())
+    central = data.rfind(b'PK\x01\x02')
+    data[central + offset : central + offset + 4] = b'\xff\xff\xff\xff'
+    path.write_bytes(bytes(data))
+    with pytest.raises(SourceIntegrityError, match='ZIP64'):
+        list_members(LocalTransport(tmp_path), path.name, len(data))

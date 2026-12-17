@@ -68,6 +68,8 @@ def list_members(transport: Transport, name: str, total_size: int) -> list[Membe
         crc, compressed, raw = struct.unpack('<III', directory[i + 16 : i + 28])
         name_len, extra_len, comment_len = struct.unpack('<HHH', directory[i + 28 : i + 34])
         local = struct.unpack('<I', directory[i + 42 : i + 46])[0]
+        if 0xFFFFFFFF in (compressed, raw, local):
+            raise SourceIntegrityError('ZIP64 ainda não é suportado.')
         member_name = directory[i + 46 : i + 46 + name_len].decode('cp437')
         members.append(Member(member_name, compressed, raw, local, crc, method))
         i += 46 + name_len + extra_len + comment_len
@@ -79,6 +81,9 @@ def list_members(transport: Transport, name: str, total_size: int) -> list[Membe
 def fetch_member(transport: Transport, name: str, member: Member, *, chunk_bytes: int = CHUNK_BYTES) -> bytes:
     """Busca e descomprime um membro e confere o CRC-32 declarado.
 
+    A saída nunca passa do tamanho cru declarado no índice: a descompressão para no
+    primeiro byte a mais, sem expandir o resto em memória.
+
     Raises:
         SourceIntegrityError: Cabeçalho local, método, tamanho ou CRC divergente.
     """
@@ -87,18 +92,38 @@ def fetch_member(transport: Transport, name: str, member: Member, *, chunk_bytes
         raise SourceIntegrityError(f'Cabeçalho local inesperado em {member.name}.')
     if member.method not in {0, 8}:
         raise SourceIntegrityError(f'Método de compressão {member.method} não suportado em {member.name}.')
+    limit = member.uncompressed_size
+    if member.method == 0 and member.compressed_size != limit:
+        raise SourceIntegrityError(
+            f'{member.name}: membro guardado com {member.compressed_size} bytes, o índice declarou {limit}.'
+        )
     name_len, extra_len = struct.unpack('<HH', header[26:30])
     begin = member.local_header_offset + 30 + name_len + extra_len
     decompressor = zlib.decompressobj(-zlib.MAX_WBITS) if member.method == 8 else None
     parts: list[bytes] = []
+    produced = 0
+
+    def keep(out: bytes) -> None:
+        nonlocal produced
+        produced += len(out)
+        if produced > limit:
+            raise SourceIntegrityError(f'{member.name}: expande além dos {limit} bytes declarados.')
+        parts.append(out)
+
     read = 0
     while read < member.compressed_size:
         end = min(begin + read + chunk_bytes - 1, begin + member.compressed_size - 1)
         chunk = transport.read_range(name, begin + read, end)
-        parts.append(decompressor.decompress(chunk) if decompressor else chunk)
+        if decompressor is None:
+            keep(chunk)
+        else:
+            # Pede no máximo um byte além do que falta: passar disso já é divergência.
+            keep(decompressor.decompress(chunk, limit - produced + 1))
+            if decompressor.unconsumed_tail:
+                raise SourceIntegrityError(f'{member.name}: expande além dos {limit} bytes declarados.')
         read = end - begin + 1
     if decompressor is not None:
-        parts.append(decompressor.flush())
+        keep(decompressor.flush())
     content = b''.join(parts)
     if len(content) != member.uncompressed_size:
         raise SourceIntegrityError(
