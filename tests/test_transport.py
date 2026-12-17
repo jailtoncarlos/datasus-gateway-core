@@ -168,7 +168,11 @@ def test_other_refusals_and_bad_formats_raise(ftp):
 
 def test_range_returns_exact_bytes_after_short_and_refused_attempts(ftp):
     transport, sleeps = make()
-    ftp.script = {'ranges': [10, error_perm('550 The specified network name is no longer available'), 64]}
+    # 550 transitório do DATASUS com o arquivo presente na listagem: repete.
+    ftp.script = {
+        'names': ['X.zip'],
+        'ranges': [10, error_perm('550 The specified network name is no longer available'), 64],
+    }
     assert transport.read_range('X.zip', 100, 163) == DATA[100:164]
     assert sleeps == [1, 2]
 
@@ -219,3 +223,41 @@ def test_real_datasus_ftp_listing_metadata_and_range():
     assert validators.modified and len(validators.modified) >= 14
     assert len(transport.read_range(latest, 0, 65535)) == 65536
     assert transport.read_range(latest, 0, 3) == b'PK\x03\x04'
+
+
+def refuse_retr(self, command, callback, blocksize):
+    raise error_perm('550 The system cannot find the file specified.')
+
+
+def test_missing_file_is_unavailable_and_not_retried(ftp, tmp_path, monkeypatch):
+    client, sleeps = make()
+    monkeypatch.setattr(ftp, 'retrbinary', refuse_retr)
+    ftp.script = {'names': ['OUTRO.dbc'], 'ranges': [error_perm('550 The system cannot find the file specified.')]}
+    with pytest.raises(SourceUnavailableError, match='Arquivo ausente'):
+        client.download('PAPR2607.dbc', lambda block: None)
+    with pytest.raises(SourceUnavailableError, match='Arquivo ausente'):
+        client.read_range('PAPR2607.dbc', 10, 20)
+    assert sleeps == []
+    assert sum(1 for entry in ftp.log if entry[0] == 'connect') == 2
+    local = LocalTransport(tmp_path)
+    with pytest.raises(SourceUnavailableError):
+        local.download('PAPR2607.dbc', lambda block: None)
+    with pytest.raises(SourceUnavailableError):
+        local.read_range('PAPR2607.dbc', 10, 20)
+
+
+def test_wrong_directory_stays_a_configuration_error(ftp):
+    client, sleeps = make()
+    ftp.script = {'cwd_error': True}
+    with pytest.raises(GatewayError) as caught:
+        client.download('PAPR2607.dbc', lambda block: None)
+    assert not isinstance(caught.value, SourceUnavailableError)
+
+
+def test_transient_550_on_listed_file_is_not_absence(ftp, monkeypatch):
+    client, _ = make()
+    monkeypatch.setattr(ftp, 'retrbinary', refuse_retr)
+    ftp.script = {'names': ['PAPR2607.dbc']}
+    with pytest.raises(GatewayError) as caught:
+        client.download('PAPR2607.dbc', lambda block: None)
+    assert not isinstance(caught.value, SourceUnavailableError)

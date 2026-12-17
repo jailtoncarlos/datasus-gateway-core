@@ -76,7 +76,11 @@ class Transport(Protocol):
         ...
 
     def download(self, name: str, receive: Callable[[bytes], None]) -> None:
-        """Entrega o arquivo em blocos ao consumidor."""
+        """Entrega o arquivo em blocos ao consumidor.
+
+        Raises:
+            SourceUnavailableError: Arquivo ausente, em qualquer transporte.
+        """
         ...
 
     def metadata(self, name: str) -> RemoteValidators:
@@ -84,7 +88,11 @@ class Transport(Protocol):
         ...
 
     def read_range(self, name: str, start: int, end: int) -> bytes:
-        """Devolve exatamente os bytes de `start` a `end`, inclusive."""
+        """Devolve exatamente os bytes de `start` a `end`, inclusive.
+
+        Raises:
+            SourceUnavailableError: Arquivo ausente, em qualquer transporte.
+        """
         ...
 
     def url(self, name: str) -> str:
@@ -171,6 +179,23 @@ class FtpTransport:
             raise
         return ftp
 
+    def _absent(self, ftp: FTP, name: str, exc: error_perm) -> SourceUnavailableError | None:
+        """Decide se o 550 do `RETR` é arquivo ausente, que não se repete.
+
+        Nem todo 550 é ausência: o FTP do DATASUS responde `550 The specified network name is
+        no longer available` de forma transitória para arquivo que existe (medido pelo
+        cnes-gateway em 16/09/2026). Por isso a mesma conexão lista o diretório: só o nome fora
+        da listagem é ausência. Se a listagem falhar, vale recusa transitória. O 550 do `cwd`
+        não passa por aqui: diretório errado é configuração e sobe como `GatewayError`.
+        """
+        if str(exc)[:3] != '550':
+            return None
+        try:
+            listed = {Path(item).name for item in ftp.nlst()}
+        except all_errors:
+            return None
+        return None if name in listed else SourceUnavailableError(f'Arquivo ausente: {self.url(name)}.')
+
     def list_names(self, pattern: str) -> list[str]:
         """Lista o diretório; falha do servidor não significa diretório vazio."""
         try:
@@ -186,7 +211,12 @@ class FtpTransport:
         check_name(name, self.allowed)
         try:
             with self._connect() as ftp:
-                ftp.retrbinary(f'RETR {name}', receive, blocksize=BLOCK_SIZE)
+                try:
+                    ftp.retrbinary(f'RETR {name}', receive, blocksize=BLOCK_SIZE)
+                except error_perm as exc:
+                    if (missing := self._absent(ftp, name, exc)) is not None:
+                        raise missing from exc
+                    raise
         except all_errors as exc:
             raise GatewayError(f'Falha ao transferir {self.url(name)}.') from exc
 
@@ -230,7 +260,13 @@ class FtpTransport:
                 try:
                     ftp.voidcmd('TYPE I')
                     # Sem REST quando a faixa começa no início: o servidor às vezes não responde a ele.
-                    with ftp.transfercmd(f'RETR {name}', rest=start or None) as connection:
+                    try:
+                        connection = ftp.transfercmd(f'RETR {name}', rest=start or None)
+                    except error_perm as exc:
+                        if (missing := self._absent(ftp, name, exc)) is not None:
+                            raise missing from exc
+                        raise
+                    with connection:
                         while len(buffer) < expected:
                             chunk = connection.recv(min(8192, expected - len(buffer)))
                             if not chunk:
