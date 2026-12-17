@@ -76,3 +76,15 @@ def test_decompresses_in_the_directory_given_and_cleans_up(tmp_path):
     for _ in read_dbc(path, frozenset(ROW), temp_dir=work):
         assert any(work.iterdir())
     assert not any(work.iterdir())
+
+
+def test_ceiling_and_header_fail_at_the_call_not_at_the_first_next(tmp_path):
+    path, _ = dbc(tmp_path, [ROW])
+    with pytest.raises(ValueError):
+        read_dbc(path, frozenset(ROW), max_dbf_bytes=0)
+    with pytest.raises(SourceIntegrityError, match='acima do teto'):
+        read_dbc(path, frozenset(ROW), max_dbf_bytes=32)
+    short = tmp_path / 'short-call.dbc'
+    short.write_bytes(b'\x03' * 10)
+    with pytest.raises(SourceIntegrityError, match='incompleto'):
+        read_dbc(short, frozenset())

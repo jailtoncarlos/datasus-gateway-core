@@ -41,6 +41,8 @@ def read_dbc(
 
     O teto vale para o DBF expandido e é conferido pelo cabeçalho antes da
     descompactação. O padrão é 1 GiB; arquivos maiores exigem teto informado.
+    O teto e o cabeçalho são validados na chamada; a descompactação e a
+    leitura acontecem ao iterar.
 
     Args:
         path: Arquivo `.dbc`.
@@ -60,6 +62,12 @@ def read_dbc(
         raise SourceIntegrityError(
             f'DBF declarado com {expected} bytes, acima do teto de {max_dbf_bytes} bytes; informe max_dbf_bytes.'
         )
+    return _decompressed_rows(path, required_fields, expected, temp_dir)
+
+
+def _decompressed_rows(
+    path: Path, required_fields: frozenset[str], expected: int, temp_dir: Path | None
+) -> Iterator[dict[str, bytes]]:
     with tempfile.TemporaryDirectory(prefix='datasus-dbf-', dir=temp_dir) as directory:
         target = Path(directory) / 'records.dbf'
         try:
