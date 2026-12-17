@@ -13,6 +13,40 @@ O pacote oferece o que é comum aos sistemas do DATASUS:
 
 Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, regras de negócio e projeções. O pacote não calcula indicadores.
 
+## Módulos (v0.1.0)
+
+| Módulo | O que entrega | Origem |
+|---|---|---|
+| `transport` | `FtpTransport(host, directory, allowed=…)` com listagem, download, `MDTM`/`SIZE` e leitura por faixa com repetição; `LocalTransport` com o mesmo contrato | `source.py` e `catalog.py` do sia-sus-gateway; `bulk.py` e `extractor/acquisition.py` do cnes-gateway |
+| `dbc` | `read_dbc` e `read_dbf` com teto explícito do DBF expandido e checagem de truncamento | `reader.py` do sia-sus-gateway |
+| `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-gateway; `store.py` do cnes-gateway |
+| `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-gateway |
+| `provenance` | `SourceFile`, `Listing` e `Batch`: o que um adaptador F01 precisa, sem o F01 | `Provenance` do sia-sus-gateway |
+
+O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
+
+### Cache de original e objeto derivado
+
+- **Cache de original** (`FileCache`): os bytes do arquivo como a fonte os entregou, gravados como `<sha256><extensão>`, com o ponteiro `current.json` escrito só depois do hash conferido. Nada nele é recalculável: perder o cache é perder a edição observada, e a leitura offline confere tamanho e hash antes de usar.
+- **Objeto derivado** (`verify_object`, `atomic_json`): o que se calcula a partir de um original (um DBF expandido, um recorte, um manifesto de lote). Pode ser refeito a partir do original, e o registro guarda caminho, tamanho e hash para conferência estrita.
+
+## Instalação
+
+Por tag, sem índice de pacotes:
+
+```toml
+dependencies = ["datasus-gateway-core @ git+ssh://git@github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
+```
+
+Versão em SemVer. Uma tag publicada nunca é movida.
+
+## Testes
+
+```sh
+uv run pytest            # sem rede
+uv run pytest -m network # consulta o FTP real do DATASUS
+```
+
 ## Evolução planejada
 
 Na versão 0.2, extrair esse código do sia-sus-gateway com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-gateway e o sih-sus-gateway usarem essa versão. O sim-sus-gateway já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
