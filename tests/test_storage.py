@@ -142,6 +142,8 @@ def test_batch_manifest_is_written_only_after_every_part(tmp_path, remote):
     batch, paths = store.acquire_batch('PARR2601.dbc.month.json', 'PARR2601*.dbc', part_of)
     assert batch.complete and batch.listing.names == ('PARR2601a.dbc', 'PARR2601b.dbc')
     assert batch.listing.observed_at == NOW
+    written = (store.root / 'PARR2601.dbc.month.json').read_bytes()
+    assert written == canonical(json.loads(written))
     assert store.acquire_batch('PARR2601.dbc.month.json', 'PARR2601*.dbc', part_of, refresh=False) == (batch, paths)
     (remote / 'PARR2601c.dbc').write_bytes(b'z' * 40)
     (remote / 'PARR2601b.dbc').unlink()

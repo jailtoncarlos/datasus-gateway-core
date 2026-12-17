@@ -261,7 +261,8 @@ class FileCache:
         acquired = [self.acquire(name) for name in names]
         listing = Listing(self.transport.url(pattern).rsplit('/', 1)[0] + '/', observed_at, tuple(names), pattern)
         batch = Batch(listing, tuple(source for _, source in acquired))
-        atomic_write(pointer, json.dumps(self._batch_json(batch, part_of), ensure_ascii=False).encode())
+        # JSON canônico, como o current.json: bytes estáveis. A leitura do .month.json do sia não depende dos bytes.
+        atomic_json(pointer, self._batch_json(batch, part_of))
         return batch, tuple(path for path, _ in acquired)
 
     @staticmethod
