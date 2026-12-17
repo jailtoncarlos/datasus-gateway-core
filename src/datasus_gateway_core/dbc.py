@@ -1,0 +1,96 @@
+"""Descompactação DBC e leitura DBF com teto explícito e checagem de truncamento."""
+
+import struct
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+
+import datasus_dbc
+from dbfread import DBF
+
+from datasus_gateway_core.errors import LayoutError, SourceIntegrityError
+
+GIB = 1024**3
+DEFAULT_MAX_DBF_BYTES = GIB
+
+
+def declared_dbf_size(path: Path) -> int:
+    """Tamanho do DBF expandido segundo o cabeçalho, sem descompactar.
+
+    Raises:
+        SourceIntegrityError: Se o cabeçalho estiver incompleto ou incoerente.
+    """
+    with Path(path).open('rb') as stream:
+        header = stream.read(32)
+    if len(header) != 32:
+        raise SourceIntegrityError('Cabeçalho DBC incompleto.')
+    count, header_size, record_size = struct.unpack_from('<IHH', header, 4)
+    if header_size < 33 or record_size < 1:
+        raise SourceIntegrityError('Cabeçalho DBC com tamanhos inválidos.')
+    return int(header_size) + int(count) * int(record_size)
+
+
+def read_dbc(
+    path: Path,
+    required_fields: frozenset[str],
+    *,
+    max_dbf_bytes: int = DEFAULT_MAX_DBF_BYTES,
+    temp_dir: Path | None = None,
+) -> Iterator[dict[str, bytes]]:
+    """Descompacta para um temporário e projeta os campos pedidos, em bytes crus.
+
+    O teto vale para o DBF expandido e é conferido pelo cabeçalho antes da
+    descompactação. O padrão é 1 GiB; arquivos maiores exigem teto informado.
+    O teto e o cabeçalho são validados na chamada; a descompactação e a
+    leitura acontecem ao iterar.
+
+    Args:
+        path: Arquivo `.dbc`.
+        required_fields: Campos que precisam existir; só eles são entregues.
+        max_dbf_bytes: Teto do DBF expandido.
+        temp_dir: Onde descompactar; o padrão é o temporário do sistema.
+
+    Raises:
+        ValueError: Se o teto não for positivo.
+        SourceIntegrityError: Cabeçalho, tamanho ou fluxo comprimido divergente.
+        LayoutError: Campo obrigatório ausente.
+    """
+    if max_dbf_bytes <= 0:
+        raise ValueError('O limite de bytes do DBF deve ser positivo.')
+    expected = declared_dbf_size(path)
+    if expected > max_dbf_bytes:
+        raise SourceIntegrityError(
+            f'DBF declarado com {expected} bytes, acima do teto de {max_dbf_bytes} bytes; informe max_dbf_bytes.'
+        )
+    return _decompressed_rows(path, required_fields, expected, temp_dir)
+
+
+def _decompressed_rows(
+    path: Path, required_fields: frozenset[str], expected: int, temp_dir: Path | None
+) -> Iterator[dict[str, bytes]]:
+    with tempfile.TemporaryDirectory(prefix='datasus-dbf-', dir=temp_dir) as directory:
+        target = Path(directory) / 'records.dbf'
+        try:
+            datasus_dbc.decompress(str(path), str(target))
+            if not expected <= target.stat().st_size <= expected + 1:
+                raise SourceIntegrityError('Comprimento DBF divergente do cabeçalho.')
+            yield from read_dbf(target, required_fields)
+        except (ValueError, OSError, struct.error) as exc:
+            raise SourceIntegrityError('Não foi possível decodificar o arquivo DBC.') from exc
+
+
+def read_dbf(path: Path, required_fields: frozenset[str]) -> Iterator[dict[str, bytes]]:
+    """Valida os campos antes de iterar e confere, ao fim, que nenhum registro faltou.
+
+    Registros marcados como excluídos não são entregues, mas entram na conta do truncamento.
+    """
+    table = DBF(str(path), raw=True, load=False, ignorecase=False)
+    missing = required_fields.difference(table.field_names)
+    if missing:
+        raise LayoutError(f'Campos obrigatórios ausentes: {", ".join(sorted(missing))}.')
+    seen = 0
+    for row in table:
+        seen += 1
+        yield {field: row[field] for field in required_fields}
+    if seen + sum(1 for _ in table.deleted) != table.header.numrecords:
+        raise SourceIntegrityError('O arquivo DBF está truncado.')

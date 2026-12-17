@@ -1,0 +1,17 @@
+"""Erros comuns da aquisição; cada gateway pode especializá-los."""
+
+
+class GatewayError(Exception):
+    """Falha de aquisição ou leitura que o chamador deve tratar."""
+
+
+class SourceUnavailableError(GatewayError):
+    """A fonte não publica o arquivo pedido, ou não há cópia local para o modo offline."""
+
+
+class SourceIntegrityError(GatewayError):
+    """Bytes, tamanho, hash ou estrutura divergem do esperado."""
+
+
+class LayoutError(GatewayError):
+    """O arquivo não tem os campos ou o formato que o chamador exige."""
