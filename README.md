@@ -30,6 +30,8 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 - **Cache de original** (`FileCache`): os bytes do arquivo como a fonte os entregou, gravados como `<sha256><extensão>`, com o ponteiro `current.json` escrito só depois do hash conferido. Nada nele é recalculável: perder o cache é perder a edição observada, e a leitura offline confere tamanho e hash antes de usar.
 - **Objeto derivado** (`verify_object`, `atomic_json`): o que se calcula a partir de um original (um DBF expandido, um recorte, um manifesto de lote). Pode ser refeito a partir do original, e o registro guarda caminho, tamanho e hash para conferência estrita.
 
+**Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
+
 ## Instalação
 
 Por tag, sem índice de pacotes:
