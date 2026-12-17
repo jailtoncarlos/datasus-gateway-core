@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from datasus_gateway_core.transport import RemoteValidators
 
@@ -10,11 +10,15 @@ _SHA256 = re.compile(r'[0-9a-f]{64}')
 
 
 def aware(value: datetime | str) -> datetime:
-    """Converte para `datetime` com fuso; recusa instante ingênuo."""
+    """Converte para `datetime` em UTC; recusa instante ingênuo.
+
+    Um instante com outro deslocamento (por exemplo `-03:00`) é o mesmo instante e
+    é normalizado para UTC, para que a proveniência grave sempre `+00:00`.
+    """
     result = datetime.fromisoformat(value) if isinstance(value, str) else value
     if result.tzinfo is None:
         raise ValueError('Instante sem fuso; use UTC.')
-    return result
+    return result.astimezone(UTC)
 
 
 @dataclass(frozen=True)
@@ -41,10 +45,10 @@ class SourceFile:
     validators: RemoteValidators | None = None
 
     def __post_init__(self) -> None:
-        """Valida hash, tamanho e fuso."""
+        """Valida hash, tamanho e fuso; guarda o instante em UTC."""
         if not _SHA256.fullmatch(self.sha256) or self.byte_size < 0 or not self.filename:
             raise ValueError('Proveniência com hash, tamanho ou nome inválido.')
-        aware(self.downloaded_at)
+        object.__setattr__(self, 'downloaded_at', aware(self.downloaded_at))
 
     def to_json(self) -> dict[str, object]:
         """Dicionário serializável; `downloaded_at` no formato `str(datetime)`."""
@@ -90,8 +94,8 @@ class Listing:
     pattern: str
 
     def __post_init__(self) -> None:
-        """Exige fuso."""
-        aware(self.observed_at)
+        """Exige fuso; guarda o instante em UTC."""
+        object.__setattr__(self, 'observed_at', aware(self.observed_at))
 
 
 @dataclass(frozen=True)

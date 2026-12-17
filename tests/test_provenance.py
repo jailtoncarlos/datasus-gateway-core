@@ -54,3 +54,17 @@ def test_batch_is_complete_only_when_listing_and_parts_match():
     assert not Batch(listing, (a,)).complete
     with pytest.raises(ValueError):
         Listing('ftp://h/d/', datetime(2026, 12, 17), (), '*')
+
+
+def test_other_offsets_are_normalized_to_utc():
+    from datetime import timedelta, timezone
+
+    local = NOW.astimezone(timezone(timedelta(hours=-3)))
+    source = SourceFile('PAPR2607.dbc', 'ftp://h/d/PAPR2607.dbc', SHA, local, 1)
+    assert source.downloaded_at == NOW
+    assert source.downloaded_at.utcoffset() == timedelta(0)
+    assert source.to_json()['downloaded_at'] == '2026-12-17 02:46:34.682371+00:00'
+    data = {**source.to_json(), 'downloaded_at': '2026-12-16 23:46:34.682371-03:00'}
+    assert SourceFile.from_json(data).downloaded_at.tzinfo == UTC
+    listing = Listing('ftp://h/d/', local, ('PAPR2607.dbc',), 'PAPR*.dbc')
+    assert listing.observed_at.tzinfo == UTC
