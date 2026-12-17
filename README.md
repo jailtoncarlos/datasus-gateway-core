@@ -15,7 +15,7 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 
 ## Evolução planejada
 
-Na versão 0.2, extrair esse código do sia-sus-gateway com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-gateway e o sih-sus-gateway usarem essa versão. O sim-sus-gateway já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
+Na versão 0.2, extrair esse código do sia-sus-gateway com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-gateway e o sih-sus-gateway usarem essa versão. O sim-sus-gateway já nasce usando o pacote, e o cnes-gateway adota numa etapa posterior.
 
 ## Rastreabilidade
 
