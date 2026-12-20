@@ -1,0 +1,11 @@
+name: Hierarquia de issues no PR
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  topology:
+    uses: jailtoncarlos/.github/.github/workflows/pr-topology.yml@7f81db8e1d3a01441345713d5d834639d753c25d
