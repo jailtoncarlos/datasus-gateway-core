@@ -1,8 +1,23 @@
 import zipfile
+import zlib
 
 import pytest
 
 from datasus_gateway_core import LocalTransport, SourceIntegrityError, fetch_member, list_members, plan_members
+from datasus_gateway_core.zipremote import Member
+
+
+def test_truncated_deflate_is_rejected_even_if_content_and_crc_match(tmp_path):
+    content = b'hello'
+    encoder = zlib.compressobj(wbits=-15)
+    compressed = (encoder.compress(content) + encoder.flush())[:-1]
+    header = bytearray(30)
+    header[:4] = b'PK\x03\x04'
+    (tmp_path / 'truncated.zip').write_bytes(bytes(header) + compressed)
+    member = Member('entry', len(compressed), len(content), 0, zlib.crc32(content), 8)
+    with pytest.raises(SourceIntegrityError, match='DEFLATE truncado'):
+        fetch_member(LocalTransport(tmp_path), 'truncated.zip', member)
+
 
 TABLES = {
     'tbEstabelecimento202607.csv': ('CO_CNES;CO_MUNICIPIO_GESTOR\n' + '0000001;410690\n' * 3000).encode('latin-1'),

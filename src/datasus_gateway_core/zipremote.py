@@ -124,6 +124,8 @@ def fetch_member(transport: Transport, name: str, member: Member, *, chunk_bytes
         read = end - begin + 1
     if decompressor is not None:
         keep(decompressor.flush())
+        if not decompressor.eof:
+            raise SourceIntegrityError(f'{member.name}: fluxo DEFLATE truncado.')
     content = b''.join(parts)
     if len(content) != member.uncompressed_size:
         raise SourceIntegrityError(
