@@ -31,7 +31,12 @@ def declared_dbf_size(path: Path) -> int:
 
 
 def read_dbf_fields(path: Path) -> list[tuple[str, str, int]]:
-    """Lê só os campos (nome, tipo e tamanho), preservando a ordem da fonte.
+    """Lê nome, tipo e tamanho dos campos, mantendo a interface de três itens."""
+    return [(name, kind, length) for name, kind, length, _ in read_dbf_field_descriptors(path)]
+
+
+def read_dbf_field_descriptors(path: Path) -> list[tuple[str, str, int, int]]:
+    """Lê nome, tipo, tamanho e casas decimais, preservando a ordem da fonte.
 
     Aceita DBF ou o cabeçalho DBF preservado no DBC, sem descompactar nem
     carregar registros. A interpretação dos descritores usa o mesmo `dbfread`
@@ -49,7 +54,7 @@ def read_dbf_fields(path: Path) -> list[tuple[str, str, int]]:
             if stream.read(1) != b'\r':
                 raise SourceIntegrityError('Cabeçalho DBF sem terminador na posição declarada.')
         table = DBF(str(path), raw=True, load=False, ignorecase=False, ignore_missing_memofile=True)
-        return [(field.name, field.type, field.length) for field in table.fields]
+        return [(field.name, field.type, field.length, field.decimal_count) for field in table.fields]
     except (OSError, ValueError, struct.error) as exc:
         raise SourceIntegrityError('Não foi possível ler os campos do cabeçalho DBF.') from exc
 
