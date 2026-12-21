@@ -19,13 +19,13 @@ permissions:
 jobs:
   issue:
     if: ${{ github.event_name == 'issues' || (github.event_name == 'workflow_dispatch' && inputs.issue-number > 0) }}
-    uses: jailtoncarlos/.github/.github/workflows/issue-conformidade.yml@8adf44a702441da9c8930759bfc3427a461ea6b9
+    uses: jailtoncarlos/.github/.github/workflows/issue-conformidade.yml@232ce8e53932eb6aec52de463f82b7d9617c9804
     with:
       mode: issue
       issue-number: ${{ github.event.issue.number || inputs.issue-number }}
   scan:
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issue-number == 0) }}
-    uses: jailtoncarlos/.github/.github/workflows/issue-conformidade.yml@8adf44a702441da9c8930759bfc3427a461ea6b9
+    uses: jailtoncarlos/.github/.github/workflows/issue-conformidade.yml@232ce8e53932eb6aec52de463f82b7d9617c9804
     with:
       mode: scan
       max-issues: 150

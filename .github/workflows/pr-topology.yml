@@ -8,4 +8,4 @@ permissions:
   pull-requests: read
 jobs:
   topology:
-    uses: jailtoncarlos/.github/.github/workflows/pr-topology.yml@7f81db8e1d3a01441345713d5d834639d753c25d
+    uses: jailtoncarlos/.github/.github/workflows/pr-topology.yml@0dc86391c4d5ba6e837500d1a9bd623971836ea7
