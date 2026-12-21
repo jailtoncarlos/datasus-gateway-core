@@ -4,7 +4,7 @@ Transporte FTP, leitura DBC/DBF, armazenamento por hash e proveniência, sem reg
 de nenhum sistema. Famílias, leiautes, DTOs e o manifesto F01 ficam em cada gateway.
 """
 
-from datasus_gateway_core.dbc import DEFAULT_MAX_DBF_BYTES, declared_dbf_size, read_dbc, read_dbf
+from datasus_gateway_core.dbc import DEFAULT_MAX_DBF_BYTES, declared_dbf_size, read_dbc, read_dbf, read_dbf_fields
 from datasus_gateway_core.errors import GatewayError, LayoutError, SourceIntegrityError, SourceUnavailableError
 from datasus_gateway_core.provenance import Batch, Listing, SourceFile
 from datasus_gateway_core.storage import (
@@ -50,6 +50,7 @@ __all__ = [
     'plan_members',
     'read_dbc',
     'read_dbf',
+    'read_dbf_fields',
     'sha256_bytes',
     'sha256_file',
     'validate_parts',

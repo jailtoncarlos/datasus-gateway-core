@@ -30,6 +30,30 @@ def declared_dbf_size(path: Path) -> int:
     return int(header_size) + int(count) * int(record_size)
 
 
+def read_dbf_fields(path: Path) -> list[tuple[str, str, int]]:
+    """Lê só os campos (nome, tipo e tamanho), preservando a ordem da fonte.
+
+    Aceita DBF ou o cabeçalho DBF preservado no DBC, sem descompactar nem
+    carregar registros. A interpretação dos descritores usa o mesmo `dbfread`
+    da leitura de registros; campos memo não exigem o arquivo auxiliar.
+
+    Raises:
+        SourceIntegrityError: Cabeçalho incompleto ou descritor inválido.
+    """
+    try:
+        declared_dbf_size(path)
+        with Path(path).open('rb') as stream:
+            stream.seek(8)
+            header_size = int.from_bytes(stream.read(2), 'little')
+            stream.seek(header_size - 1)
+            if stream.read(1) != b'\r':
+                raise SourceIntegrityError('Cabeçalho DBF sem terminador na posição declarada.')
+        table = DBF(str(path), raw=True, load=False, ignorecase=False, ignore_missing_memofile=True)
+        return [(field.name, field.type, field.length) for field in table.fields]
+    except (OSError, ValueError, struct.error) as exc:
+        raise SourceIntegrityError('Não foi possível ler os campos do cabeçalho DBF.') from exc
+
+
 def read_dbc(
     path: Path,
     required_fields: frozenset[str],

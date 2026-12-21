@@ -18,7 +18,7 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | Módulo | O que entrega | Origem |
 |---|---|---|
 | `transport` | `FtpTransport(host, directory, allowed=…)` com listagem, download, `MDTM`/`SIZE` e leitura por faixa com repetição; `LocalTransport` com o mesmo contrato | `source.py` e `catalog.py` do sia-sus-gateway; `bulk.py` e `extractor/acquisition.py` do cnes-gateway |
-| `dbc` | `read_dbc` e `read_dbf` com teto explícito do DBF expandido e checagem de truncamento | `reader.py` do sia-sus-gateway |
+| `dbc` | `read_dbc` e `read_dbf` com teto explícito do DBF expandido e checagem de truncamento; `read_dbf_fields` entrega nome, tipo e tamanho dos campos de DBF/DBC sem ler registros | `reader.py` do sia-sus-gateway |
 | `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-gateway; `store.py` do cnes-gateway |
 | `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-gateway |
 | `provenance` | `SourceFile`, `Listing` e `Batch`: o que um adaptador F01 precisa, sem o F01 | `Provenance` do sia-sus-gateway |
