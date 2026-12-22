@@ -1,0 +1,86 @@
+name: "Feature"
+description: "Proponha uma capacidade ou resultado de produto."
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: "Use Type e os vínculos nativos para classificar o trabalho. Não publique dados pessoais, registros de produção, senhas, tokens ou logs não sanitizados. Use exemplos sintéticos ou links com acesso apropriado."
+  - type: textarea
+    id: contexto
+    attributes:
+      label: "Problema e impacto"
+      description: "Quem é afetado, qual problema existe e o que motiva esta Feature?"
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: "Resultado esperado"
+      description: "O que muda para quem usa ou opera o produto? Como se reconhece a entrega?"
+    validations:
+      required: true
+  - type: textarea
+    id: escopo
+    attributes:
+      label: "Escopo e fora do escopo"
+      description: "Indique recortes, fronteiras e exclusões. Links para telas, contratos ou ADRs são opcionais."
+    validations:
+      required: true
+  - type: textarea
+    id: criterios_aceite
+    attributes:
+      label: "Critérios de aceite"
+      description: "Escreva critérios observáveis, numerados e verificáveis. Um item por linha; não marque na abertura."
+      placeholder: "- [ ] CA01. Descreva o resultado verificável."
+    validations:
+      required: true
+  - type: textarea
+    id: definicao_pronto
+    attributes:
+      label: "Definição de pronto"
+      description: "Declare as condições de fechamento que se aplicam: teste, documentação, rastreabilidade etc."
+      placeholder: "- [ ] DoD01. Registre a prova de validação aplicável."
+    validations:
+      required: true
+  - type: textarea
+    id: decomposicao
+    attributes:
+      label: "Plano de implementação das subissues"
+      description: "Uma linha por subissue nativa. Etapas iguais permitem paralelismo. Declare somente os impedimentos reais."
+      placeholder: |
+        | Etapa | Subissue | Blocked by | Entrega |
+        |---|---|---|---|
+        | 10 | #101 | — | Contrato |
+        | 20 | #102 | #101 | Integração |
+    validations:
+      required: false
+  - type: textarea
+    id: relacoes
+    attributes:
+      label: "Relações nativas a registrar"
+      description: "Após criar: use Parent/Sub-issue para decomposição, Blocked by para impedimento e Relates to para relação sem bloqueio. Não use isso para citações comuns."
+      placeholder: "Parent: owner/repo#100\nBlocked by: #123, owner/outro#456\nRelates to: #789"
+    validations:
+      required: false
+  - type: textarea
+    id: referencias
+    attributes:
+      label: "Origem e evidências"
+      description: "Link para decisão, fonte ou evidência por CA/DoD (quando já existir). Não copie dados sensíveis."
+    validations:
+      required: false
+  - type: textarea
+    id: pos_merge
+    attributes:
+      label: "Conferência pós-merge"
+      description: "Só se a conferência depender realmente do merge: ID, motivo, responsável e evidência esperada. Deixe o item aberto."
+    validations:
+      required: false
+  - type: textarea
+    id: governanca_metadata
+    attributes:
+      label: "Metadados de governança"
+      description: "Opcional. Se necessário, inclua o comentário no corpo pelo editor Markdown; ele não é renderizado, mas continua editável e visível pela API. Não inclua segredos."
+      placeholder: "<!-- governanca:v1 {\"kind\":\"feature\",\"plan_section\":\"Plano de implementação das subissues\"} -->"
+    validations:
+      required: false

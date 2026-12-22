@@ -1,0 +1,81 @@
+name: "Task"
+description: "Especifique uma entrega pequena e verificável."
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: "Use Type e os vínculos nativos para classificar o trabalho. Não publique dados pessoais, registros de produção, senhas, tokens ou logs não sanitizados. Use exemplos sintéticos ou links com acesso apropriado. Se já houver Feature pai, prefira abrir a Task pela seção de sub-issues da Feature."
+  - type: textarea
+    id: contexto
+    attributes:
+      label: "Contexto"
+      description: "Por que a tarefa existe? Cite a decisão, restrição ou resultado da Feature que motiva o trabalho."
+    validations:
+      required: true
+  - type: textarea
+    id: entrega
+    attributes:
+      label: "Entrega e limite"
+      description: "Descreva a mudança ou artefato esperado, e o que não será alterado."
+    validations:
+      required: true
+  - type: textarea
+    id: destino
+    attributes:
+      label: "Destino da Task"
+      description: "Informe o pai pretendido e vincule-o no GitHub. Se a política local permitir tarefa avulsa, registre a exceção ou âncora."
+    validations:
+      required: true
+  - type: textarea
+    id: criterios_aceite
+    attributes:
+      label: "Critérios de aceite"
+      description: "Escreva critérios observáveis, numerados e verificáveis. Um item por linha; não marque na abertura."
+      placeholder: "- [ ] CA01. Descreva o resultado verificável."
+    validations:
+      required: true
+  - type: textarea
+    id: definicao_pronto
+    attributes:
+      label: "Definição de pronto"
+      description: "Declare as condições de fechamento que se aplicam: teste, documentação, rastreabilidade etc."
+      placeholder: "- [ ] DoD01. Registre a prova de validação aplicável."
+    validations:
+      required: true
+  - type: textarea
+    id: validacao
+    attributes:
+      label: "Como verificar"
+      description: "Indique cenário, comando, fixture ou relatório que provará a entrega."
+    validations:
+      required: false
+  - type: textarea
+    id: relacoes
+    attributes:
+      label: "Relações nativas a registrar"
+      description: "Após criar: use Parent/Sub-issue para decomposição, Blocked by para impedimento e Relates to para relação sem bloqueio. Não use isso para citações comuns."
+      placeholder: "Parent: owner/repo#100\nBlocked by: #123, owner/outro#456\nRelates to: #789"
+    validations:
+      required: false
+  - type: textarea
+    id: referencias
+    attributes:
+      label: "Origem e evidências"
+      description: "Link para decisão, fonte ou evidência por CA/DoD (quando já existir). Não copie dados sensíveis."
+    validations:
+      required: false
+  - type: textarea
+    id: pos_merge
+    attributes:
+      label: "Conferência pós-merge"
+      description: "Só se a conferência depender realmente do merge: ID, motivo, responsável e evidência esperada. Deixe o item aberto."
+    validations:
+      required: false
+  - type: textarea
+    id: governanca_metadata
+    attributes:
+      label: "Metadados de governança"
+      description: "Opcional. Use apenas se for subissue de um plano. Preencha os IDs reais no editor Markdown; o comentário é visível pela API. Não inclua segredos."
+      placeholder: "<!-- governanca:v1 {\"kind\":\"task\",\"planned_in\":\"owner/repo#100\",\"plan_item\":\"owner/repo#102\"} -->"
+    validations:
+      required: false

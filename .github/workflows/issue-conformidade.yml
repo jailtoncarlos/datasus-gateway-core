@@ -1,0 +1,31 @@
+name: Conformidade de issues (piloto)
+on:
+  issues:
+    types: [opened, edited, reopened, typed, untyped, labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      issue-number:
+        description: "Número da issue; 0 varre as issues abertas"
+        type: number
+        required: false
+        default: 0
+  schedule:
+    - cron: '19 10 * * 2'
+concurrency:
+  group: issue-conformidade-${{ github.event.issue.number || inputs.issue-number || 'scan' }}
+  cancel-in-progress: true
+permissions:
+  issues: read
+jobs:
+  issue:
+    if: ${{ github.event_name == 'issues' || (github.event_name == 'workflow_dispatch' && inputs.issue-number > 0) }}
+    uses: jailtoncarlos/.github/.github/workflows/issue-conformidade.yml@232ce8e53932eb6aec52de463f82b7d9617c9804
+    with:
+      mode: issue
+      issue-number: ${{ github.event.issue.number || inputs.issue-number }}
+  scan:
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issue-number == 0) }}
+    uses: jailtoncarlos/.github/.github/workflows/issue-conformidade.yml@232ce8e53932eb6aec52de463f82b7d9617c9804
+    with:
+      mode: scan
+      max-issues: 150
