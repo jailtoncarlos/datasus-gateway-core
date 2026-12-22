@@ -58,3 +58,9 @@ Na versão 0.2, extrair esse código do sia-sus-gateway com os testes que o cobr
 Escopo e critérios de aceite: [public-data-analytics #31](https://github.com/jailtoncarlos/public-data-analytics/issues/31), sob a [issue-âncora do ecossistema](https://github.com/jailtoncarlos/public-data-analytics/issues/1).
 
 **Estado inicial:** proposta.
+
+## Fundação do schema declarado (#9)
+
+`datasus_gateway_core.schema` fornece `Origin`, `ColumnSpec` e `DatasetSpec` em pydantic 2. Os identificadores internos são ingleses; `model_dump(by_alias=True)` e `model_json_schema(by_alias=True)` preservam aliases públicos em português. Um especialista importa os tipos comuns e pode estender `DatasetSpec` somente com metadados específicos da fonte. Os modelos rejeitam campos extras; a configuração é imutável (coleções internas não são cópias profundamente congeladas).
+
+Esta entrega é apenas a fundação da #9. Gerador de dicionário, conferidor de tipos/tamanhos, perfilador agregado, exemplo real completo, matriz integrada e ADR continuam pendentes. Não encerra a issue nem seus critérios de aceite. A condição de agregação deve ser descrita nas regras quando `aggregation='condicional'`; esse metadado não executa nem autoriza uma soma.
