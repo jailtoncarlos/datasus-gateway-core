@@ -397,6 +397,73 @@ class FtpTransport:
         check_name(name, self.allowed)
         return retry_call(lambda: self._metadata_once(name), self.retry)
 
+    def _stream_bounded(self, name: str, start: int, receive: Callable[[bytes], int], *, max_bytes: int) -> None:
+        """Fluxo limitado com tamanho seguinte decidido pelo receptor e retomada exata.
+
+        O receptor deve guardar saída provisória; retorno zero encerra a faixa.
+        Seus erros não se repetem. Validadores conhecidos vinculam as retomadas.
+        """
+        check_name(name, self.allowed)
+        if start < 0 or max_bytes < 30:
+            raise ValueError('Faixa ou limite inválido.')
+        accepted = 0
+        needed = 30
+        baseline: RemoteValidators | None = None
+        for attempt in range(self.retry.attempts):
+            ftp: FTP | None = None
+            local_error: OSError | None = None
+            try:
+                ftp = self._connect()
+                current = _validators(ftp, name)
+                if baseline is None:
+                    baseline = current
+                elif baseline != current or baseline.modified is None or baseline.size is None:
+                    raise SourceIntegrityError('Não é possível vincular a retomada à mesma edição FTP.')
+                ftp.voidcmd('TYPE I')
+                try:
+                    connection = ftp.transfercmd(f'RETR {name}', rest=(start + accepted) or None)
+                except error_perm as exc:
+                    if (missing := self._absent(ftp, name, exc)) is not None:
+                        raise missing from exc
+                    raise
+                with connection:
+                    while needed:
+                        block = connection.recv(min(BLOCK_SIZE, needed, max_bytes - accepted + 1))
+                        if not block:
+                            raise EOFError('Fluxo terminou antes da faixa declarada.')
+                        if accepted + len(block) > max_bytes:
+                            raise SourceIntegrityError('Fluxo excede o teto de bytes comprimidos.')
+                        try:
+                            following = receive(block)
+                        except OSError as exc:
+                            local_error = exc
+                            raise
+                        if type(following) is not int or following < 0 or following > max_bytes - accepted - len(block):
+                            raise ValueError('Receptor declarou quantidade seguinte inválida.')
+                        accepted += len(block)
+                        needed = following
+                return
+            except _DirectoryError:
+                if attempt + 1 == self.retry.attempts:
+                    raise
+                wait = self.retry.refusal_backoff * (attempt + 1)
+            except error_perm as exc:
+                if local_error is not None:
+                    raise local_error from None
+                if attempt + 1 == self.retry.attempts:
+                    raise SourceConnectionError('A fonte recusou a faixa com retomada.') from exc
+                wait = self.retry.refusal_backoff * (attempt + 1)
+            except all_errors as exc:
+                if local_error is not None:
+                    raise local_error from None
+                if attempt + 1 == self.retry.attempts:
+                    raise SourceConnectionError('A fonte não concluiu a faixa com retomada.') from exc
+                wait = min(self.retry.silence_backoff * 2**attempt, self.retry.max_backoff)
+            finally:
+                if ftp is not None:
+                    ftp.close()  # Faixa abortada intencionalmente, sem QUIT/voidresp.
+            self.retry.sleep(wait)
+
     def read_range(self, name: str, start: int, end: int) -> bytes:
         """Lê a faixa por `REST`, repetindo conforme a política; aborta a transferência ao completar."""
         check_name(name, self.allowed)

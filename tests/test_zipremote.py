@@ -1,3 +1,4 @@
+import struct
 import zipfile
 import zlib
 
@@ -13,7 +14,10 @@ def test_truncated_deflate_is_rejected_even_if_content_and_crc_match(tmp_path):
     compressed = (encoder.compress(content) + encoder.flush())[:-1]
     header = bytearray(30)
     header[:4] = b'PK\x03\x04'
-    (tmp_path / 'truncated.zip').write_bytes(bytes(header) + compressed)
+    struct.pack_into('<H', header, 8, 8)
+    struct.pack_into('<III', header, 14, zlib.crc32(content), len(compressed), len(content))
+    struct.pack_into('<H', header, 26, 5)
+    (tmp_path / 'truncated.zip').write_bytes(bytes(header) + b'entry' + compressed)
     member = Member('entry', len(compressed), len(content), 0, zlib.crc32(content), 8)
     with pytest.raises(SourceIntegrityError, match='DEFLATE truncado'):
         fetch_member(LocalTransport(tmp_path), 'truncated.zip', member)
@@ -100,6 +104,9 @@ def test_decompression_stops_at_the_declared_size(tmp_path):
         zf.writestr('zeros.csv', b'\x00' * 5_000_000, compress_type=zipfile.ZIP_DEFLATED)
     transport = LocalTransport(tmp_path)
     member = forge(list_members(transport, path.name, path.stat().st_size)[0], uncompressed_size=10)
+    forged_header = bytearray(path.read_bytes())
+    struct.pack_into('<I', forged_header, 22, 10)
+    path.write_bytes(forged_header)
     tracemalloc.start()
     try:
         with pytest.raises(SourceIntegrityError, match='além dos 10 bytes'):

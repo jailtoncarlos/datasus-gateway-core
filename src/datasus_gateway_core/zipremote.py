@@ -5,10 +5,14 @@ Portado de `cnes/bulk.py` (`list_members`, `fetch_member`) e de
 decodificação do conteúdo e o nome lógico do membro ficam com o gateway.
 """
 
+import io
+import os
 import struct
+import tempfile
 import zlib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 from datasus_gateway_core.errors import SourceIntegrityError
@@ -78,64 +82,148 @@ def list_members(transport: Transport, name: str, total_size: int) -> list[Membe
     return members
 
 
-def fetch_member(transport: Transport, name: str, member: Member, *, chunk_bytes: int = CHUNK_BYTES) -> bytes:
-    """Busca e descomprime um membro e confere o CRC-32 declarado.
+def fetch_member_into(
+    transport: Transport,
+    name: str,
+    member: Member,
+    destination: Path | Callable[[bytes], object],
+    *,
+    max_member_bytes: int,
+    chunk_bytes: int = CHUNK_BYTES,
+) -> int:
+    """Expande em temporário limitado; publica somente após tamanho e CRC conferidos.
 
-    A saída nunca passa do tamanho cru declarado no índice: a descompressão para no
-    primeiro byte a mais, sem expandir o resto em memória.
-
-    Raises:
-        SourceIntegrityError: Cabeçalho local, método, tamanho ou CRC divergente.
+    O caminho é trocado atomicamente; callback só recebe conteúdo já validado,
+    mas precisa tratar seus próprios efeitos se falhar durante a entrega final.
     """
-    header = transport.read_range(name, member.local_header_offset, member.local_header_offset + 29)
-    if header[:4] != b'PK\x03\x04':
-        raise SourceIntegrityError(f'Cabeçalho local inesperado em {member.name}.')
-    if member.method not in {0, 8}:
-        raise SourceIntegrityError(f'Método de compressão {member.method} não suportado em {member.name}.')
+    if max_member_bytes <= 0 or chunk_bytes <= 0:
+        raise ValueError('Limites de expansão e bloco devem ser positivos.')
     limit = member.uncompressed_size
+    if min(member.compressed_size, limit, member.local_header_offset) < 0 or limit > max_member_bytes:
+        raise SourceIntegrityError('Membro excede o teto de expansão ou tem tamanho inválido.')
+    if member.method not in {0, 8}:
+        raise SourceIntegrityError('Método de compressão não suportado.')
     if member.method == 0 and member.compressed_size != limit:
-        raise SourceIntegrityError(
-            f'{member.name}: membro guardado com {member.compressed_size} bytes, o índice declarou {limit}.'
-        )
-    name_len, extra_len = struct.unpack('<HH', header[26:30])
-    begin = member.local_header_offset + 30 + name_len + extra_len
-    decompressor = zlib.decompressobj(-zlib.MAX_WBITS) if member.method == 8 else None
-    parts: list[bytes] = []
-    produced = 0
+        raise SourceIntegrityError('Tamanhos do membro guardado divergem.')
+    target = Path(destination) if isinstance(destination, Path) else None
+    directory = target.parent if target else None
+    temporary: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as output:
+            temporary = Path(output.name)
+            prefix = bytearray()
+            header_length = 30
+            compressed = 0
+            produced = 0
+            crc = 0
+            expected_crc = member.crc32
+            decoder = zlib.decompressobj(-zlib.MAX_WBITS) if member.method == 8 else None
 
-    def keep(out: bytes) -> None:
-        nonlocal produced
-        produced += len(out)
-        if produced > limit:
-            raise SourceIntegrityError(f'{member.name}: expande além dos {limit} bytes declarados.')
-        parts.append(out)
+            def keep(data: bytes) -> None:
+                nonlocal produced, crc
+                produced += len(data)
+                if produced > limit:
+                    raise SourceIntegrityError(f'{member.name}: expande além dos {limit} bytes declarados.')
+                crc = zlib.crc32(data, crc)
+                output.write(data)
 
-    read = 0
-    while read < member.compressed_size:
-        end = min(begin + read + chunk_bytes - 1, begin + member.compressed_size - 1)
-        chunk = transport.read_range(name, begin + read, end)
-        if decompressor is None:
-            keep(chunk)
+            def receive(block: bytes) -> int:
+                nonlocal header_length, compressed, expected_crc
+                if len(prefix) < header_length:
+                    prefix.extend(block)
+                    if len(prefix) < 30:
+                        return 30 - len(prefix)
+                    if header_length == 30:
+                        if prefix[:4] != b'PK\x03\x04':
+                            raise SourceIntegrityError('Cabeçalho local inesperado.')
+                        flags, method = struct.unpack_from('<HH', prefix, 6)
+                        local_crc, packed, raw = struct.unpack_from('<III', prefix, 14)
+                        name_len, extra_len = struct.unpack_from('<HH', prefix, 26)
+                        if flags & 1 or method != member.method:
+                            raise SourceIntegrityError('Identidade do cabeçalho local divergente ou criptografada.')
+                        if not flags & 8:
+                            if expected_crc is None:
+                                expected_crc = local_crc
+                            if member.crc32 is not None and local_crc != member.crc32:
+                                raise SourceIntegrityError('CRC-32 local diverge do índice.')
+                            if packed != member.compressed_size or raw != limit:
+                                raise SourceIntegrityError(
+                                    f'{member.name}: cabeçalho local diverge; expande além dos {limit} bytes declarados.'
+                                )
+                        header_length += name_len + extra_len
+                    if len(prefix) < header_length:
+                        return header_length - len(prefix)
+                    name_len = struct.unpack_from('<H', prefix, 26)[0]
+                    flags = struct.unpack_from('<H', prefix, 6)[0]
+                    try:
+                        local_name = prefix[30 : 30 + name_len].decode('utf-8' if flags & 2048 else 'cp437')
+                    except UnicodeError as exc:
+                        raise SourceIntegrityError('Nome do membro com codificação inválida.') from exc
+                    if local_name != member.name:
+                        raise SourceIntegrityError('Nome do membro diverge do índice.')
+                    return min(65536, member.compressed_size)
+                compressed += len(block)
+                if decoder is None:
+                    keep(block)
+                else:
+                    pending = block
+                    while pending:
+                        keep(decoder.decompress(pending, min(65536, limit - produced + 1)))
+                        pending = decoder.unconsumed_tail
+                    if decoder.unused_data:
+                        raise SourceIntegrityError('Bytes após o fim do fluxo DEFLATE.')
+                return min(65536, member.compressed_size - compressed)
+
+            maximum = 30 + 2 * 65535 + member.compressed_size
+            if hasattr(transport, '_stream_bounded'):
+                transport._stream_bounded(name, member.local_header_offset, receive, max_bytes=maximum)
+            else:
+                baseline = transport.metadata(name)
+                offset = member.local_header_offset
+                needed = 30
+                while needed:
+                    count = min(needed, chunk_bytes, 65536)
+                    block = transport.read_range(name, offset, offset + count - 1)
+                    if len(block) != count:
+                        raise SourceIntegrityError('Faixa do membro truncada.')
+                    offset += len(block)
+                    needed = receive(block)
+                if transport.metadata(name) != baseline:
+                    raise SourceIntegrityError('A edição mudou durante a leitura do membro.')
+            if decoder is not None and not decoder.eof:
+                raise SourceIntegrityError(f'{member.name}: fluxo DEFLATE truncado.')
+            if produced != limit or compressed != member.compressed_size:
+                raise SourceIntegrityError('Tamanho expandido ou comprimido divergente.')
+            if expected_crc is not None and crc != expected_crc:
+                raise SourceIntegrityError('CRC-32 do membro divergente.')
+            output.flush()
+            os.fsync(output.fileno())
+        if target:
+            os.replace(temporary, target)
         else:
-            # Pede no máximo um byte além do que falta: passar disso já é divergência.
-            keep(decompressor.decompress(chunk, limit - produced + 1))
-            if decompressor.unconsumed_tail:
-                raise SourceIntegrityError(f'{member.name}: expande além dos {limit} bytes declarados.')
-        read = end - begin + 1
-    if decompressor is not None:
-        keep(decompressor.flush())
-        if not decompressor.eof:
-            raise SourceIntegrityError(f'{member.name}: fluxo DEFLATE truncado.')
-    content = b''.join(parts)
-    if len(content) != member.uncompressed_size:
-        raise SourceIntegrityError(
-            f'{member.name}: {len(content)} bytes, o índice declarou {member.uncompressed_size}.'
-        )
-    if member.crc32 is not None and zlib.crc32(content) != member.crc32:
-        raise SourceIntegrityError(
-            f'{member.name}: CRC-32 {zlib.crc32(content):08x}, o índice declarou {member.crc32:08x}.'
-        )
-    return content
+            with temporary.open('rb') as verified:
+                while block := verified.read(65536):
+                    destination(block)  # type: ignore[operator]
+        return produced
+    except zlib.error as exc:
+        raise SourceIntegrityError('Fluxo DEFLATE inválido.') from exc
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def fetch_member(transport: Transport, name: str, member: Member, *, chunk_bytes: int = CHUNK_BYTES) -> bytes:
+    """API de bytes para membros pequenos; conserva chunk_bytes como bloco de leitura."""
+    output = io.BytesIO()
+    fetch_member_into(
+        transport,
+        name,
+        member,
+        output.write,
+        max_member_bytes=max(1, member.uncompressed_size),
+        chunk_bytes=chunk_bytes,
+    )
+    return output.getvalue()
 
 
 MemberStatus = Literal['unchanged', 'changed', 'new', 'oversized']
