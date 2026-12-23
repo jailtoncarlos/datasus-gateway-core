@@ -32,6 +32,16 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 
 **Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
+## Modelo de projeto (#10)
+
+A pasta [modelo-projeto](modelo-projeto/README.md) renderiza um especialista
+Python 3.12/uv/hatchling/src com ferramentas e workflow conferidos contra o core.
+A decisão de localização e seus limites estão no [ADR 0002](docs/adr/0002-modelo-projeto.md).
+A renderização não sobrescreve projeto existente, não consulta rede e não inventa
+`uv.lock`. Tag imutável, resolução do lock, acesso Git+SSH privado e aplicação em
+projeto vazio continuam pendentes; este modelo é uma entrega parcial, não prova
+de instalação ou CI do consumidor. Nenhuma tag/release foi criada.
+
 ## Instalação
 
 Por tag, sem índice de pacotes:
@@ -240,9 +250,14 @@ Cada `SourceFile` preserva nome, bytes, SHA-256, data de download UTC e validado
 e acrescenta `origin` (`oficial`/`espelho`), `fallback_reason`, URL real (`url`),
 `official_url`, `confirmed`, `confirmed_at` e `confirmation_reason`. A data da
 fonte fica em `validators.modified`; ETag, versionId e método de integridade são
-separados. A origem original **não muda** quando a confirmação posterior passa.
+separados. O campo opcional `confirmation_basis` vincula a confirmação de um
+espelho à URL, SHA-256, tamanho e data da edição oficial usada na comparação.
+A origem original **não muda** quando a confirmação posterior passa.
 Registros antigos continuam legíveis; confirmação desconhecida não é convertida
-em aprovação. Arquivo local e HTTPS genérico não se tornam oficiais por padrão.
+em aprovação. Um registro incompleto com `confirmed=true` é lido como não
+conferido, inclusive um espelho legado sem a base oficial vinculada; uma nova
+conferência oficial pode produzir a evidência necessária. Arquivo local e HTTPS
+genérico não se tornam oficiais por padrão.
 
 ### Gold: só com conferido
 
@@ -266,6 +281,20 @@ um teste de publicador prova que a saída não é gravada nesse caso. O core nã
 pode impedir uma aplicação externa de ignorar esse contrato. Dados não
 confirmados servem somente a desenvolvimento e estudo.
 
+O portão revalida a coerência da evidência: aquisição oficial exige origem
+`oficial`, URL FTP igual à URL oficial, nome, instante e motivo de confirmação;
+espelho exige URL HTTPS e identidade oficial vinculada que coincida com os bytes
+e validadores registrados. A flag isolada não basta. Isso detecta estados
+incompletos ou incoerentes; o cache continua sendo armazenamento local confiável,
+sem assinatura ou autenticação contra reescrita deliberada de toda a evidência.
+Na leitura pelo `FileCache`, tamanho e SHA-256 dos bytes também são conferidos.
+O reuso vincula cada origem conhecida às URLs oficial e real configuradas. Trocar
+host, diretório ou endpoint não transfere confirmação de outra fonte: o reuso
+offline estrangeiro é recusado, e uma aquisição nova exige evidência da fonte
+atual. Datas de fontes distintas não são comparadas para preservar uma edição
+mais nova. Originais e recibos `receipt-<hash-do-registro>.json` permanecem no
+cache quando ponteiros são atualizados; legado sem origem continua apenas Bronze.
+
 O uso do espelho é **provisório**: encerra-se quando houver canal oficial HTTPS
 adequado ou por pedido do mantenedor. Divergência sem explicação na confirmação
 abre revisão do uso; não se transforma divergência em confirmação automática.
@@ -273,12 +302,49 @@ Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
 para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
 de rede. Testes reais ficam com `network`, fora da suíte padrão.
 
-## Modelo de projeto (#10)
+## Esquema de consulta contextual (#9)
 
-A pasta [modelo-projeto](modelo-projeto/README.md) renderiza um especialista
-Python 3.12/uv/hatchling/src com ferramentas e workflow conferidos contra o core.
-A decisão de localização e seus limites estão no [ADR 0002](docs/adr/0002-modelo-projeto.md).
-A renderização não sobrescreve projeto existente, não consulta rede e não inventa
-`uv.lock`. Tag imutável, resolução do lock, acesso Git+SSH privado e aplicação em
-projeto vazio continuam pendentes; este modelo é uma entrega parcial, não prova
-de instalação ou CI do consumidor. Nenhuma tag/release foi criada.
+`schema.QueryDatasetSpec` descreve campos lógicos de uma consulta, sem declarar
+um cabeçalho físico ou unicidade de registros. Somente esse modelo acrescenta
+`query_contract_version="query-1.0"` e `key_scope="query_context"`; sua
+`candidate_key` é obrigatoriamente vazia. `DatasetSpec` continua exigindo chave
+física no validador existente, com a mesma serialização e identidade anteriores.
+
+`context_key` nomeia componentes externos de metadados que identificam o contexto
+ou a célula consultada. Deve ser não vazia, única e sem componentes em branco;
+esses nomes não precisam existir em `columns`. Não se criam colunas fictícias
+para descrever os componentes de contexto. `columns` contém apenas campos
+lógicos declarados, inclusive medidas quando houver, não cabeçalhos DBF inferidos.
+
+Cada `QueryField(column_name, source_key, axis)` relaciona uma coluna canônica
+existente à chave real no eixo `row`, `column`, `filter` ou `measure`. O par
+eixo/chave é único; nenhuma linha de consulta é obrigatória genericamente.
+`dictionary.validate_query_spec` confere esse contrato sem relaxar
+`validate_spec` para esquemas físicos. `ObservedQueryField` contém somente
+`axis` e `source_key` lidos da observação independente; `check_query_fields`
+rejeita campos novos, ausentes, em outro eixo ou duplicados. O adaptador deve
+observar as chaves reais, nunca construir a observação a partir do esperado.
+
+Dicionário, conferência do dicionário e matriz de barramento escolhem o validador
+pelo tipo do esquema. Fingerprints continuam incluindo extensões do especialista.
+`check_columns` e `profile_rows` recusam consultas contextuais; a matriz também
+recusa associar a elas um perfil físico. Não há medição de preenchimento,
+cardinalidade ou unicidade de linhas a partir de opções de consulta. Qualquer
+perfil contextual futuro exige contrato próprio. Os exemplos e testes desta
+extensão são exclusivamente sintéticos e não homologam uma fonte real.
+A CLI reconhece consultas JSON somente com os dois discriminadores exatos
+`query_contract_version="query-1.0"` e `key_scope="query_context"`. Tag
+incompleta ou desconhecida é recusada, sem inferir consulta de uma chave vazia.
+`generate` e `matrix` usam os mesmos renderizadores; `check` exige
+`--query-fields observados.json`, com objetos contendo apenas `axis` e
+`source_key`, em vez de `--columns`/`--dbf`. `profile` continua recusando consulta.
+Sem discriminadores, o carregamento físico anterior é preservado. O comando
+`json-schema` gera o contrato contextual quando os esquemas selecionados são
+consultas explícitas; sem seleção ou somente com esquemas físicos mantém o
+contrato anterior. Misturar contratos físicos e contextuais nessa operação é
+recusado, sem inferir qual classe deve prevalecer.
+
+A coerência da confirmação e o vínculo do cache às URLs configuradas acompanham
+o fix público da [issue #18](https://github.com/jailtoncarlos/datasus-gateway-core/issues/18),
+commit `ee08ccd7cbf14462fc3ef0960cec9143c81c1c95`. Essa atualização de dependência
+não altera contratos de esquema, fingerprints nem artefatos de dicionário existentes.
