@@ -1,7 +1,7 @@
-"""Fundação pydantic do schema declarado; parte inicial da issue #9.
+"""Contrato pydantic do schema declarado, versão 1.0, com aliases públicos estáveis.
 
-Os aliases preservam o contrato publicado em português. Geradores, perfiladores e
-conferidores compartilhados e o exemplo completo da issue #9 permanecem pendentes.
+Geradores e conferidores usam estes metadados; uma declaração não substitui
+a conferência do leiaute oficial e a medição do arquivo real.
 """
 
 from typing import Literal
@@ -34,9 +34,11 @@ class ColumnSpec(SchemaModel):
     description: str = Field(alias='descricao')
     data_type: str = Field(alias='tipo')
     size: str | None = Field(default=None, alias='tamanho')
+    decimal_places: int | None = Field(default=None, ge=0, alias='casas_decimais')
     nullability: str = Field(default='medida no perfil', alias='nulidade')
     domain: str | None = Field(default=None, alias='dominio')
     domain_origin: str | None = Field(default=None, alias='origem_dominio')
+    domain_values: tuple[str, ...] = Field(default=(), alias='valores_dominio')
     unit: str | None = Field(default=None, alias='unidade')
     rules: tuple[str, ...] = Field(default=(), alias='regras')
     role: AnalyticalRole = Field(alias='papel')
@@ -50,6 +52,7 @@ class ColumnSpec(SchemaModel):
 class DatasetSpec(SchemaModel):
     """Metadados comuns de um conjunto; especialistas podem acrescentar campos."""
 
+    contract_version: Literal['1.0'] = Field(default='1.0', alias='versao_contrato')
     id: str
     name: str = Field(alias='nome')
     source: str = Field(alias='fonte')

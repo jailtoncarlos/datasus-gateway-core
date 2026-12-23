@@ -59,11 +59,81 @@ Escopo e critérios de aceite: [public-data-analytics #31](https://github.com/ja
 
 **Estado inicial:** proposta.
 
-## Fundação do schema declarado (#9)
+## Schema, dicionário e perfil (#9)
 
-`datasus_gateway_core.schema` fornece `Origin`, `ColumnSpec` e `DatasetSpec` em pydantic 2. Os identificadores internos são ingleses; `model_dump(by_alias=True)` e `model_json_schema(by_alias=True)` preservam aliases públicos em português. Um especialista importa os tipos comuns e pode estender `DatasetSpec` somente com metadados específicos da fonte. Os modelos rejeitam campos extras; a configuração é imutável (coleções internas não são cópias profundamente congeladas).
+`datasus_gateway_core.schema` fornece `Origin`, `ColumnSpec` e `DatasetSpec` em
+pydantic 2. Identificadores internos são ingleses; aliases públicos são portugueses.
+`versao_contrato=1.0` identifica o formato. JSON Schema é gerado exclusivamente
+por `model_json_schema()`. Especialistas derivam os tipos comuns para metadados
+próprios, anotando o tipo estendido das colunas para poder validá-lo depois.
+Coleções do modelo não são cópias profundamente congeladas.
 
-Esta entrega é apenas a fundação da #9. Gerador de dicionário, conferidor de tipos/tamanhos, perfilador agregado, exemplo real completo, matriz integrada e ADR continuam pendentes. Não encerra a issue nem seus critérios de aceite. A condição de agregação deve ser descrita nas regras quando `aggregation='condicional'`; esse metadado não executa nem autoriza uma soma.
+`dictionary.render_dictionary(spec, source_ref)` gera Markdown determinístico de
+todos os campos, com referência e SHA-256 canônico do schema. Extensões de coluna
+entram no fingerprint e no documento. `check_dictionary` acusa qualquer drift;
+`check_columns` confere nomes originais, tipos, largura física e casas decimais
+quando declaradas. Tipos desconhecidos e tamanhos descritivos ambíguos falham,
+exigindo adaptação explícita. Largura `None` significa não contratada, sem falsa
+alegação de validação. `observe_dbf_columns(path)` lê descritores reais de DBF/DBC,
+sem carregar registros nem descompactar o arquivo.
+
+A chave candidata declara nomes originais existentes. Medida de agregação
+condicional exige regra documentada. Preserve a versão/vigência do leiaute ao
+montar o schema a conferir; não compare arquivo antigo com todas as colunas de
+uma edição nova. O core não escolhe sozinho regras clínicas ou de uma fonte.
+
+```sh
+uv run python examples/uf_api.py  # regenera somente os artefatos do exemplo
+uv run python -m datasus_gateway_core.dictionary_cli json-schema --output contrato.json
+uv run python -m datasus_gateway_core.dictionary_cli generate \
+  --schema schema-do-especialista.json --output dicionario.md
+uv run python -m datasus_gateway_core.dictionary_cli check \
+  --schema schema-do-especialista.json --dictionary dicionario.md --dbf original.dbc
+```
+
+A CLI também aceita `--columns descritores-observados.json` no lugar de `--dbf`.
+Esses descritores devem vir da fonte real, nunca de uma cópia do próprio schema.
+A CLI genérica valida `DatasetSpec`; modelos estendidos usam a API Python com
+seu tipo próprio. Os testes da suíte padrão fazem a conferência sobre uma fixture
+DBF sintética real e acusam coluna extra/ausente, tipo e largura divergentes.
+Artefatos gerados versionados do exemplo também são conferidos pela suíte.
+
+`profile.profile_rows(spec, rows, cuts=..., max_rows=...)` mede preenchimento,
+cardinalidade em faixas e unicidade exata da chave nas linhas fornecidas. Zero e
+`False` são preenchidos, distintos de ausência. Não altera os valores originais nem infere
+que a fonte inteira está coberta. Unicidade e cardinalidade usam representação
+tipada, sem coerção entre texto, número e binário. Cortes reconhecem rótulos
+ASCII acolchoados de DBF sem emitir os bytes originais. Cortes só usam coluna não pessoal com
+`domain_values` e `domain_origin`; valor fora do domínio nunca vira rótulo bruto.
+Chaves/distintos são HMACs efêmeros em memória, sem serializar segredo, hash de
+linha ou exemplo. Cardinalidade satura na faixa `1000+`. Limite de linhas
+excedido falha sem produzir relatório parcial (padrão explícito: um milhão).
+
+Contagens de 1 a 4 viram `<5`. Se houver uma delas em qualquer partição, a
+supressão complementar conservadora protege também todos os totais e marginais
+positivos do perfil (`suprimido`), evitando recuperação por subtração entre suas
+tabelas. Unicidade fica desconhecida quando protegida. A política é deliberadamente
+mais restritiva que suprimir uma célula isolada; não promete proteção contra
+qualquer combinação externa de recortes. Não publique perfis sobrepostos sem revisão.
+
+```sh
+uv run python -m datasus_gateway_core.dictionary_cli profile \
+  --schema schema-do-especialista.json --rows linhas.jsonl --output perfil.json
+uv run python -m datasus_gateway_core.dictionary_cli matrix \
+  --schema primeiro.json --schema segundo.json --output matriz.md
+```
+
+`render_bus_matrix(schemas, profiles=None)` ordena conjuntos/dimensões e mostra o
+nível mais fino. Sem perfil, preenchimento é explicitamente não medido. Com perfil,
+a identidade do schema deve coincidir; somente então entram estados completo,
+parcial, vazio ou suprimido. Uma declaração de nulidade não é medição.
+
+O [ADR](docs/adr/0001-schema-declarado-pydantic.md) registra a fonte única e a regra
+de origem versionada. O [exemplo de UF](docs/examples/uf-api.md) é estrutural,
+com origem `H`: a reconferência da edição oficial permanece pendente por acesso
+à rede. Não é apresentado como conjunto real homologado, nem encerra o CA01.
+Matriz integrada de todos os consumidores, tag e rastreio de adoção permanecem
+pendentes. Nenhum indicador publicado foi recalculado nesta entrega.
 
 ## Repetição e classificação de falhas (#17)
 
