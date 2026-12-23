@@ -152,7 +152,10 @@ class SourceFile:
             'byte_size': self.byte_size,
         }
         if self.validators is not None:
-            data['validators'] = asdict(self.validators)
+            observed = asdict(self.validators)
+            if self.validators.crc32 is None:
+                observed.pop('crc32')
+            data['validators'] = observed
         data.update(
             {
                 'origin': self.origin,
