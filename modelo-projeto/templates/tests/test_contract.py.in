@@ -1,0 +1,10 @@
+"""Valida o contrato comum sem consultar a fonte nem carregar microdados."""
+
+from @PACKAGE@.schema import declared_schema
+
+
+def test_schema_aliases_and_generated_contract():
+    schema = declared_schema()
+    assert schema.model_dump(by_alias=True)['colunas'][0]['nome_original'] == 'CODE'
+    assert schema.candidate_key == ('CODE',)
+    assert 'colunas' in schema.model_json_schema(by_alias=True)['properties']

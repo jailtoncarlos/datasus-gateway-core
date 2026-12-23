@@ -1,0 +1,33 @@
+"""Substitua a fixture declarativa por leiaute oficial versionado da sua fonte."""
+
+from datasus_gateway_core.schema import ColumnSpec, DatasetSpec, Origin
+
+
+def declared_schema() -> DatasetSpec:
+    """Exemplo sintético de metadados, sem linha de pessoa ou regra clínica."""
+    return DatasetSpec(
+        id='@PACKAGE@.example',
+        name='Exemplo estrutural',
+        source='fixture sintética',
+        location='tests',
+        layout='synthetic-v1',
+        access='local',
+        format='DBF',
+        periodicity='fixture',
+        lag='não aplicável',
+        republication='Preservar edição anterior por hash.',
+        grain='Uma linha por código sintético.',
+        candidate_key=('CODE',),
+        columns=(
+            ColumnSpec(
+                name='code',
+                source_name='CODE',
+                description='Código sintético',
+                data_type='C',
+                size='3',
+                role='identificador_tecnico',
+                origin=Origin(kind='H', reference='fixture sintética'),
+            ),
+        ),
+        limits=('Não homologado como leiaute de fonte real.',),
+    )
