@@ -1,0 +1,54 @@
+{
+  "example": "synthetic_H_not_normative",
+  "glossary_csv_sha256": "8781b2ed1bb25d985aa866e506d0330fe439e4e39dab19b57470becf68a8a9ff",
+  "glossary_declared_metadata": {
+    "name": "Synthetic",
+    "terms": [
+      {
+        "description": "Termo fictício, com vírgula e \"aspas\".\nNão é referência normativa.",
+        "display_name": "Código de exemplo",
+        "name": "ExampleCode",
+        "origin": {
+          "kind": "H",
+          "reference": "Exemplo sintético versionado; não observado ou aprovado como norma."
+        },
+        "parent": "Synthetic.Examples",
+        "references": [],
+        "related_terms": [],
+        "status": "Draft",
+        "synonyms": [
+          "código fictício"
+        ]
+      },
+      {
+        "description": "Agrupador sintético; nenhuma definição clínica.",
+        "display_name": "",
+        "name": "Examples",
+        "origin": {
+          "kind": "H",
+          "reference": "Exemplo sintético versionado; não observado ou aprovado como norma."
+        },
+        "parent": null,
+        "references": [
+          {
+            "name": "fonte sintética",
+            "url": "https://example.invalid/metadata"
+          }
+        ],
+        "related_terms": [],
+        "status": "Draft",
+        "synonyms": []
+      }
+    ],
+    "version": "1.0.0"
+  },
+  "glossary_version": "1.0.0",
+  "native_import": "not_executed",
+  "odcs_sha256": "894cf4cac886daa13fe2b4f7e9077231a87a4a4d455911a0a637285c58d2f4d6",
+  "odcs_version": "v3.1.0",
+  "openmetadata_source": "2.1.0-release@b12eb200c9377e5a340b51dac4a68c82c7fb8d46",
+  "operational_rules": "not_executed",
+  "silver_fingerprint": "6cea247eef838605f2c43516c73c1c4b8a7aa5ed40421b5a95b531dfec9ea357",
+  "source": "examples/contracts_v1.py",
+  "source_sha256": "8bb9085ff4379adabf6aacd3b99d2e716ea26833dbfd03b99264b571ce08be09"
+}

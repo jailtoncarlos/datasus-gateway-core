@@ -1,0 +1,182 @@
+{
+  "apiVersion": "v3.1.0",
+  "customProperties": [
+    {
+      "property": "datasus.declaredSchema",
+      "value": {
+        "acesso": "somente demonstração",
+        "chave_candidata": [
+          "item_code"
+        ],
+        "colunas": [
+          {
+            "agregacao": null,
+            "casas_decimais": null,
+            "dado_pessoal": "nao_pessoal",
+            "descricao": "Código fictício, não normativo.",
+            "dimensao_conformada": null,
+            "dominio": null,
+            "max_length": 8,
+            "min_length": 0,
+            "nivel_mais_fino": null,
+            "nome": "item_code",
+            "nome_original": "item_code",
+            "nulidade": "required",
+            "origem": {
+              "referencia": "Exemplo sintético versionado; não observado ou aprovado como norma.",
+              "tipo": "H"
+            },
+            "origem_dominio": null,
+            "papel": "identificador_tecnico",
+            "regras": [],
+            "tamanho": null,
+            "tipo": "string",
+            "unidade": null,
+            "unique": true,
+            "valores_dominio": []
+          },
+          {
+            "agregacao": null,
+            "casas_decimais": null,
+            "dado_pessoal": "nao_pessoal",
+            "descricao": "Domínio fictício apenas documental.",
+            "dimensao_conformada": null,
+            "dominio": "categorias sintéticas",
+            "max_length": null,
+            "min_length": null,
+            "nivel_mais_fino": null,
+            "nome": "status_code",
+            "nome_original": "status_code",
+            "nulidade": "nullable",
+            "origem": {
+              "referencia": "Exemplo sintético versionado; não observado ou aprovado como norma.",
+              "tipo": "H"
+            },
+            "origem_dominio": "declaração H desta fixture",
+            "papel": "atributo",
+            "regras": [
+              "Regra livre documentada, não executada pelo exportador."
+            ],
+            "tamanho": null,
+            "tipo": "string",
+            "unidade": null,
+            "unique": null,
+            "valores_dominio": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "agregacao": null,
+            "casas_decimais": null,
+            "dado_pessoal": "quase_identificador",
+            "descricao": "Coluna fictícia de classificação; sem valores.",
+            "dimensao_conformada": null,
+            "dominio": null,
+            "max_length": null,
+            "min_length": null,
+            "nivel_mais_fino": null,
+            "nome": "example_bucket",
+            "nome_original": "example_bucket",
+            "nulidade": "nullable",
+            "origem": {
+              "referencia": "Exemplo sintético versionado; não observado ou aprovado como norma.",
+              "tipo": "H"
+            },
+            "origem_dominio": null,
+            "papel": "atributo",
+            "regras": [],
+            "tamanho": null,
+            "tipo": "integer",
+            "unidade": null,
+            "unique": null,
+            "valores_dominio": []
+          }
+        ],
+        "declare_primary_key": true,
+        "defasagem": "não medido",
+        "dimensoes_ausentes": {},
+        "fonte": "fixture declarativa sintética",
+        "formato": "tabela lógica",
+        "grao": "uma linha fictícia, sem registros materializados",
+        "id": "synthetic_silver",
+        "instrumento": null,
+        "leiaute": "exemplo de contrato, sem leiaute oficial",
+        "limites": [
+          "Nenhum registro ou tabela de domínio oficial foi utilizado."
+        ],
+        "localizacao": "memory://synthetic",
+        "nome": "Exemplo Silver sintético",
+        "odcs_id": "00000000-0000-4000-8000-000000000001",
+        "odcs_version": "1.0.0",
+        "periodicidade": "não aplicável",
+        "proibicoes": [
+          "Não usar este exemplo como política ou dado aprovado de produção."
+        ],
+        "republicacao": "nova versão explícita",
+        "silver_contract_version": "silver-contract-1.0",
+        "versao_contrato": "1.0"
+      }
+    },
+    {
+      "property": "datasus.mapping",
+      "value": {
+        "contractVersion": "silver-contract-1.0",
+        "documentaryConstraints": [
+          "dataset.prohibitions",
+          "status_code.domain",
+          "status_code.rules",
+          "example_bucket.privacy_policy"
+        ],
+        "openMetadataImport": "not_executed",
+        "operationalValidation": "not_executed",
+        "sourceFingerprint": "6cea247eef838605f2c43516c73c1c4b8a7aa5ed40421b5a95b531dfec9ea357"
+      }
+    }
+  ],
+  "description": {
+    "limitations": "Validade de intercâmbio não prova execução ou aprovação normativa.",
+    "purpose": "Contrato declarado, gerado de metadados Pydantic."
+  },
+  "id": "00000000-0000-4000-8000-000000000001",
+  "kind": "DataContract",
+  "name": "Exemplo Silver sintético",
+  "schema": [
+    {
+      "logicalType": "object",
+      "name": "synthetic_silver",
+      "properties": [
+        {
+          "classification": "nao_pessoal",
+          "description": "Código fictício, não normativo.",
+          "logicalType": "string",
+          "logicalTypeOptions": {
+            "maxLength": 8,
+            "minLength": 0
+          },
+          "name": "item_code",
+          "primaryKey": true,
+          "primaryKeyPosition": 1,
+          "required": true,
+          "unique": true
+        },
+        {
+          "classification": "nao_pessoal",
+          "description": "Domínio fictício apenas documental.",
+          "logicalType": "string",
+          "name": "status_code",
+          "required": false
+        },
+        {
+          "classification": "quase_identificador",
+          "description": "Coluna fictícia de classificação; sem valores.",
+          "logicalType": "integer",
+          "name": "example_bucket",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "status": "draft",
+  "version": "1.0.0"
+}

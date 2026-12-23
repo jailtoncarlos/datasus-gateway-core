@@ -32,6 +32,70 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 
 **Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
+## Mecanismo de domínios versionados (#11)
+
+`datasus_gateway_core.domains` fornece modelos pydantic 2 para tabela/edição de
+referência e `Standardizer` para normalização local por lookup. Esta é uma
+**entrega parcial do mecanismo**, sem tabelas oficiais fabricadas. Produção
+recusa qualquer referência não aprovada; hipóteses só funcionam com `study=True`.
+Ver [referências pendentes](src/datasus_gateway_core/references/README.md) e
+[ADR 0003](docs/adr/0003-dominios-versionados.md).
+
+- Município de 6 para 7 dígitos vem do código de 7 da tabela fixada, sem adivinhação.
+- UF, sexo, raça/cor, CID-10, CNES, SIGTAP e instrumento usam códigos/aliases da
+  edição fornecida. Rótulos Unicode são texto decodificado pelo adaptador; bytes
+  de códigos são ASCII, sem inferir codificação. Zero é preservado quando está
+  no domínio, nunca usado para preencher ausência.
+- SIGTAP exige competência exata; não busca outra versão para fazer o valor passar.
+- CBO percorre os cinco níveis/pais declarados. Faixas etárias são intervalos da
+  referência e não há corte de PCDT inventado no código.
+- Datas usam formato explícito; idade é em anos completos na data do evento,
+  com objetos date (não timestamps). Aniversário de 29/02 em ano não bissexto
+  exige política explícita (`feb28`/`mar1`) fixada no padrão e incluída em seu hash;
+  não há escolha clínica implícita. Ausência e valor inválido têm resultados distintos.
+
+`read_standard(path)` lê um artefato local versionado, sem serviço em runtime.
+`verify_source_blob(table, path)` confere o original por hash, sem aprová-lo.
+`standardizer.metadata()` identifica a mesma combinação de tabelas usada nos
+índices, para o adaptador registrar no contrato Silver apropriado. Não escreve
+manifestos de outro contrato nem altera número já publicado.
+
+**Continuam abertos:** tabelas oficiais por dimensão e versão, preenchimento dos
+valores canônicos normativos, vocabulário completo dos estados de ingestão,
+ODCS com teste de importação na versão alvo, glossário de negócio importável,
+integração dos consumidores e tag. Testes sintéticos não atendem esses itens.
+
+## Contratos Silver e glossário — incremento parcial #11
+
+`datasus_gateway_core.contracts` exporta uma declaração Silver explícita para
+ODCS **v3.1.0**. `SilverTableSpec`/`SilverColumnSpec` especializam os modelos
+Pydantic existentes, sem interpretar DBF como tipo SQL nem promover uma chave
+candidata a PK sem a opção explícita. `datasus_gateway_core.glossary` exporta
+termos **Draft** no CSV de quinze headers do OpenMetadata **2.1.0-release**,
+commit `b12eb200c9377e5a340b51dac4a68c82c7fb8d46`.
+
+```sh
+uv run python scripts/export_contract_examples.py
+uv run python scripts/export_contract_examples.py --check
+```
+
+A fonte única é `examples/contracts_v1.py`; as saídas versionadas ficam em
+`docs/contracts/v1/`. São somente metadados sintéticos/H, sem registros, domínios
+normativos ou aprovação clínica. Oráculos públicos/licenças/NOTICE e hashes
+estão em `tests/contracts/`. O validador JSON Schema é dependência de desenvolvimento,
+não do runtime de exportação.
+
+Domínios/regras livres/proibições e classificação pessoal são preservados com
+seu alcance declarado: custom properties não equivalem a regras executadas no
+OM. `require_native_rules=True` recusa restrições sem representação estruturada no ODCS.
+No perfil Draft, `related_terms` deve ser vazio: o importador OM exige destinos
+Approved, aprovação que este gerador não inventa. O glossário raiz deve existir
+previamente com namespace igual a `GlossarySpec.name`; pais usam FQN explícito.
+Não são criadas tags/identidades do catálogo, nem exemplos de valores pessoais.
+Consulte o [ADR e os limites do perfil](docs/adr/0003-dominios-versionados.md).
+Importação real, aprovação dos termos, referências oficiais, tag e aceite
+continuam pendentes. Este incremento não encerra CA03/CA04.
+
 ## Instalação
 
 Por tag, sem índice de pacotes:
