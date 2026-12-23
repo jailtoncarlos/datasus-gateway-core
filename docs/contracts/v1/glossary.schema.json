@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "GlossaryReference": {
+      "additionalProperties": false,
+      "description": "Referência documental HTTPS estável; não guarda credencial ou corpo remoto.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "GlossaryReference",
+      "type": "object"
+    },
+    "GlossaryTermSpec": {
+      "additionalProperties": false,
+      "description": "Termo de negócio declarado; não é tabela de referência nem aprovação normativa.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "display_name": {
+          "default": "",
+          "title": "Display Name",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GlossaryReference"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "related_terms": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 0,
+          "title": "Related Terms",
+          "type": "array"
+        },
+        "status": {
+          "const": "Draft",
+          "default": "Draft",
+          "title": "Status",
+          "type": "string"
+        },
+        "synonyms": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Synonyms",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "origin"
+      ],
+      "title": "GlossaryTermSpec",
+      "type": "object"
+    },
+    "Origin": {
+      "additionalProperties": false,
+      "description": "Origem medida, documentada ou hipotética de uma afirmação.",
+      "properties": {
+        "referencia": {
+          "title": "Referencia",
+          "type": "string"
+        },
+        "tipo": {
+          "enum": [
+            "M",
+            "D",
+            "H"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "referencia"
+      ],
+      "title": "Origin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Fonte única dos termos e da edição; campos não suportados falham como extras.",
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "terms": {
+      "items": {
+        "$ref": "#/$defs/GlossaryTermSpec"
+      },
+      "minItems": 1,
+      "title": "Terms",
+      "type": "array"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "terms"
+  ],
+  "title": "GlossarySpec",
+  "type": "object"
+}

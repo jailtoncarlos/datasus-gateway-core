@@ -393,3 +393,34 @@ A coerência da confirmação e o vínculo do cache às URLs configuradas acompa
 o fix público da [issue #18](https://github.com/jailtoncarlos/datasus-gateway-core/issues/18),
 commit `ee08ccd7cbf14462fc3ef0960cec9143c81c1c95`. Essa atualização de dependência
 não altera contratos de esquema, fingerprints nem artefatos de dicionário existentes.
+
+## Contratos Silver e glossário — incremento parcial #11
+
+`datasus_gateway_core.contracts` exporta uma declaração Silver explícita para
+ODCS **v3.1.0**. `SilverTableSpec`/`SilverColumnSpec` especializam os modelos
+Pydantic existentes, sem interpretar DBF como tipo SQL nem promover uma chave
+candidata a PK sem a opção explícita. `datasus_gateway_core.glossary` exporta
+termos **Draft** no CSV de quinze headers do OpenMetadata **2.1.0-release**,
+commit `b12eb200c9377e5a340b51dac4a68c82c7fb8d46`.
+
+```sh
+uv run python scripts/export_contract_examples.py
+uv run python scripts/export_contract_examples.py --check
+```
+
+A fonte única é `examples/contracts_v1.py`; as saídas versionadas ficam em
+`docs/contracts/v1/`. São somente metadados sintéticos/H, sem registros, domínios
+normativos ou aprovação clínica. Oráculos públicos/licenças/NOTICE e hashes
+estão em `tests/contracts/`. O validador JSON Schema é dependência de desenvolvimento,
+não do runtime de exportação.
+
+Domínios/regras livres/proibições e classificação pessoal são preservados com
+seu alcance declarado: custom properties não equivalem a regras executadas no
+OM. `require_native_rules=True` recusa restrições sem representação estruturada no ODCS.
+No perfil Draft, `related_terms` deve ser vazio: o importador OM exige destinos
+Approved, aprovação que este gerador não inventa. O glossário raiz deve existir
+previamente com namespace igual a `GlossarySpec.name`; pais usam FQN explícito.
+Não são criadas tags/identidades do catálogo, nem exemplos de valores pessoais.
+Consulte o [ADR e os limites do perfil](docs/adr/0003-dominios-versionados.md).
+Importação real, aprovação dos termos, referências oficiais, tag e aceite
+continuam pendentes. Este incremento não encerra CA03/CA04.
