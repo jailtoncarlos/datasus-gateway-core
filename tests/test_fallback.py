@@ -508,3 +508,68 @@ def test_failed_newer_official_download_cannot_reconfirm_old_mirror(setup):
     with pytest.raises(SourceConnectionError):
         cache.confirm_batch('batch.json', part_of)
     assert not cache.acquire_batch('batch.json', 'X*.dbc', part_of)[0].confirmed
+
+
+@pytest.mark.parametrize('legacy', [False, True])
+def test_local_cached_batch_flag_alone_never_authorizes_gold(tmp_path, legacy):
+    import json
+
+    from datasus_gateway_core import LocalTransport
+
+    remote = tmp_path / 'local'
+    remote.mkdir()
+    (remote / 'X.dbc').write_bytes(b'synthetic')
+    cache = FileCache(tmp_path / 'cache', LocalTransport(remote), now=lambda: NOW)
+    _, original_paths = cache.acquire_batch('batch.json', 'X*.dbc', part_of)
+    pointer = cache.root / 'batch.json'
+    records = json.loads(pointer.read_text())
+    if legacy:
+        records[0]['source'] = {
+            key: value
+            for key, value in records[0]['source'].items()
+            if key in {'filename', 'url', 'sha256', 'downloaded_at', 'byte_size'}
+        }
+    records[0]['source']['confirmed'] = True
+    pointer.write_text(json.dumps(records))
+    replay, paths = cache.acquire_batch('batch.json', 'X*.dbc', part_of, refresh=False)
+    assert paths == original_paths and paths[0].read_bytes() == b'synthetic'
+    assert not replay.files[0].confirmed
+    with pytest.raises(SourceIntegrityError):
+        replay.require_confirmed()
+
+
+def test_legacy_mirror_confirmation_requires_fresh_official_comparison(setup):
+    import json
+
+    official, _, sources, cache = setup
+    sources.mode = 'espelho'
+    cache.acquire_batch('batch.json', 'X*.dbc', part_of)
+    confirmed = cache.confirm_batch('batch.json', part_of)
+    assert confirmed.confirmed and confirmed.files[0].confirmation_basis
+    pointer = cache.root / 'batch.json'
+    records = json.loads(pointer.read_text())
+    del records[0]['source']['confirmation_basis']
+    pointer.write_text(json.dumps(records))
+    replay, _ = cache.acquire_batch('batch.json', 'X*.dbc', part_of, refresh=False)
+    assert not replay.confirmed
+    with pytest.raises(SourceIntegrityError):
+        replay.require_confirmed()
+    renewed = cache.confirm_batch('batch.json', part_of)
+    renewed.require_confirmed()
+    assert official.calls['download'] == 2
+    assert renewed.files[0].origin == 'espelho'
+    assert renewed.files[0].confirmation_basis.sha256 == renewed.files[0].sha256
+
+
+def test_failed_reconfirmation_revokes_previously_valid_basis(setup):
+    official, _, sources, cache = setup
+    sources.mode = 'espelho'
+    cache.acquire_batch('batch.json', 'X*.dbc', part_of)
+    cache.confirm_batch('batch.json', part_of).require_confirmed()
+    official.failures['download'] = SourceConnectionError('offline')
+    with pytest.raises(SourceConnectionError):
+        cache.confirm_batch('batch.json', part_of)
+    replay, _ = cache.acquire_batch('batch.json', 'X*.dbc', part_of, refresh=False)
+    assert not replay.confirmed
+    with pytest.raises(SourceIntegrityError):
+        replay.require_confirmed()

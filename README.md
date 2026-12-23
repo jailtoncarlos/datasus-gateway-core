@@ -170,9 +170,14 @@ Cada `SourceFile` preserva nome, bytes, SHA-256, data de download UTC e validado
 e acrescenta `origin` (`oficial`/`espelho`), `fallback_reason`, URL real (`url`),
 `official_url`, `confirmed`, `confirmed_at` e `confirmation_reason`. A data da
 fonte fica em `validators.modified`; ETag, versionId e método de integridade são
-separados. A origem original **não muda** quando a confirmação posterior passa.
+separados. O campo opcional `confirmation_basis` vincula a confirmação de um
+espelho à URL, SHA-256, tamanho e data da edição oficial usada na comparação.
+A origem original **não muda** quando a confirmação posterior passa.
 Registros antigos continuam legíveis; confirmação desconhecida não é convertida
-em aprovação. Arquivo local e HTTPS genérico não se tornam oficiais por padrão.
+em aprovação. Um registro incompleto com `confirmed=true` é lido como não
+conferido, inclusive um espelho legado sem a base oficial vinculada; uma nova
+conferência oficial pode produzir a evidência necessária. Arquivo local e HTTPS
+genérico não se tornam oficiais por padrão.
 
 ### Gold: só com conferido
 
@@ -195,6 +200,14 @@ publicador deve chamar `batch.require_confirmed()`. A função levanta
 um teste de publicador prova que a saída não é gravada nesse caso. O core não
 pode impedir uma aplicação externa de ignorar esse contrato. Dados não
 confirmados servem somente a desenvolvimento e estudo.
+
+O portão revalida a coerência da evidência: aquisição oficial exige origem
+`oficial`, URL FTP igual à URL oficial, nome, instante e motivo de confirmação;
+espelho exige URL HTTPS e identidade oficial vinculada que coincida com os bytes
+e validadores registrados. A flag isolada não basta. Isso detecta estados
+incompletos ou incoerentes; o cache continua sendo armazenamento local confiável,
+sem assinatura ou autenticação contra reescrita deliberada de toda a evidência.
+Na leitura pelo `FileCache`, tamanho e SHA-256 dos bytes também são conferidos.
 
 O uso do espelho é **provisório**: encerra-se quando houver canal oficial HTTPS
 adequado ou por pedido do mantenedor. Divergência sem explicação na confirmação

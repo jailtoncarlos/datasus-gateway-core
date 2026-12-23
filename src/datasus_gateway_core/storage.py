@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
-from datasus_gateway_core.provenance import Batch, Listing, SourceFile
+from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource
 from datasus_gateway_core.transport import FtpTransport, LimitedReceiver, RemoteValidators, Transport
 
@@ -280,7 +280,8 @@ class FileCache:
                         raise SourceIntegrityError('Registro de versão pertence a outro arquivo.')
                     confirmed = bool(
                         latest
-                        and latest.confirmed
+                        and latest.confirmation_valid
+                        and latest.origin == 'oficial'
                         and latest.sha256 == version.sha256
                         and latest.byte_size == version.byte_size
                         and latest.validators
@@ -291,6 +292,7 @@ class FileCache:
                         version,
                         validators=validators,
                         fallback_reason=selected.reason,
+                        confirmation_basis=ConfirmationBasis.from_source(latest) if confirmed and latest else None,
                         confirmed=confirmed,
                         confirmed_at=self.now() if confirmed else None,
                         confirmation_reason='Última edição oficial registrada confere.'
@@ -329,7 +331,8 @@ class FileCache:
             official_url = self.sources.official.url(filename) if self.sources else transport.url(filename)
             matches_latest = bool(
                 latest
-                and latest.confirmed
+                and latest.confirmation_valid
+                and latest.origin == 'oficial'
                 and latest.sha256 == digest.hexdigest()
                 and latest.byte_size == total
                 and latest.validators
@@ -347,6 +350,11 @@ class FileCache:
                 origin=selected.origin,
                 fallback_reason=selected.reason,
                 official_url=official_url,
+                confirmation_basis=(
+                    ConfirmationBasis.from_source(latest)
+                    if selected.origin == 'espelho' and matches_latest and latest
+                    else None
+                ),
                 confirmed=confirmed,
                 confirmed_at=self.now() if confirmed else None,
                 confirmation_reason=(
@@ -498,10 +506,15 @@ class FileCache:
                 and source.validators.modified == current.modified
             )
             matches = (
-                stable and same_date and source.byte_size == observed.byte_size and source.sha256 == observed.sha256
+                stable
+                and observed.confirmation_valid
+                and same_date
+                and source.byte_size == observed.byte_size
+                and source.sha256 == observed.sha256
             )
             result = replace(
                 source,
+                confirmation_basis=ConfirmationBasis.from_source(observed) if matches else None,
                 confirmed=matches,
                 confirmed_at=self.now(),
                 confirmation_reason=(
