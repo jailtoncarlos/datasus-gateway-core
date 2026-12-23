@@ -202,3 +202,17 @@ abre revisão do uso; não se transforma divergência em confirmação automáti
 Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
 para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
 de rede. Testes reais ficam com `network`, fora da suíte padrão.
+
+## CRC-32 observado do arquivo adquirido (#5)
+
+`RemoteValidators.crc32` é opcional, inteiro unsigned de 32 bits (zero é válido).
+`SourceFile` conserva esse validador na serialização; registros legados continuam
+legíveis e o campo ausente conserva o formato padrão anterior. O escopo são os
+bytes integrais adquiridos pelo FileCache: CRC de membro ZIP não é CRC do arquivo
+ZIP e não é promovido automaticamente à proveniência do arquivo inteiro.
+
+Quando informado por um transporte, o cache compara o CRC com os bytes recebidos
+antes de publicar objeto/ponteiro. A divergência é integridade, não autoriza
+fallback, e também é verificada ao reutilizar objeto em cache. CRC não substitui
+SHA-256 nem confirmação oficial. Esta entrega não acrescenta schema F01; o teste
+permanente externo exigido no DoD-02 da #5 continua pendente.

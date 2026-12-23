@@ -49,6 +49,13 @@ class RemoteValidators:
     version_id: str | None = None
     integrity_method: str | None = None
 
+    crc32: int | None = None
+
+    def __post_init__(self) -> None:
+        """Recusa CRC fora do intervalo unsigned de 32 bits."""
+        if self.crc32 is not None and (type(self.crc32) is not int or not 0 <= self.crc32 <= 0xFFFFFFFF):
+            raise ValueError('CRC-32 deve ser inteiro unsigned de 32 bits.')
+
     @property
     def usable(self) -> bool:
         """Diz se há validador suficiente para decidir sem baixar."""

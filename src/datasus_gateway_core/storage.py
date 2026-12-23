@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import tempfile
+import zlib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import replace
@@ -140,6 +141,17 @@ def validate_parts(parts: list[str]) -> None:
     """Partes de um lote: um arquivo sem sufixo, ou `a`, `b`, … contíguos a partir de `a`."""
     if not parts or (parts != [''] and parts != list(_PARTS[: len(parts)])):
         raise SourceIntegrityError('Lote com partes ausentes, duplicadas ou ambíguas.')
+
+
+def _verify_crc32(path: Path, expected: int | None) -> None:
+    if expected is None:
+        return
+    actual = 0
+    with path.open('rb') as stream:
+        while block := stream.read(65536):
+            actual = zlib.crc32(block, actual)
+    if actual != expected:
+        raise SourceIntegrityError('CRC-32 dos bytes adquiridos diverge do validador observado.')
 
 
 class FileCache:
@@ -287,7 +299,9 @@ class FileCache:
                         and latest.validators.modified is not None
                         and latest.validators.modified == validators.modified
                     )
-                    return self._verified(directory, version), replace(
+                    version_path = self._verified(directory, version)
+                    _verify_crc32(version_path, validators.crc32)
+                    return version_path, replace(
                         version,
                         validators=validators,
                         fallback_reason=selected.reason,
@@ -304,13 +318,15 @@ class FileCache:
                 temporary = Path(stream.name)
                 digest = hashlib.sha256()
                 total = 0
+                crc32 = 0
 
                 def receive(block: bytes) -> None:
-                    nonlocal total
+                    nonlocal total, crc32
                     total += len(block)
                     if total > self.max_bytes:
                         raise SourceIntegrityError('Arquivo excede o limite de download.')
                     digest.update(block)
+                    crc32 = zlib.crc32(block, crc32)
                     stream.write(block)
 
                 transport.download(filename, LimitedReceiver(receive, self.max_bytes))
@@ -322,6 +338,8 @@ class FileCache:
                 raise SourceIntegrityError(
                     f'{filename}: {total} bytes recebidos, o servidor informou {validators.size}.'
                 )
+            if validators.crc32 is not None and crc32 != validators.crc32:
+                raise SourceIntegrityError('CRC-32 dos bytes adquiridos diverge do validador observado.')
             if selected.origin == 'oficial' and transport.metadata(filename) != validators:
                 raise SourceIntegrityError(
                     'A edição oficial mudou durante a transferência; nenhuma versão foi publicada.'
@@ -383,6 +401,7 @@ class FileCache:
         size = path.stat().st_size
         if size != source.byte_size or size > self.max_bytes or sha256_file(path) != source.sha256:
             raise ValueError('Tamanho ou hash divergente.')
+        _verify_crc32(path, source.validators.crc32 if source.validators else None)
         return path
 
     def acquire_batch(
