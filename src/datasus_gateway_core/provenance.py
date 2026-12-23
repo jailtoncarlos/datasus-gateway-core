@@ -8,6 +8,8 @@ from urllib.parse import unquote, urlsplit
 from datasus_gateway_core.transport import RemoteValidators, check_name
 
 _SHA256 = re.compile(r'[0-9a-f]{64}')
+# Lista fechada: só estes hosts, escritos exatamente assim, contam como FTP oficial.
+OFFICIAL_HOSTS = frozenset({'ftp.datasus.gov.br', 'ftp2.datasus.gov.br'})
 
 
 def aware(value: datetime | str) -> datetime:
@@ -38,6 +40,17 @@ def _source_url(value: str | None, scheme: str, filename: str) -> bool:
         )
     except ValueError:
         return False
+
+
+def is_official_url(value: str | None, filename: str) -> bool:
+    """Diz se a URL é do arquivo num host oficial, na forma canônica que o core grava.
+
+    Compara o texto original, e não o host interpretado: sufixo, prefixo, maiúsculas,
+    porta, usuário ou caractere que o interpretador de URL descarta são recusados.
+    """
+    return _source_url(value, 'ftp', filename) and str(value).startswith(
+        tuple(f'ftp://{host}/' for host in OFFICIAL_HOSTS)
+    )
 
 
 @dataclass(frozen=True)
@@ -114,6 +127,7 @@ class SourceFile:
     def confirmation_valid(self) -> bool:
         """Exige origem, instante e identidade coerentes além da flag isolada.
 
+        A URL oficial precisa ser de um host de `OFFICIAL_HOSTS`, por comparação exata.
         Registros legados incompletos continuam Bronze; não autorizam Gold.
         """
         if (
@@ -122,7 +136,7 @@ class SourceFile:
             or self.confirmed_at < self.downloaded_at
             or not isinstance(self.confirmation_reason, str)
             or not self.confirmation_reason.strip()
-            or not _source_url(self.official_url, 'ftp', self.filename)
+            or not is_official_url(self.official_url, self.filename)
             or (self.validators is not None and self.validators.size not in {None, self.byte_size})
         ):
             return False

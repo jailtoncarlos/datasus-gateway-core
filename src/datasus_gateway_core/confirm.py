@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from datasus_gateway_core.errors import GatewayError
+from datasus_gateway_core.provenance import OFFICIAL_HOSTS
 from datasus_gateway_core.sources import datasus_sources
 from datasus_gateway_core.storage import FileCache
 
@@ -20,6 +21,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if Path(args.manifest).name != args.manifest or args.manifest in {'', '.', '..'}:
         parser.error('Nome de manifesto inválido.')
+    if args.host not in OFFICIAL_HOSTS:
+        parser.error('O host não é um FTP oficial do DATASUS; escreva-o exatamente, em minúsculas e sem porta.')
     try:
         records = json.loads((args.cache / args.manifest).read_text())
         parts = {record['source']['filename']: record['part'] for record in records}

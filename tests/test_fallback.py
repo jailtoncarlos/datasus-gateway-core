@@ -47,7 +47,7 @@ class Remote:
             raise failure
 
     def url(self, name):
-        return ('ftp://official.test/' if self.origin == 'oficial' else 'https://mirror.test/') + name
+        return ('ftp://ftp.datasus.gov.br/' if self.origin == 'oficial' else 'https://mirror.test/') + name
 
     def list_names(self, pattern):
         self._call('list', pattern)
@@ -428,8 +428,8 @@ def test_official_goes_down_mid_batch_without_complete_previous_manifest_refuses
 
 
 def test_duplicate_or_incomplete_unconfirmed_batch_cannot_publish():
-    source = SourceFile('X.dbc', 'ftp://official.test/X.dbc', 'a' * 64, NOW, 1, origin='oficial', confirmed=True)
-    listing = Listing('ftp://official.test/', NOW, ('X.dbc', 'Xa.dbc'), '*')
+    source = SourceFile('X.dbc', 'ftp://ftp.datasus.gov.br/X.dbc', 'a' * 64, NOW, 1, origin='oficial', confirmed=True)
+    listing = Listing('ftp://ftp.datasus.gov.br/', NOW, ('X.dbc', 'Xa.dbc'), '*')
     with pytest.raises(SourceIntegrityError):
         Batch(listing, (source,)).require_confirmed()
 
@@ -584,7 +584,7 @@ class LocatedRemote(Remote):
         return self.base + name
 
 
-@pytest.mark.parametrize('base', ['ftp://other.test/', 'ftp://official.test/other/'])
+@pytest.mark.parametrize('base', ['ftp://ftp2.datasus.gov.br/', 'ftp://ftp.datasus.gov.br/other/'])
 @pytest.mark.parametrize('cached_version', [False, True])
 def test_other_official_identity_never_confirms_or_preserves_old_mirror(tmp_path, base, cached_version):
     import json
@@ -608,7 +608,7 @@ def test_other_official_identity_never_confirms_or_preserves_old_mirror(tmp_path
     assert not b.calls
 
 
-@pytest.mark.parametrize('base', ['ftp://other.test/', 'ftp://official.test/other/'])
+@pytest.mark.parametrize('base', ['ftp://ftp2.datasus.gov.br/', 'ftp://ftp.datasus.gov.br/other/'])
 @pytest.mark.parametrize('origin', ['oficial', 'espelho'])
 def test_foreign_offline_and_confirmation_reuse_is_refused(tmp_path, base, origin):
     a, mirror = Remote('oficial'), Remote('espelho')
@@ -641,7 +641,7 @@ def test_batch_parts_are_reacquired_from_configured_mirror_without_foreign_newne
     # Build valid A mirror receipts without triggering its newer-date preservation.
     mirror.modified = a.modified
     first.acquire_batch('batch.json', 'X*.dbc', part_of)
-    b = LocatedRemote('oficial', 'ftp://other.test/', files={'Xa.dbc': b'othera', 'Xb.dbc': b'otherb'})
+    b = LocatedRemote('oficial', 'ftp://ftp2.datasus.gov.br/', files={'Xa.dbc': b'othera', 'Xb.dbc': b'otherb'})
     mirror.modified = '20261222000000'
     second = FileCache(tmp_path, AcquisitionSources(b, mirror, mode='espelho'), now=lambda: NOW)
     batch, _ = second.acquire_batch('batch.json', 'X*.dbc', part_of)
@@ -672,7 +672,7 @@ def test_new_official_acquisition_is_required_before_new_origin_can_confirm(tmp_
     old_path, _ = first.acquire('X.dbc')
     first.sources.mode = 'espelho'
     first.acquire('X.dbc')
-    b = LocatedRemote('oficial', 'ftp://other.test/', files={'X.dbc': b'different'})
+    b = LocatedRemote('oficial', 'ftp://ftp2.datasus.gov.br/', files={'X.dbc': b'different'})
     sources = AcquisitionSources(b, mirror, mode='espelho')
     second = FileCache(tmp_path, sources, now=lambda: NOW)
     assert not second.acquire('X.dbc')[1].confirmed

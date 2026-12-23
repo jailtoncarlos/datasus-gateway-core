@@ -228,7 +228,11 @@ confirmados servem somente a desenvolvimento e estudo.
 O portão revalida a coerência da evidência: aquisição oficial exige origem
 `oficial`, URL FTP igual à URL oficial, nome, instante e motivo de confirmação;
 espelho exige URL HTTPS e identidade oficial vinculada que coincida com os bytes
-e validadores registrados. A flag isolada não basta. Isso detecta estados
+e validadores registrados. A flag isolada não basta. A URL oficial precisa ser de
+um dos hosts de `provenance.OFFICIAL_HOSTS` (`ftp.datasus.gov.br` e
+`ftp2.datasus.gov.br`), comparado **exatamente** como o core o grava: host apenas
+parecido, com sufixo ou prefixo, em maiúsculas, com porta ou com usuário na URL é
+recusado, e a aquisição dele fica não confirmada. Isso detecta estados
 incompletos ou incoerentes; o cache continua sendo armazenamento local confiável,
 sem assinatura ou autenticação contra reescrita deliberada de toda a evidência.
 Na leitura pelo `FileCache`, tamanho e SHA-256 dos bytes também são conferidos.
