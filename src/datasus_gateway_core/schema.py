@@ -70,3 +70,31 @@ class DatasetSpec(SchemaModel):
     absent_dimensions: dict[str, str] = Field(default_factory=dict, alias='dimensoes_ausentes')
     prohibitions: tuple[str, ...] = Field(default=(), alias='proibicoes')
     limits: tuple[str, ...] = Field(default=(), alias='limites')
+
+
+QueryAxis = Literal['row', 'column', 'filter', 'measure']
+
+
+class QueryField(SchemaModel):
+    """Campo lógico da consulta e chave original de seu eixo, sem descritor físico."""
+
+    column_name: str = Field(min_length=1)
+    source_key: str = Field(min_length=1)
+    axis: QueryAxis
+
+
+class ObservedQueryField(SchemaModel):
+    """Somente identidade realmente observada no formulário ou contrato de consulta."""
+
+    source_key: str = Field(min_length=1)
+    axis: QueryAxis
+
+
+class QueryDatasetSpec(DatasetSpec):
+    """Schema de consulta contextual; não declara unicidade física de linhas."""
+
+    query_contract_version: Literal['query-1.0'] = 'query-1.0'
+    key_scope: Literal['query_context'] = 'query_context'
+    candidate_key: tuple[()] = Field(default=(), alias='chave_candidata')
+    context_key: tuple[str, ...] = Field(min_length=1)
+    query_fields: tuple[QueryField, ...] = Field(min_length=1)
