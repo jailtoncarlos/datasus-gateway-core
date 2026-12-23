@@ -303,6 +303,12 @@ recusa associar a elas um perfil físico. Não há medição de preenchimento,
 cardinalidade ou unicidade de linhas a partir de opções de consulta. Qualquer
 perfil contextual futuro exige contrato próprio. Os exemplos e testes desta
 extensão são exclusivamente sintéticos e não homologam uma fonte real.
-A CLI existente de esquemas JSON permanece dedicada a `DatasetSpec` físico;
-a extensão contextual é consumida pelas funções Python descritas acima, sem
-inferir automaticamente o tipo de um documento legado.
+A CLI reconhece consultas JSON somente com os dois discriminadores exatos
+`query_contract_version="query-1.0"` e `key_scope="query_context"`. Tag
+incompleta ou desconhecida é recusada, sem inferir consulta de uma chave vazia.
+`generate` e `matrix` usam os mesmos renderizadores; `check` exige
+`--query-fields observados.json`, com objetos contendo apenas `axis` e
+`source_key`, em vez de `--columns`/`--dbf`. `profile` continua recusando consulta.
+Sem discriminadores, o carregamento físico anterior é preservado. O comando
+`json-schema` continua gerando o contrato físico por padrão; o contrato contextual
+está disponível por `QueryDatasetSpec.model_json_schema()`.

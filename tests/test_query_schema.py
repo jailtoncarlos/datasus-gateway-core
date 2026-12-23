@@ -167,3 +167,75 @@ def test_query_field_extensions_and_repeated_source_labels_are_preserved():
     # Original labels may repeat across axes; canonical logical names stay distinct.
     columns = tuple(column.model_copy(update={'source_name': 'repeated'}) for column in spec.columns)
     validate_query_spec(spec.model_copy(update={'columns': columns}))
+
+
+@pytest.mark.parametrize('candidate', [None, [], ('CODE',)])
+def test_non_tuple_or_nonempty_candidate_is_not_accepted_after_model_copy(candidate):
+    with pytest.raises(SchemaConsistencyError):
+        validate_query_spec(query().model_copy(update={'candidate_key': candidate}))
+
+
+@pytest.mark.parametrize(
+    'update',
+    [
+        {'query_contract_version': 'query-2.0'},
+        {'key_scope': 'physical_row'},
+        {'query_contract_version': None},
+        {'key_scope': None},
+    ],
+)
+def test_forged_scope_or_contract_version_is_rejected(update):
+    with pytest.raises(SchemaConsistencyError):
+        validate_query_spec(query().model_copy(update=update))
+
+
+@pytest.mark.parametrize('update', [{'source_key': ' '}, {'column_name': ' '}, {'axis': 'unknown'}])
+def test_forged_nested_query_field_is_rejected(update):
+    spec = query()
+    invalid = spec.query_fields[0].model_copy(update=update)
+    with pytest.raises(SchemaConsistencyError):
+        validate_query_spec(spec.model_copy(update={'query_fields': (invalid,)}))
+
+
+def test_cli_query_json_generate_check_and_drift(tmp_path):
+    from datasus_gateway_core.dictionary_cli import main
+
+    spec = query()
+    path = tmp_path / 'query.json'
+    path.write_text(spec.model_dump_json(by_alias=True))
+    document = tmp_path / 'query.md'
+    assert main(['generate', '--schema', str(path), '--output', str(document)]) == 0
+    assert document.read_text() == render_dictionary(spec, path.name)
+    observed = tmp_path / 'observed-query.json'
+    observed.write_text(
+        json.dumps([{'axis': 'filter', 'source_key': 'choice'}, {'axis': 'measure', 'source_key': 'count_total'}])
+    )
+    args = ['check', '--schema', str(path), '--dictionary', str(document), '--query-fields', str(observed)]
+    assert main(args) == 0
+    observed.write_text(json.dumps([{'axis': 'filter', 'source_key': 'new'}]))
+    assert main(args) == 1
+    rows = tmp_path / 'rows.jsonl'
+    rows.write_text('{}\n')
+    profile = tmp_path / 'profile.json'
+    assert main(['profile', '--schema', str(path), '--rows', str(rows), '--output', str(profile)]) == 1
+    assert not profile.exists()
+
+
+@pytest.mark.parametrize(
+    'update',
+    [
+        {'query_contract_version': 'query-2.0'},
+        {'key_scope': 'unknown'},
+        {'query_contract_version': None},
+        {'key_scope': None},
+    ],
+)
+def test_cli_rejects_unknown_or_incomplete_query_discriminators(tmp_path, update, capsys):
+    from datasus_gateway_core.dictionary_cli import main
+
+    path = tmp_path / 'invalid.json'
+    path.write_text(json.dumps(query().model_dump(mode='json', by_alias=True) | update))
+    output = tmp_path / 'dictionary.md'
+    assert main(['generate', '--schema', str(path), '--output', str(output)]) == 1
+    assert not output.exists()
+    assert 'query-2.0' not in capsys.readouterr().out

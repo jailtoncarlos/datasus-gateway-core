@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from pydantic import Field
 
 from datasus_gateway_core.errors import LayoutError
-from datasus_gateway_core.schema import DatasetSpec, ObservedQueryField, QueryDatasetSpec, SchemaModel
+from datasus_gateway_core.schema import DatasetSpec, ObservedQueryField, QueryDatasetSpec, QueryField, SchemaModel
 from datasus_gateway_core.storage import canonical, sha256_bytes
 
 if TYPE_CHECKING:
@@ -109,14 +109,27 @@ def validate_query_spec(spec: QueryDatasetSpec) -> None:
     names = [column.name for column in spec.columns]
     if not names or len(set(names)) != len(names):
         raise SchemaConsistencyError('Consulta vazia ou com nomes canônicos duplicados.')
-    if spec.candidate_key:
+    if spec.query_contract_version != 'query-1.0' or spec.key_scope != 'query_context':
+        raise SchemaConsistencyError('Versão ou escopo de consulta contextual inválido.')
+    if type(spec.candidate_key) is not tuple or spec.candidate_key != ():
         raise SchemaConsistencyError('Consulta contextual não admite chave candidata física.')
     if (
         not spec.context_key
         or len(set(spec.context_key)) != len(spec.context_key)
-        or any(not component.strip() for component in spec.context_key)
+        or any(not isinstance(component, str) or not component.strip() for component in spec.context_key)
     ):
         raise SchemaConsistencyError('Chave contextual exige componentes de metadados distintos e não vazios.')
+    if any(
+        not isinstance(field, QueryField)
+        or not isinstance(field.axis, str)
+        or field.axis not in {'row', 'column', 'filter', 'measure'}
+        or not isinstance(field.source_key, str)
+        or not field.source_key.strip()
+        or not isinstance(field.column_name, str)
+        or not field.column_name.strip()
+        for field in spec.query_fields
+    ):
+        raise SchemaConsistencyError('Campo de consulta exige eixo suportado e identidades não vazias.')
     fields = [(field.axis, field.source_key) for field in spec.query_fields]
     if not fields or len(set(fields)) != len(fields):
         raise SchemaConsistencyError('Identidades de eixo/chave da consulta vazias ou duplicadas.')
