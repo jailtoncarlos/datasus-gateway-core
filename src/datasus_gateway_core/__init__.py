@@ -20,7 +20,7 @@ from datasus_gateway_core.errors import (
     SourceUnavailableError,
 )
 from datasus_gateway_core.https import HttpsTransport
-from datasus_gateway_core.provenance import Batch, Listing, SourceFile
+from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource, datasus_sources
 from datasus_gateway_core.storage import (
     FileCache,
@@ -57,6 +57,7 @@ __all__ = [
     'DEFAULT_MAX_DBF_BYTES',
     'AcquisitionSources',
     'Batch',
+    'ConfirmationBasis',
     'FileCache',
     'FtpTransport',
     'GatewayError',
