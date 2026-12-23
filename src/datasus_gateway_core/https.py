@@ -7,6 +7,7 @@ import ssl
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from urllib.parse import quote, urlsplit
+from urllib.request import getproxies, proxy_bypass
 from xml.etree import ElementTree
 
 import urllib3
@@ -23,17 +24,32 @@ _MD5 = re.compile(r'[0-9a-fA-F]{32}')
 
 
 def _https_url(url: str) -> str:
-    parsed = urlsplit(url)
+    message = 'Exige URL HTTPS sem credencial, consulta ou fragmento.'
+    if any(ord(char) <= 32 or ord(char) == 127 for char in url):
+        raise ValueError(message)
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        raise ValueError(message) from None
     if (
         parsed.scheme != 'https'
         or not parsed.hostname
-        or parsed.username
-        or parsed.password
-        or parsed.query
-        or parsed.fragment
+        or parsed.username is not None
+        or parsed.password is not None
+        or '?' in url
+        or '#' in url
+        or port == 0
     ):
-        raise ValueError('Exige URL HTTPS sem credencial, consulta ou fragmento.')
+        raise ValueError(message)
     return url.rstrip('/')
+
+
+def _https_pool(url: str, proxies: dict[str, str], context: ssl.SSLContext) -> urllib3.PoolManager:
+    proxy = proxies.get('https')
+    if proxy and not proxy_bypass(urlsplit(url).netloc):
+        return urllib3.ProxyManager(proxy, ssl_context=context, proxy_ssl_context=context)
+    return urllib3.PoolManager(ssl_context=context)
 
 
 def _source_time(value: str | None) -> str | None:
@@ -76,7 +92,15 @@ class HttpsTransport:
             raise ValueError('Prefixo ou timeout inválido.')
         self.prefix = prefix.rstrip('/') + '/' if prefix else ''
         self.allowed = allowed
-        self.pool = urllib3.PoolManager(ssl_context=ssl.create_default_context())
+        context = ssl.create_default_context()
+        proxies = getproxies()
+        self.pool = _https_pool(self.base_url, proxies, context)
+        # Listing can have a different origin, with a different NO_PROXY rule.
+        self._listing_pool = (
+            _https_pool(self.listing_url, proxies, context)
+            if urlsplit(self.listing_url).netloc != urlsplit(self.base_url).netloc
+            else None
+        )
         self.timeout = urllib3.Timeout(connect=timeout, read=timeout)
         self._versions: dict[str, RemoteValidators] = {}
 
@@ -94,7 +118,8 @@ class HttpsTransport:
         headers: Mapping[str, str] | None = None,
     ) -> urllib3.response.BaseHTTPResponse:
         try:
-            response = self.pool.request(
+            pool = self._listing_pool if url == self.listing_url and self._listing_pool is not None else self.pool
+            response = pool.request(
                 method,
                 url,
                 timeout=self.timeout,
