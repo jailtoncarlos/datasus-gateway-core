@@ -64,3 +64,30 @@ Escopo e critérios de aceite: [public-data-analytics #31](https://github.com/ja
 `datasus_gateway_core.schema` fornece `Origin`, `ColumnSpec` e `DatasetSpec` em pydantic 2. Os identificadores internos são ingleses; `model_dump(by_alias=True)` e `model_json_schema(by_alias=True)` preservam aliases públicos em português. Um especialista importa os tipos comuns e pode estender `DatasetSpec` somente com metadados específicos da fonte. Os modelos rejeitam campos extras; a configuração é imutável (coleções internas não são cópias profundamente congeladas).
 
 Esta entrega é apenas a fundação da #9. Gerador de dicionário, conferidor de tipos/tamanhos, perfilador agregado, exemplo real completo, matriz integrada e ADR continuam pendentes. Não encerra a issue nem seus critérios de aceite. A condição de agregação deve ser descrita nas regras quando `aggregation='condicional'`; esse metadado não executa nem autoriza uma soma.
+
+## Repetição e classificação de falhas (#17)
+
+`RetryPolicy` controla tentativas e esperas de `list_names`, `metadata`, `download`
+e `read_range`. DNS, conexão recusada, timeout, acesso recusado e transferência
+interrompida geram `SourceConnectionError`, subclasse de `GatewayError`, após as
+tentativas. O 550 ao entrar no diretório também é repetido, mas termina como erro
+de configuração, sem autorizar troca de origem. Listagem vazia continua vazia.
+
+`SourceUnavailableError` mantém seu significado anterior: arquivo não publicado
+ou cópia offline ausente. Não se repete ausência confirmada pela listagem, nome
+inválido, limite de bytes, formato de validador inválido ou erro local. MDTM/SIZE
+não suportados continuam como validadores ausentes. Erros de disco/permissão
+conservam sua exceção local. Quem captura `GatewayError` permanece compatível.
+
+O download usa um temporário novo por tentativa e só entrega os bytes ao receptor
+após a transferência completa. Isso evita misturar prefixos e mantém o hash do
+cache restrito à tentativa que terminou. Esse isolamento exige espaço temporário
+para o arquivo, além do espaço do cache; falha local não provoca repetição.
+`LimitedReceiver(receive, max_bytes)` permite impor o teto antes de gravar o
+bloco no temporário. `FileCache` sempre o utiliza com seu limite configurado;
+receptores simples continuam aceitos, sem teto implícito no transporte.
+
+`retry_call(operation, policy)` é público para operações idempotentes do chamador.
+A operação deve recriar temporários e hashes em cada chamada e converter somente
+falha de conexão em `SourceConnectionError`; não converta `OSError` local nela.
+A função não repete `SourceUnavailableError`, `SourceIntegrityError` nem `ValueError`.
