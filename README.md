@@ -202,3 +202,24 @@ abre revisão do uso; não se transforma divergência em confirmação automáti
 Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
 para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
 de rede. Testes reais ficam com `network`, fora da suíte padrão.
+
+## Canal de controle FTP em transferências longas (#13)
+
+O socket de controle habilita `SO_KEEPALIVE`; quando suportado, também configura
+`TCP_KEEPIDLE=60`, `TCP_KEEPINTVL=15` e `TCP_KEEPCNT=4`. Ajustes TCP opcionais não
+substituem os timeouts da aplicação nem garantem que todo firewall preserve a sessão.
+
+O download distingue EOF limpo dos dados de timeout na resposta final do controle.
+Somente um timeout de `voidresp` **depois** de ler EOF e fechar o canal de dados
+pode ser aceito: o total precisa coincidir com `SIZE`, e `MDTM`/`SIZE` conhecidos
+antes do RETR precisam continuar iguais numa conexão nova. A sessão antiga é
+fechada e há aviso explícito. Validador ausente, tamanho divergente, mudança de
+edição ou timeout no canal de dados nunca autoriza essa aceitação. A consulta
+adicional de validadores aumenta o número de comandos; os limites de repetição
+e de bytes temporários continuam vigentes. Igualdade de validadores não prova
+imutabilidade de conteúdo republicado sob os mesmos validadores.
+
+Use `read_range` para cabeçalhos, índices ZIP e amostras pequenas. Evite substituir
+um RETR sequencial de centenas de MiB por muitas faixas grandes: seus abortos
+podem provocar indisponibilidade temporária no IIS FTP. Esta entrega não adiciona
+retomada REST de download nem altera o contrato de seleção de origens.
