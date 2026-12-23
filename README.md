@@ -310,5 +310,7 @@ incompleta ou desconhecida é recusada, sem inferir consulta de uma chave vazia.
 `--query-fields observados.json`, com objetos contendo apenas `axis` e
 `source_key`, em vez de `--columns`/`--dbf`. `profile` continua recusando consulta.
 Sem discriminadores, o carregamento físico anterior é preservado. O comando
-`json-schema` continua gerando o contrato físico por padrão; o contrato contextual
-está disponível por `QueryDatasetSpec.model_json_schema()`.
+`json-schema` gera o contrato contextual quando os esquemas selecionados são
+consultas explícitas; sem seleção ou somente com esquemas físicos mantém o
+contrato anterior. Misturar contratos físicos e contextuais nessa operação é
+recusado, sem inferir qual classe deve prevalecer.

@@ -239,3 +239,37 @@ def test_cli_rejects_unknown_or_incomplete_query_discriminators(tmp_path, update
     assert main(['generate', '--schema', str(path), '--output', str(output)]) == 1
     assert not output.exists()
     assert 'query-2.0' not in capsys.readouterr().out
+
+
+def test_cli_query_json_schema_has_context_identity_and_no_physical_key(tmp_path):
+    from datasus_gateway_core.dictionary_cli import main
+    from datasus_gateway_core.storage import canonical
+
+    query_file = tmp_path / 'query.json'
+    query_file.write_text(query().model_dump_json(by_alias=True))
+    target = tmp_path / 'query-contract.json'
+    assert main(['json-schema', '--schema', str(query_file), '--output', str(target)]) == 0
+    assert target.read_bytes() == canonical(QueryDatasetSpec.model_json_schema(by_alias=True))
+    properties = json.loads(target.read_bytes())['properties']
+    assert properties['query_contract_version']['const'] == 'query-1.0'
+    assert properties['key_scope']['const'] == 'query_context'
+    assert properties['chave_candidata']['maxItems'] == 0
+    assert properties['chave_candidata']['default'] == []
+
+
+def test_cli_json_schema_physical_parity_and_mixed_selection_refusal(tmp_path):
+    from datasus_gateway_core.dictionary_cli import main
+    from datasus_gateway_core.schema import DatasetSpec
+    from datasus_gateway_core.storage import canonical
+
+    physical = tmp_path / 'physical.json'
+    physical.write_text(make_spec().model_dump_json(by_alias=True))
+    query_file = tmp_path / 'query.json'
+    query_file.write_text(query().model_dump_json(by_alias=True))
+    target = tmp_path / 'contract.json'
+    for selection in ([], ['--schema', str(physical)], ['--schema', str(physical)] * 2):
+        assert main(['json-schema', *selection, '--output', str(target)]) == 0
+        assert target.read_bytes() == canonical(DatasetSpec.model_json_schema(by_alias=True))
+    previous = target.read_bytes()
+    assert main(['json-schema', '--schema', str(physical), '--schema', str(query_file), '--output', str(target)]) == 1
+    assert target.read_bytes() == previous

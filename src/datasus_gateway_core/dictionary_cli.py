@@ -66,7 +66,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         specs = [_spec(path) for path in args.schema]
         if args.command == 'json-schema':
-            result = canonical(DatasetSpec.model_json_schema(by_alias=True))
+            kinds = {isinstance(spec, QueryDatasetSpec) for spec in specs}
+            if len(kinds) > 1:
+                raise SchemaConsistencyError('JSON Schema exige uma única classe de contrato.')
+            model = QueryDatasetSpec if kinds == {True} else DatasetSpec
+            result = canonical(model.model_json_schema(by_alias=True))
         elif args.command == 'matrix':
             result = render_bus_matrix(specs).encode()
         else:
