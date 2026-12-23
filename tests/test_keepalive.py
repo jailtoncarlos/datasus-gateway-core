@@ -105,3 +105,11 @@ def test_timeout_em_quit_nao_e_aceito_como_resposta_final(client, monkeypatch):
     with pytest.raises(SourceConnectionError):
         client.download('X.dbc', received.append)
     assert received == []
+
+
+def test_resposta_final_normal_com_size_divergente_e_integridade(client):
+    FakeFTP.script['ranges'] = [100]
+    received = []
+    with pytest.raises(SourceIntegrityError, match='SIZE'):
+        client.download('X.dbc', received.append)
+    assert received == []

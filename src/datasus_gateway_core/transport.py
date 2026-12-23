@@ -358,7 +358,7 @@ class FtpTransport:
                                     'Resposta final FTP expirou após EOF limpo; SIZE e MDTM estáveis conferidos.'
                                 )
                             if before.size is not None and total != before.size:
-                                raise SourceConnectionError('Transferência FTP com tamanho diferente de SIZE.')
+                                raise SourceIntegrityError('Transferência FTP com tamanho diferente de SIZE.')
                         except error_perm as exc:
                             if (missing := self._absent(ftp, name, exc)) is not None:
                                 raise missing from exc
