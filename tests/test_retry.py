@@ -90,7 +90,8 @@ def test_interrupted_download_never_leaks_prefix_into_cache(ftp, monkeypatch, tm
     assert source.sha256 == sha256_bytes(b'complete')
     assert len(calls) == 2
     assert sleeps == [5]
-    assert len(list((tmp_path / 'X.dbc').iterdir())) == 3
+    assert len(list((tmp_path / 'X.dbc').iterdir())) == 4
+    assert len(list((tmp_path / 'X.dbc').glob('receipt-*.json'))) == 1
 
 
 @pytest.mark.parametrize(
