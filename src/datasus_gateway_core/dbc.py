@@ -113,6 +113,16 @@ def read_dbf(path: Path, required_fields: frozenset[str]) -> Iterator[dict[str, 
 
     Registros marcados como excluídos não são entregues, mas entram na conta do truncamento.
     """
+    expected = declared_dbf_size(path)
+    with Path(path).open('rb') as stream:
+        stream.seek(8)
+        header_size = int.from_bytes(stream.read(2), 'little')
+        stream.seek(header_size - 1)
+        if stream.read(1) != b'\r':
+            raise SourceIntegrityError('Cabeçalho DBF incompleto ou sem terminador.')
+        stream.seek(0, 2)
+        if stream.tell() < expected:
+            raise SourceIntegrityError('Área física de registros DBF truncada.')
     table = DBF(str(path), raw=True, load=False, ignorecase=False)
     missing = required_fields.difference(table.field_names)
     if missing:

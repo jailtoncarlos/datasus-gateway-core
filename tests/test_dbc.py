@@ -88,3 +88,46 @@ def test_ceiling_and_header_fail_at_the_call_not_at_the_first_next(tmp_path):
     short.write_bytes(b'\x03' * 10)
     with pytest.raises(SourceIntegrityError, match='incompleto'):
         read_dbc(short, frozenset())
+
+
+@pytest.mark.parametrize('deleted', [False, True])
+@pytest.mark.parametrize('cut', [2, 8, 22])
+def test_registro_final_incompleto_falha_antes_de_entregar_linhas(tmp_path, cut, deleted):
+    from datasus_gateway_core import read_dbf
+
+    path = tmp_path / 'synthetic.dbf'
+    rows = [{'CODMUNRES': b'410690', 'LABEL': b'SYNTHETIC DATA', 'EMPTY': b' '}] * 4
+    write_dbf(path, rows)
+    raw = bytearray(path.read_bytes())
+    if deleted:
+        raw[129 + 3 * 22] = ord('*')
+    assert len(raw) == 218
+    path.write_bytes(raw[:-cut])
+    with pytest.raises(SourceIntegrityError, match='truncada'):
+        next(read_dbf(path, frozenset(rows[0])))
+
+
+@pytest.mark.parametrize('eof', [True, False])
+@pytest.mark.parametrize('deleted', [False, True])
+def test_area_completa_com_e_sem_eof_preserva_exclusao_e_bytes(tmp_path, eof, deleted):
+    from datasus_gateway_core import read_dbf
+
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'A '}, {'VALUE': b'B '}])
+    raw = bytearray(path.read_bytes())
+    if deleted:
+        raw[int.from_bytes(raw[8:10], 'little')] = ord('*')
+    path.write_bytes(raw if eof else raw[:-1])
+    expected = [{'VALUE': b'B '}] if deleted else [{'VALUE': b'A '}, {'VALUE': b'B '}]
+    assert list(read_dbf(path, frozenset({'VALUE'}))) == expected
+
+
+@pytest.mark.parametrize('length', [0, 31, 32, 64])
+def test_cabecalho_dbf_truncado_falha_com_integridade(tmp_path, length):
+    from datasus_gateway_core import read_dbf
+
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'ABC'}])
+    path.write_bytes(path.read_bytes()[:length])
+    with pytest.raises(SourceIntegrityError):
+        next(read_dbf(path, frozenset({'VALUE'})))
