@@ -42,7 +42,14 @@ from datasus_gateway_core.transport import (
     Transport,
     retry_call,
 )
-from datasus_gateway_core.zipremote import Member, MemberPlan, fetch_member, list_members, plan_members
+from datasus_gateway_core.zipremote import (
+    Member,
+    MemberPlan,
+    fetch_member,
+    fetch_member_into,
+    list_members,
+    plan_members,
+)
 
 __version__ = '0.1.0'
 
@@ -76,6 +83,7 @@ __all__ = [
     'declared_dbf_size',
     'extraction_lock',
     'fetch_member',
+    'fetch_member_into',
     'list_members',
     'plan_members',
     'read_dbc',
