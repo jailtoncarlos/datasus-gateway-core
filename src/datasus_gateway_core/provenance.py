@@ -3,6 +3,7 @@
 import re
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from urllib.parse import unquote, urlsplit
 
 from datasus_gateway_core.transport import RemoteValidators, check_name
 
@@ -19,6 +20,51 @@ def aware(value: datetime | str) -> datetime:
     if result.tzinfo is None:
         raise ValueError('Instante sem fuso; use UTC.')
     return result.astimezone(UTC)
+
+
+def _source_url(value: str | None, scheme: str, filename: str) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = urlsplit(value)
+        return bool(
+            parsed.scheme == scheme
+            and parsed.hostname
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.query
+            and not parsed.fragment
+            and unquote(parsed.path.rsplit('/', 1)[-1]) == filename
+        )
+    except ValueError:
+        return False
+
+
+@dataclass(frozen=True)
+class ConfirmationBasis:
+    """Edição oficial observada usada para comparar um original do espelho.
+
+    É evidência de consistência do registro, não assinatura nem autenticação do cache.
+    """
+
+    official_url: str
+    sha256: str
+    byte_size: int
+    modified: str
+
+    def __post_init__(self) -> None:
+        """Recusa uma identidade oficial incompleta."""
+        if not _SHA256.fullmatch(self.sha256) or self.byte_size < 0 or not self.modified.strip():
+            raise ValueError('Base de confirmação oficial incompleta.')
+
+    @classmethod
+    def from_source(cls, source: 'SourceFile') -> 'ConfirmationBasis':
+        """Vincula a comparação à edição oficial efetivamente adquirida."""
+        if not source.confirmation_valid or source.origin != 'oficial' or not source.validators:
+            raise ValueError('Base não é uma aquisição oficial confirmada.')
+        if source.validators.modified is None:
+            raise ValueError('Base oficial sem data da fonte.')
+        return cls(source.url, source.sha256, source.byte_size, source.validators.modified)
 
 
 @dataclass(frozen=True)
@@ -49,6 +95,7 @@ class SourceFile:
     confirmed: bool = False
     confirmed_at: datetime | None = None
     confirmation_reason: str | None = None
+    confirmation_basis: ConfirmationBasis | None = None
 
     def __post_init__(self) -> None:
         """Valida hash, tamanho e fuso; guarda o instante em UTC."""
@@ -60,6 +107,40 @@ class SourceFile:
             raise ValueError('Origem inválida.')
         if self.confirmed_at is not None:
             object.__setattr__(self, 'confirmed_at', aware(self.confirmed_at))
+        if not self.confirmation_valid:
+            object.__setattr__(self, 'confirmed', False)
+
+    @property
+    def confirmation_valid(self) -> bool:
+        """Exige origem, instante e identidade coerentes além da flag isolada.
+
+        Registros legados incompletos continuam Bronze; não autorizam Gold.
+        """
+        if (
+            self.confirmed is not True
+            or self.confirmed_at is None
+            or self.confirmed_at < self.downloaded_at
+            or not isinstance(self.confirmation_reason, str)
+            or not self.confirmation_reason.strip()
+            or not _source_url(self.official_url, 'ftp', self.filename)
+            or (self.validators is not None and self.validators.size not in {None, self.byte_size})
+        ):
+            return False
+        if self.origin == 'oficial':
+            return self.url == self.official_url
+        basis = self.confirmation_basis
+        return bool(
+            self.origin == 'espelho'
+            and _source_url(self.url, 'https', self.filename)
+            and isinstance(basis, ConfirmationBasis)
+            and basis.official_url == self.official_url
+            and basis.sha256 == self.sha256
+            and basis.byte_size == self.byte_size
+            and self.validators
+            and self.validators.size == self.byte_size
+            and basis.modified
+            and basis.modified == self.validators.modified
+        )
 
     def to_json(self) -> dict[str, object]:
         """Dicionário serializável; `downloaded_at` no formato `str(datetime)`."""
@@ -85,12 +166,15 @@ class SourceFile:
                 'confirmation_reason': self.confirmation_reason,
             }
         )
+        if self.confirmation_basis is not None:
+            data['confirmation_basis'] = asdict(self.confirmation_basis)
         return data
 
     @classmethod
     def from_json(cls, data: dict[str, object]) -> 'SourceFile':
         """Lê o formato de `to_json`, inclusive ponteiros antigos sem `validators`."""
         validators = data.get('validators')
+        basis = data.get('confirmation_basis')
         return cls(
             str(data['filename']),
             str(data['url']),
@@ -104,6 +188,7 @@ class SourceFile:
             confirmed=data.get('confirmed') is True,
             confirmed_at=aware(str(data['confirmed_at'])) if data.get('confirmed_at') else None,
             confirmation_reason=str(data['confirmation_reason']) if data.get('confirmation_reason') else None,
+            confirmation_basis=ConfirmationBasis(**basis) if isinstance(basis, dict) else None,
         )
 
 
@@ -143,7 +228,7 @@ class Batch:
     @property
     def confirmed(self) -> bool:
         """Lote completo com todos os arquivos conferidos; legado desconhecido não autoriza Gold."""
-        return bool(self.files) and self.complete and all(source.confirmed for source in self.files)
+        return bool(self.files) and self.complete and all(source.confirmation_valid for source in self.files)
 
     def require_confirmed(self) -> None:
         """Portão que o publicador chama antes de gravar qualquer saída Gold."""

@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
-from datasus_gateway_core.provenance import Batch, Listing, SourceFile
+from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource
 from datasus_gateway_core.transport import FtpTransport, LimitedReceiver, RemoteValidators, Transport
 
@@ -234,12 +234,39 @@ class FileCache:
         identity = canonical({'etag': validators.etag, 'version_id': validators.version_id, 'size': validators.size})
         return 'mirror-' + sha256_bytes(identity) + '.json'
 
+    def _official_url(self, filename: str) -> str:
+        return (self.sources.official if self.sources else self.transport).url(filename)
+
+    def _matches_configuration(self, source: SourceFile) -> bool:
+        official_url = self._official_url(source.filename)
+        if source.origin == 'oficial':
+            return source.url == official_url and source.official_url == official_url
+        if source.origin == 'espelho':
+            return bool(
+                self.sources
+                and self.sources.mirror
+                and source.url == self.sources.mirror.url(source.filename)
+                and source.official_url == official_url
+            )
+        # Legado sem origem continua Bronze legível, nunca base de confirmação.
+        return not source.confirmation_valid
+
+    def _write_record(self, directory: Path, name: str, source: SourceFile) -> None:
+        # Preserva recibos anteriores mesmo quando o ponteiro muda de configuração.
+        pointer = directory / name
+        if pointer.exists():
+            previous = json.loads(pointer.read_text())
+            atomic_json(directory / ('receipt-' + sha256_bytes(canonical(previous)) + '.json'), previous)
+        data = source.to_json()
+        atomic_json(directory / ('receipt-' + sha256_bytes(canonical(data)) + '.json'), data)
+        atomic_json(pointer, data)
+
     def _publish(self, directory: Path, source: SourceFile) -> None:
-        atomic_json(directory / POINTER, source.to_json())
-        if source.origin == 'oficial' and source.confirmed:
-            atomic_json(directory / 'official-latest.json', source.to_json())
+        self._write_record(directory, POINTER, source)
+        if source.origin == 'oficial' and source.confirmation_valid:
+            self._write_record(directory, 'official-latest.json', source)
         elif source.validators and source.validators.etag:
-            atomic_json(directory / self._version_key(source.validators), source.to_json())
+            self._write_record(directory, self._version_key(source.validators), source)
 
     def _acquire_from(
         self,
@@ -258,10 +285,17 @@ class FileCache:
         if validators.size is not None and validators.size > self.max_bytes:
             raise SourceIntegrityError('Arquivo excede o limite de download.')
         latest = self._read_record(directory, 'official-latest.json')
+        if latest is not None and (not self._matches_configuration(latest) or latest.origin != 'oficial'):
+            latest = None
         if latest is None:
             previous = self._read_record(directory, POINTER)
-            official_url = self.sources.official.url(filename) if self.sources else transport.url(filename)
-            if previous and previous.url == official_url and previous.url.startswith('ftp://'):
+            official_url = self._official_url(filename)
+            if (
+                previous
+                and self._matches_configuration(previous)
+                and previous.origin == 'oficial'
+                and previous.url == official_url
+            ):
                 latest = previous
         if latest is not None and latest.filename != filename:
             raise SourceIntegrityError('Registro oficial local pertence a outro arquivo.')
@@ -285,14 +319,20 @@ class FileCache:
                 return self._verified(directory, latest), latest
             if validators.etag:
                 version = self._read_record(directory, self._version_key(validators))
-                if version is not None:
+                if (
+                    version is not None
+                    and version.origin == selected.origin
+                    and self._matches_configuration(version)
+                    and version.url == transport.url(filename)
+                ):
                     if version.byte_size < min_bytes:
                         raise SourceIntegrityError('Arquivo menor que o mínimo do formato.')
                     if version.filename != filename:
                         raise SourceIntegrityError('Registro de versão pertence a outro arquivo.')
                     confirmed = bool(
                         latest
-                        and latest.confirmed
+                        and latest.confirmation_valid
+                        and latest.origin == 'oficial'
                         and latest.sha256 == version.sha256
                         and latest.byte_size == version.byte_size
                         and latest.validators
@@ -305,6 +345,7 @@ class FileCache:
                         version,
                         validators=validators,
                         fallback_reason=selected.reason,
+                        confirmation_basis=ConfirmationBasis.from_source(latest) if confirmed and latest else None,
                         confirmed=confirmed,
                         confirmed_at=self.now() if confirmed else None,
                         confirmation_reason='Última edição oficial registrada confere.'
@@ -344,10 +385,11 @@ class FileCache:
                 raise SourceIntegrityError(
                     'A edição oficial mudou durante a transferência; nenhuma versão foi publicada.'
                 )
-            official_url = self.sources.official.url(filename) if self.sources else transport.url(filename)
+            official_url = self._official_url(filename)
             matches_latest = bool(
                 latest
-                and latest.confirmed
+                and latest.confirmation_valid
+                and latest.origin == 'oficial'
                 and latest.sha256 == digest.hexdigest()
                 and latest.byte_size == total
                 and latest.validators
@@ -365,6 +407,11 @@ class FileCache:
                 origin=selected.origin,
                 fallback_reason=selected.reason,
                 official_url=official_url,
+                confirmation_basis=(
+                    ConfirmationBasis.from_source(latest)
+                    if selected.origin == 'espelho' and matches_latest and latest
+                    else None
+                ),
                 confirmed=confirmed,
                 confirmed_at=self.now() if confirmed else None,
                 confirmation_reason=(
@@ -390,8 +437,8 @@ class FileCache:
             raise SourceUnavailableError(f'Sem cópia local de {filename}.')
         try:
             source = SourceFile.from_json(json.loads(pointer.read_text()))
-            if source.filename != filename:
-                raise ValueError('Ponteiro de outro arquivo.')
+            if source.filename != filename or not self._matches_configuration(source):
+                raise ValueError('Ponteiro de outro arquivo ou configuração de fonte.')
             return self._verified(pointer.parent, source), source
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise SourceIntegrityError(f'Cópia local de {filename} inválida; atualize a fonte.') from exc
@@ -464,7 +511,7 @@ class FileCache:
         """
         if Path(manifest).name != manifest or manifest in {'', '.', '..'}:
             raise ValueError('Nome de manifesto inválido.')
-        batch, _ = self._cached_batch(self.root / manifest, part_of)
+        batch, _ = self._cached_batch(self.root / manifest, part_of, for_confirmation=True)
         official = self.sources.official if self.sources else self.transport
         # Uma reconferência em andamento nunca deixa confirmação anterior ativa
         # caso a rede falhe depois de observar uma nova edição oficial.
@@ -483,14 +530,14 @@ class FileCache:
         for source in pending.files:
             directory = self._directory(source.filename, None)
             latest = self._read_record(directory, 'official-latest.json')
-            if latest is not None:
+            if latest is not None and self._matches_configuration(latest):
                 invalidated = replace(
                     latest,
                     confirmed=False,
                     confirmed_at=None,
                     confirmation_reason='Reconferência em andamento; base oficial anterior não autoriza confirmação imediata.',
                 )
-                atomic_json(directory / 'official-latest.json', invalidated.to_json())
+                self._write_record(directory, 'official-latest.json', invalidated)
             self._publish(directory, source)
         atomic_json(self.root / manifest, self._batch_json(pending, part_of))
         comparison = FileCache(
@@ -517,10 +564,15 @@ class FileCache:
                 and source.validators.modified == current.modified
             )
             matches = (
-                stable and same_date and source.byte_size == observed.byte_size and source.sha256 == observed.sha256
+                stable
+                and observed.confirmation_valid
+                and same_date
+                and source.byte_size == observed.byte_size
+                and source.sha256 == observed.sha256
             )
             result = replace(
                 source,
+                confirmation_basis=ConfirmationBasis.from_source(observed) if matches else None,
                 confirmed=matches,
                 confirmed_at=self.now(),
                 confirmation_reason=(
@@ -536,7 +588,7 @@ class FileCache:
             with suppress(FileExistsError):
                 os.link(observed_path, official_object)
             self._verified(directory, observed)
-            atomic_json(directory / 'official-latest.json', observed.to_json())
+            self._write_record(directory, 'official-latest.json', observed)
         confirmed = Batch(batch.listing, tuple(results))
         for source in results:
             self._publish(self._directory(source.filename, None), source)
@@ -555,12 +607,24 @@ class FileCache:
             for source in batch.files
         ]
 
-    def _cached_batch(self, pointer: Path, part_of: Callable[[str], str | None]) -> tuple[Batch, tuple[Path, ...]]:
+    def _cached_batch(
+        self, pointer: Path, part_of: Callable[[str], str | None], *, for_confirmation: bool = False
+    ) -> tuple[Batch, tuple[Path, ...]]:
         if not pointer.exists():
             raise SourceUnavailableError('Sem manifesto local do lote completo.')
         try:
             records = json.loads(pointer.read_text())
             sources = tuple(SourceFile.from_json(record['source']) for record in records)
+            if not all(
+                self._matches_configuration(source)
+                or (
+                    for_confirmation
+                    and source.origin == 'espelho'
+                    and source.official_url == self._official_url(source.filename)
+                )
+                for source in sources
+            ):
+                raise ValueError('Lote de outra configuração de fonte.')
             parts = [record['part'] for record in records]
             if parts != [part_of(s.filename) for s in sources]:
                 raise ValueError('Parte divergente do nome.')
