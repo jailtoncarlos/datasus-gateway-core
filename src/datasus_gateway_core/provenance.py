@@ -26,7 +26,7 @@ class SourceFile:
     """Uma versão exata de um arquivo da fonte.
 
     Os cinco primeiros campos e a serialização de `to_json` são os do `Provenance`
-    do sia-sus-gateway, para que ponteiros `current.json` já gravados continuem legíveis.
+    do sia-sus-datasource (na época sia-sus-gateway), para que ponteiros `current.json` já gravados continuem legíveis.
 
     Attributes:
         filename: Nome publicado.

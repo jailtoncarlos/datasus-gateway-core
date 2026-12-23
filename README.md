@@ -17,11 +17,11 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 
 | Módulo | O que entrega | Origem |
 |---|---|---|
-| `transport` | `FtpTransport(host, directory, allowed=…)` com listagem, download, `MDTM`/`SIZE` e leitura por faixa com repetição; `LocalTransport` com o mesmo contrato | `source.py` e `catalog.py` do sia-sus-gateway; `bulk.py` e `extractor/acquisition.py` do cnes-gateway |
-| `dbc` | `read_dbc` e `read_dbf` com teto explícito do DBF expandido e checagem de truncamento; `read_dbf_fields` entrega nome, tipo e tamanho dos campos de DBF/DBC sem ler registros; `read_dbf_field_descriptors` inclui também as casas decimais observadas | `reader.py` do sia-sus-gateway |
-| `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-gateway; `store.py` do cnes-gateway |
-| `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-gateway |
-| `provenance` | `SourceFile`, `Listing` e `Batch`: o que um adaptador F01 precisa, sem o F01 | `Provenance` do sia-sus-gateway |
+| `transport` | `FtpTransport(host, directory, allowed=…)` com listagem, download, `MDTM`/`SIZE` e leitura por faixa com repetição; `LocalTransport` com o mesmo contrato | `source.py` e `catalog.py` do sia-sus-datasource (na época sia-sus-gateway); `bulk.py` e `extractor/acquisition.py` do cnes-datasource (na época cnes-gateway) |
+| `dbc` | `read_dbc` e `read_dbf` com teto explícito do DBF expandido e checagem de truncamento; `read_dbf_fields` entrega nome, tipo e tamanho dos campos de DBF/DBC sem ler registros; `read_dbf_field_descriptors` inclui também as casas decimais observadas | `reader.py` do sia-sus-datasource (na época sia-sus-gateway) |
+| `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-datasource (na época sia-sus-gateway); `store.py` do cnes-datasource (na época cnes-gateway) |
+| `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-datasource (na época cnes-gateway) |
+| `provenance` | `SourceFile`, `Listing` e `Batch`: o que um adaptador F01 precisa, sem o F01 | `Provenance` do sia-sus-datasource (na época sia-sus-gateway) |
 
 O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
 
@@ -51,7 +51,7 @@ uv run pytest -m network # consulta o FTP real do DATASUS
 
 ## Evolução planejada
 
-Na versão 0.2, extrair esse código do sia-sus-gateway com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-gateway e o sih-sus-gateway usarem essa versão. O sim-sus-gateway já nasce usando o pacote, e o cnes-gateway adota numa etapa posterior.
+Na versão 0.2, extrair esse código do sia-sus-datasource com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-datasource e o sih-sus-datasource usarem essa versão. O sim-sus-datasource já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
 
 ## Rastreabilidade
 

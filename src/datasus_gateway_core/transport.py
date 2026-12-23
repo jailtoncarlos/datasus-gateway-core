@@ -1,7 +1,7 @@
 """Transporte FTP parametrizável e equivalente local, sem regras de nenhum sistema.
 
-Unifica o `FtpTransport` e o `SigtapTransport` do sia-sus-gateway com o acesso por
-faixa e os validadores remotos do cnes-gateway. Servidor, diretório e padrão de
+Unifica o `FtpTransport` e o `SigtapTransport` do sia-sus-datasource (na época sia-sus-gateway) com o acesso por
+faixa e os validadores remotos do cnes-datasource (na época cnes-gateway). Servidor, diretório e padrão de
 nome permitido são do chamador.
 """
 
@@ -184,7 +184,7 @@ class FtpTransport:
 
         Nem todo 550 é ausência: o FTP do DATASUS responde `550 The specified network name is
         no longer available` de forma transitória para arquivo que existe (medido pelo
-        cnes-gateway em 16/09/2026). Por isso a mesma conexão lista o diretório: só o nome fora
+        cnes-datasource (na época cnes-gateway) em 16/09/2026). Por isso a mesma conexão lista o diretório: só o nome fora
         da listagem é ausência. Se a listagem falhar, vale recusa transitória. O 550 do `cwd`
         não passa por aqui: diretório errado é configuração e sobe como `GatewayError`.
         """
