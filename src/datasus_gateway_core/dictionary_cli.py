@@ -12,13 +12,14 @@ from datasus_gateway_core.dictionary import (
     SchemaConsistencyError,
     check_columns,
     check_dictionary,
+    check_query_fields,
     observe_dbf_columns,
     render_bus_matrix,
     render_dictionary,
 )
 from datasus_gateway_core.errors import GatewayError
 from datasus_gateway_core.profile import profile_rows
-from datasus_gateway_core.schema import DatasetSpec
+from datasus_gateway_core.schema import DatasetSpec, ObservedQueryField, QueryDatasetSpec
 from datasus_gateway_core.storage import atomic_write, canonical
 
 
@@ -31,6 +32,16 @@ def _rows(path: Path) -> Iterator[Mapping[str, object]]:
             yield row
 
 
+def _spec(path: Path) -> DatasetSpec:
+    raw = path.read_bytes()
+    value = json.loads(raw)
+    if isinstance(value, dict) and {'query_contract_version', 'key_scope'} & value.keys():
+        if value.get('query_contract_version') != 'query-1.0' or value.get('key_scope') != 'query_context':
+            raise SchemaConsistencyError('Discriminadores de consulta desconhecidos ou incompletos.')
+        return QueryDatasetSpec.model_validate_json(raw)
+    return DatasetSpec.model_validate_json(raw)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Gera artefatos ou confere schema/dicionário/cabeçalho com erro seguro."""
     parser = argparse.ArgumentParser(description='Contrato comum de schema e perfil agregado.')
@@ -39,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--source-ref', default=None)
     parser.add_argument('--dictionary', type=Path)
     parser.add_argument('--columns', type=Path)
+    parser.add_argument('--query-fields', type=Path)
     parser.add_argument('--dbf', type=Path)
     parser.add_argument('--rows', type=Path)
     parser.add_argument('--cut', action='append', default=[])
@@ -52,9 +64,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.command not in {'matrix', 'json-schema'} and len(args.schema) != 1:
         parser.error('Informe exatamente um schema para esta operação.')
     try:
-        specs = [DatasetSpec.model_validate_json(path.read_bytes()) for path in args.schema]
+        specs = [_spec(path) for path in args.schema]
         if args.command == 'json-schema':
-            result = canonical(DatasetSpec.model_json_schema(by_alias=True))
+            kinds = {isinstance(spec, QueryDatasetSpec) for spec in specs}
+            if len(kinds) > 1:
+                raise SchemaConsistencyError('JSON Schema exige uma única classe de contrato.')
+            model = QueryDatasetSpec if kinds == {True} else DatasetSpec
+            result = canonical(model.model_json_schema(by_alias=True))
         elif args.command == 'matrix':
             result = render_bus_matrix(specs).encode()
         else:
@@ -68,9 +84,20 @@ def main(argv: list[str] | None = None) -> int:
                 profile = profile_rows(spec, _rows(args.rows), cuts=args.cut, max_rows=args.max_rows)
                 result = canonical(profile.model_dump(mode='json'))
             else:
-                if args.dictionary is None or (args.columns is None) == (args.dbf is None):
-                    parser.error('Conferência exige --dictionary e exatamente um de --columns/--dbf.')
+                if args.dictionary is None:
+                    parser.error('Conferência exige --dictionary.')
                 check_dictionary(spec, args.dictionary.read_text(), reference)
+                if isinstance(spec, QueryDatasetSpec):
+                    if args.query_fields is None or args.columns is not None or args.dbf is not None:
+                        raise SchemaConsistencyError('Consulta exige somente --query-fields como observação.')
+                    fields = tuple(
+                        ObservedQueryField.model_validate(item) for item in json.loads(args.query_fields.read_bytes())
+                    )
+                    check_query_fields(spec, fields)
+                    print('Consulta e dicionário conferidos pelos eixos e chaves observados.')
+                    return 0
+                if args.query_fields is not None or (args.columns is None) == (args.dbf is None):
+                    parser.error('Conferência física exige exatamente um de --columns/--dbf.')
                 observed = (
                     observe_dbf_columns(args.dbf)
                     if args.dbf
