@@ -31,6 +31,7 @@ class FakeFTP:
     log = []
 
     def __init__(self, host, timeout):
+        self.sock = None
         self.log.append(('connect', host, timeout))
 
     def login(self):
@@ -48,18 +49,17 @@ class FakeFTP:
         return '200 ok'
 
     def sendcmd(self, command):
-        reply = self.script[command.split()[0]]
+        reply = self.script.get(command.split()[0], error_perm('502 unsupported'))
         if isinstance(reply, Exception):
             raise reply
         return reply
 
-    def retrbinary(self, command, callback, blocksize):
-        self.log.append(('retr', command))
-        callback(DATA[:100])
-        callback(DATA[100:200])
+    def voidresp(self):
+        return '226 complete'
 
-    def transfercmd(self, command, rest):
-        outcomes = self.script['ranges']
+    def transfercmd(self, command, rest=0):
+        self.log.append(('retr', command))
+        outcomes = self.script.get('ranges', [200])
         outcome = outcomes.pop(0) if len(outcomes) > 1 else outcomes[0]
         if isinstance(outcome, Exception):
             raise outcome
@@ -231,7 +231,7 @@ def refuse_retr(self, command, callback, blocksize):
 
 def test_missing_file_is_unavailable_and_not_retried(ftp, tmp_path, monkeypatch):
     client, sleeps = make()
-    monkeypatch.setattr(ftp, 'retrbinary', refuse_retr)
+    monkeypatch.setattr(module, '_retrieve', refuse_retr)
     ftp.script = {'names': ['OUTRO.dbc'], 'ranges': [error_perm('550 The system cannot find the file specified.')]}
     with pytest.raises(SourceUnavailableError, match='Arquivo ausente'):
         client.download('PAPR2607.dbc', lambda block: None)
@@ -256,7 +256,7 @@ def test_wrong_directory_stays_a_configuration_error(ftp):
 
 def test_transient_550_on_listed_file_is_not_absence(ftp, monkeypatch):
     client, _ = make()
-    monkeypatch.setattr(ftp, 'retrbinary', refuse_retr)
+    monkeypatch.setattr(module, '_retrieve', refuse_retr)
     ftp.script = {'names': ['PAPR2607.dbc']}
     with pytest.raises(GatewayError) as caught:
         client.download('PAPR2607.dbc', lambda block: None)
