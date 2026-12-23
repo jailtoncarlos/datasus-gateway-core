@@ -78,6 +78,8 @@ ou cópia offline ausente. Não se repete ausência confirmada pela listagem, no
 inválido, limite de bytes, formato de validador inválido ou erro local. MDTM/SIZE
 não suportados continuam como validadores ausentes. Erros de disco/permissão
 conservam sua exceção local. Quem captura `GatewayError` permanece compatível.
+Nome inválido é a exceção: `metadata`, como `download` e `read_range`, confere o
+nome antes de consultar a fonte e levanta `ValueError`, sem repetir.
 
 O download usa um temporário novo por tentativa e só entrega os bytes ao receptor
 após a transferência completa. Isso evita misturar prefixos e mantém o hash do
