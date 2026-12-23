@@ -424,4 +424,3 @@ A coerência da confirmação e o vínculo do cache às URLs configuradas acompa
 o fix público da [issue #18](https://github.com/jailtoncarlos/datasus-gateway-core/issues/18),
 commit `ee08ccd7cbf14462fc3ef0960cec9143c81c1c95`. Essa atualização de dependência
 não altera contratos de esquema, fingerprints nem artefatos de dicionário existentes.
-
