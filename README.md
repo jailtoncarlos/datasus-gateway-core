@@ -272,3 +272,36 @@ abre revisão do uso; não se transforma divergência em confirmação automáti
 Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
 para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
 de rede. Testes reais ficam com `network`, fora da suíte padrão.
+
+## Mecanismo de domínios versionados (#11)
+
+`datasus_gateway_core.domains` fornece modelos pydantic 2 para tabela/edição de
+referência e `Standardizer` para normalização local por lookup. Esta é uma
+**entrega parcial do mecanismo**, sem tabelas oficiais fabricadas. Produção
+recusa qualquer referência não aprovada; hipóteses só funcionam com `study=True`.
+Ver [referências pendentes](src/datasus_gateway_core/references/README.md) e
+[ADR 0003](docs/adr/0003-dominios-versionados.md).
+
+- Município de 6 para 7 dígitos vem do código de 7 da tabela fixada, sem adivinhação.
+- UF, sexo, raça/cor, CID-10, CNES, SIGTAP e instrumento usam códigos/aliases da
+  edição fornecida. Rótulos Unicode são texto decodificado pelo adaptador; bytes
+  de códigos são ASCII, sem inferir codificação. Zero é preservado quando está
+  no domínio, nunca usado para preencher ausência.
+- SIGTAP exige competência exata; não busca outra versão para fazer o valor passar.
+- CBO percorre os cinco níveis/pais declarados. Faixas etárias são intervalos da
+  referência e não há corte de PCDT inventado no código.
+- Datas usam formato explícito; idade é em anos completos na data do evento,
+  com objetos date (não timestamps). Aniversário de 29/02 em ano não bissexto
+  exige política explícita (`feb28`/`mar1`) fixada no padrão e incluída em seu hash;
+  não há escolha clínica implícita. Ausência e valor inválido têm resultados distintos.
+
+`read_standard(path)` lê um artefato local versionado, sem serviço em runtime.
+`verify_source_blob(table, path)` confere o original por hash, sem aprová-lo.
+`standardizer.metadata()` identifica a mesma combinação de tabelas usada nos
+índices, para o adaptador registrar no contrato Silver apropriado. Não escreve
+manifestos de outro contrato nem altera número já publicado.
+
+**Continuam abertos:** tabelas oficiais por dimensão e versão, preenchimento dos
+valores canônicos normativos, vocabulário completo dos estados de ingestão,
+ODCS com teste de importação na versão alvo, glossário de negócio importável,
+integração dos consumidores e tag. Testes sintéticos não atendem esses itens.
