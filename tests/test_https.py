@@ -281,6 +281,18 @@ def test_public_configuration_cannot_disable_certificate_verification():
 
 
 def test_local_tls_untrusted_fails_and_trusted_ca_succeeds(monkeypatch, tmp_path):
+    # This local certificate test never uses a provider/environment proxy.
+    for key in (
+        'HTTPS_PROXY',
+        'https_proxy',
+        'HTTP_PROXY',
+        'http_proxy',
+        'ALL_PROXY',
+        'all_proxy',
+        'NO_PROXY',
+        'no_proxy',
+    ):
+        monkeypatch.delenv(key, raising=False)
     if shutil.which('openssl') is None:
         pytest.skip('openssl required for ephemeral localhost certificate')
     cert, key = tmp_path / 'cert.pem', tmp_path / 'key.pem'
@@ -342,6 +354,14 @@ def test_local_tls_untrusted_fails_and_trusted_ca_succeeds(monkeypatch, tmp_path
         trusted.download('A.dbc', output.append)
         assert b''.join(output) == BODY
         trusted.pool.clear()
+        with monkeypatch.context() as proxy_environment:
+            proxy_environment.setenv('HTTPS_PROXY', 'https://proxy.example.test:8443')
+            proxied = HttpsTransport('https://objects.example.test')
+            proxy_context = proxied.pool.proxy_ssl_context
+            synthetic_ca = ssl.PEM_cert_to_DER_cert(cert.read_text())
+            assert any(ca == synthetic_ca for ca in proxy_context.get_ca_certs(binary_form=True))
+            assert proxy_context.check_hostname and proxy_context.verify_mode == ssl.CERT_REQUIRED
+            proxied.pool.clear()
     finally:
         server.shutdown()
         server.server_close()
