@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from pydantic import Field
 
 from datasus_gateway_core.errors import LayoutError
-from datasus_gateway_core.schema import DatasetSpec, SchemaModel
+from datasus_gateway_core.schema import DatasetSpec, ObservedQueryField, QueryDatasetSpec, SchemaModel
 from datasus_gateway_core.storage import canonical, sha256_bytes
 
 if TYPE_CHECKING:
@@ -90,6 +90,8 @@ def _cell(value: object) -> str:
 
 def validate_spec(spec: DatasetSpec) -> None:
     """Confere nomes/chave e documentação de medida, sem invalidar o modelo legado."""
+    if isinstance(spec, QueryDatasetSpec):
+        raise SchemaConsistencyError('Consulta contextual exige validação de consulta, não esquema físico.')
     names = [column.name for column in spec.columns]
     originals = [column.source_name for column in spec.columns]
     if not names or len(set(names)) != len(names) or len(set(originals)) != len(originals):
@@ -102,6 +104,46 @@ def validate_spec(spec: DatasetSpec) -> None:
             raise SchemaConsistencyError('Agregação condicional sem regra documentada.')
 
 
+def validate_query_spec(spec: QueryDatasetSpec) -> None:
+    """Valida nomes lógicos e identidades dos eixos sem fabricar chave física."""
+    names = [column.name for column in spec.columns]
+    if not names or len(set(names)) != len(names):
+        raise SchemaConsistencyError('Consulta vazia ou com nomes canônicos duplicados.')
+    if spec.candidate_key:
+        raise SchemaConsistencyError('Consulta contextual não admite chave candidata física.')
+    if (
+        not spec.context_key
+        or len(set(spec.context_key)) != len(spec.context_key)
+        or any(not component.strip() for component in spec.context_key)
+    ):
+        raise SchemaConsistencyError('Chave contextual exige componentes de metadados distintos e não vazios.')
+    fields = [(field.axis, field.source_key) for field in spec.query_fields]
+    if not fields or len(set(fields)) != len(fields):
+        raise SchemaConsistencyError('Identidades de eixo/chave da consulta vazias ou duplicadas.')
+    if any(field.column_name not in names for field in spec.query_fields):
+        raise SchemaConsistencyError('Campo de consulta referencia coluna canônica inexistente.')
+    for column in spec.columns:
+        normalized_type(column.data_type)
+        if column.aggregation == 'condicional' and not column.rules:
+            raise SchemaConsistencyError('Agregação condicional sem regra documentada.')
+
+
+def check_query_fields(spec: QueryDatasetSpec, observed: Sequence[ObservedQueryField]) -> None:
+    """Compara identidades observadas; não deduz nomes canônicos do schema esperado."""
+    validate_query_spec(spec)
+    actual = [(field.axis, field.source_key) for field in observed]
+    expected = {(field.axis, field.source_key) for field in spec.query_fields}
+    if len(set(actual)) != len(actual) or set(actual) != expected:
+        raise SchemaConsistencyError('Eixos/chaves observados divergem da consulta declarada.')
+
+
+def _validate_document_spec(spec: DatasetSpec) -> None:
+    if isinstance(spec, QueryDatasetSpec):
+        validate_query_spec(spec)
+    else:
+        validate_spec(spec)
+
+
 def schema_fingerprint(spec: DatasetSpec) -> str:
     """Identidade do schema declarado, incluindo extensões do especialista."""
     return sha256_bytes(canonical(spec.model_dump(mode='json', by_alias=True, serialize_as_any=True)))
@@ -109,7 +151,7 @@ def schema_fingerprint(spec: DatasetSpec) -> str:
 
 def render_dictionary(spec: DatasetSpec, source_ref: str) -> str:
     """Gera todos os metadados em Markdown estável; não consulta fonte nem usa relógio."""
-    validate_spec(spec)
+    _validate_document_spec(spec)
     if not source_ref.strip():
         raise ValueError('Referência do schema obrigatória.')
     out = [
@@ -174,7 +216,9 @@ def render_bus_matrix(datasets: Sequence[DatasetSpec], profiles: Mapping[str, Da
         raise SchemaConsistencyError('Identificador de conjunto duplicado na matriz.')
     dimensions: set[str] = set()
     for dataset in datasets:
-        validate_spec(dataset)
+        _validate_document_spec(dataset)
+        if isinstance(dataset, QueryDatasetSpec) and profiles and dataset.id in profiles:
+            raise SchemaConsistencyError('Consulta contextual não admite perfil físico de linhas.')
         dimensions.update(column.conformed_dimension for column in dataset.columns if column.conformed_dimension)
         dimensions.update(dataset.absent_dimensions)
         if profiles and dataset.id in profiles:
