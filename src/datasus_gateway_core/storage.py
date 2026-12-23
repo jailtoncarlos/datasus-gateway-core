@@ -6,23 +6,31 @@ Une `extractor/storage.py` e `source.py` do sia-sus-gateway com `store.py` do cn
 import fcntl
 import hashlib
 import json
+import logging
 import os
 import re
 import tempfile
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
 from datasus_gateway_core.provenance import Batch, Listing, SourceFile
-from datasus_gateway_core.transport import LimitedReceiver, Transport
+from datasus_gateway_core.sources import AcquisitionSources, SelectedSource
+from datasus_gateway_core.transport import FtpTransport, LimitedReceiver, RemoteValidators, Transport
 
 LOCK_NAME = '.extract.lock'
 POINTER = 'current.json'
 DEFAULT_MAX_DOWNLOAD_BYTES = 256 * 1024**2
 _SHA256 = re.compile(r'[0-9a-f]{64}')
 _PARTS = 'abcdefghijklmnopqrstuvwxyz'
+_LOG = logging.getLogger(__name__)
+
+
+class _NewerOfficialError(GatewayError):
+    pass
 
 
 def canonical(value: object) -> bytes:
@@ -150,7 +158,7 @@ class FileCache:
     def __init__(
         self,
         root: Path,
-        transport: Transport,
+        transport: Transport | AcquisitionSources,
         *,
         max_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -159,7 +167,8 @@ class FileCache:
         if max_bytes <= 0:
             raise ValueError('O limite de bytes deve ser positivo.')
         self.root = Path(root)
-        self.transport = transport
+        self.sources = transport if isinstance(transport, AcquisitionSources) else None
+        self.transport = transport.official if isinstance(transport, AcquisitionSources) else transport
         self.max_bytes = max_bytes
         self.now = now
 
@@ -179,8 +188,115 @@ class FileCache:
         """
         directory = self._directory(filename, key)
         if not refresh:
-            return self.cached(filename, key=key)
-        validators = self.transport.metadata(filename)
+            result = self.cached(filename, key=key)
+            if result[1].byte_size < min_bytes:
+                raise SourceIntegrityError('Arquivo menor que o mínimo do formato.')
+            return result
+
+        def operation(selected: SelectedSource) -> tuple[Path, SourceFile]:
+            return self._acquire_from(selected, filename, key=key, min_bytes=min_bytes)
+
+        result = (
+            self.sources.run(operation)
+            if self.sources
+            else operation(
+                SelectedSource(self.transport, 'oficial' if isinstance(self.transport, FtpTransport) else None)
+            )
+        )
+        self._publish(directory, result[1])
+        return result
+
+    def _read_record(self, directory: Path, name: str) -> SourceFile | None:
+        pointer = directory / name
+        if not pointer.exists():
+            return None
+        try:
+            source = SourceFile.from_json(json.loads(pointer.read_text()))
+            self._verified(directory, source)
+            return source
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise SourceIntegrityError('Registro de versão local inválido.') from exc
+
+    @staticmethod
+    def _version_key(validators: RemoteValidators) -> str:
+        identity = canonical({'etag': validators.etag, 'version_id': validators.version_id, 'size': validators.size})
+        return 'mirror-' + sha256_bytes(identity) + '.json'
+
+    def _publish(self, directory: Path, source: SourceFile) -> None:
+        atomic_json(directory / POINTER, source.to_json())
+        if source.origin == 'oficial' and source.confirmed:
+            atomic_json(directory / 'official-latest.json', source.to_json())
+        elif source.validators and source.validators.etag:
+            atomic_json(directory / self._version_key(source.validators), source.to_json())
+
+    def _acquire_from(
+        self,
+        selected: SelectedSource,
+        filename: str,
+        *,
+        key: str | None = None,
+        min_bytes: int = 1,
+        keep_newer: bool = True,
+    ) -> tuple[Path, SourceFile]:
+        directory = self._directory(filename, key)
+        transport = selected.transport
+        validators = transport.metadata(filename)
+        if validators.size is not None and validators.size < min_bytes:
+            raise SourceIntegrityError('Arquivo menor que o mínimo do formato.')
+        if validators.size is not None and validators.size > self.max_bytes:
+            raise SourceIntegrityError('Arquivo excede o limite de download.')
+        latest = self._read_record(directory, 'official-latest.json')
+        if latest is None:
+            previous = self._read_record(directory, POINTER)
+            official_url = self.sources.official.url(filename) if self.sources else transport.url(filename)
+            if previous and previous.url == official_url and previous.url.startswith('ftp://'):
+                latest = previous
+        if latest is not None and latest.filename != filename:
+            raise SourceIntegrityError('Registro oficial local pertence a outro arquivo.')
+        if selected.origin == 'espelho':
+            # Não usa Last-Modified. Só a data original e uma edição oficial local
+            # permitem detectar retrocesso, mesmo quando o tamanho não muda.
+            if (
+                latest
+                and latest.validators
+                and latest.validators.modified
+                and validators.modified
+                and latest.validators.modified > validators.modified
+            ):
+                _LOG.warning('Espelho mais antigo que edição oficial local; preservada cópia oficial.')
+                if latest.byte_size < min_bytes:
+                    raise SourceIntegrityError('Cópia oficial menor que o mínimo do formato.')
+                if not keep_newer:
+                    raise _NewerOfficialError(
+                        'Espelho anterior à edição oficial local; lote não pode misturar origens.'
+                    )
+                return self._verified(directory, latest), latest
+            if validators.etag:
+                version = self._read_record(directory, self._version_key(validators))
+                if version is not None:
+                    if version.byte_size < min_bytes:
+                        raise SourceIntegrityError('Arquivo menor que o mínimo do formato.')
+                    if version.filename != filename:
+                        raise SourceIntegrityError('Registro de versão pertence a outro arquivo.')
+                    confirmed = bool(
+                        latest
+                        and latest.confirmed
+                        and latest.sha256 == version.sha256
+                        and latest.byte_size == version.byte_size
+                        and latest.validators
+                        and latest.validators.modified is not None
+                        and latest.validators.modified == validators.modified
+                    )
+                    return self._verified(directory, version), replace(
+                        version,
+                        validators=validators,
+                        fallback_reason=selected.reason,
+                        confirmed=confirmed,
+                        confirmed_at=self.now() if confirmed else None,
+                        confirmation_reason='Última edição oficial registrada confere.'
+                        if confirmed
+                        else 'Não conferido com o FTP oficial.',
+                    )
         directory.mkdir(parents=True, exist_ok=True)
         temporary: Path | None = None
         try:
@@ -197,7 +313,7 @@ class FileCache:
                     digest.update(block)
                     stream.write(block)
 
-                self.transport.download(filename, LimitedReceiver(receive, self.max_bytes))
+                transport.download(filename, LimitedReceiver(receive, self.max_bytes))
                 stream.flush()
                 os.fsync(stream.fileno())
             if total < min_bytes:
@@ -206,13 +322,44 @@ class FileCache:
                 raise SourceIntegrityError(
                     f'{filename}: {total} bytes recebidos, o servidor informou {validators.size}.'
                 )
+            if selected.origin == 'oficial' and transport.metadata(filename) != validators:
+                raise SourceIntegrityError(
+                    'A edição oficial mudou durante a transferência; nenhuma versão foi publicada.'
+                )
+            official_url = self.sources.official.url(filename) if self.sources else transport.url(filename)
+            matches_latest = bool(
+                latest
+                and latest.confirmed
+                and latest.sha256 == digest.hexdigest()
+                and latest.byte_size == total
+                and latest.validators
+                and latest.validators.modified is not None
+                and latest.validators.modified == validators.modified
+            )
+            confirmed = selected.origin == 'oficial' or matches_latest
             source = SourceFile(
-                filename, self.transport.url(filename), digest.hexdigest(), self.now(), total, validators
+                filename,
+                transport.url(filename),
+                digest.hexdigest(),
+                self.now(),
+                total,
+                validators,
+                origin=selected.origin,
+                fallback_reason=selected.reason,
+                official_url=official_url,
+                confirmed=confirmed,
+                confirmed_at=self.now() if confirmed else None,
+                confirmation_reason=(
+                    'Obtido do oficial.'
+                    if selected.origin == 'oficial'
+                    else 'SHA-256, tamanho e data da última edição oficial registrada.'
+                    if confirmed
+                    else 'Não conferido com o FTP oficial.'
+                ),
             )
             path = directory / f'{source.sha256}{Path(filename).suffix}'
             temporary.replace(path)
             temporary = None
-            atomic_json(directory / POINTER, source.to_json())
             return path, source
         finally:
             if temporary is not None:
@@ -249,21 +396,133 @@ class FileCache:
             part_of: Devolve o sufixo da parte (`''`, `'a'`, …) ou `None` para ignorar o nome.
             refresh: `False` lê o manifesto e confere cada cópia, sem rede.
         """
+        if Path(manifest).name != manifest or manifest in {'', '.', '..'}:
+            raise ValueError('Nome de manifesto inválido.')
         pointer = self.root / manifest
         if not refresh:
             return self._cached_batch(pointer, part_of)
-        observed_at = self.now()
-        names = [n for n in self.transport.list_names(pattern) if part_of(n) is not None]
-        if not names:
-            raise SourceUnavailableError(f'Lote não publicado: {pattern}.')
-        names.sort(key=lambda n: part_of(n) or '')
-        validate_parts([part_of(n) or '' for n in names])
-        acquired = [self.acquire(name) for name in names]
-        listing = Listing(self.transport.url(pattern).rsplit('/', 1)[0] + '/', observed_at, tuple(names), pattern)
-        batch = Batch(listing, tuple(source for _, source in acquired))
-        # JSON canônico, como o current.json: bytes estáveis. A leitura do .month.json do sia não depende dos bytes.
+
+        def operation(selected: SelectedSource) -> tuple[Batch, tuple[Path, ...]]:
+            observed_at = self.now()
+            transport = selected.transport
+            names = [n for n in transport.list_names(pattern) if part_of(n) is not None]
+            if not names:
+                raise SourceUnavailableError(f'Lote não publicado: {pattern}.')
+            names.sort(key=lambda n: part_of(n) or '')
+            validate_parts([part_of(n) or '' for n in names])
+            acquired = [self._acquire_from(selected, name, keep_newer=False) for name in names]
+            listing = Listing(transport.url(pattern).rsplit('/', 1)[0] + '/', observed_at, tuple(names), pattern)
+            return Batch(listing, tuple(source for _, source in acquired)), tuple(path for path, _ in acquired)
+
+        try:
+            result = (
+                self.sources.run(operation)
+                if self.sources
+                else operation(
+                    SelectedSource(self.transport, 'oficial' if isinstance(self.transport, FtpTransport) else None)
+                )
+            )
+        except _NewerOfficialError:
+            # Um lote oficial anterior completo pode ser reutilizado; jamais uma
+            # parte oficial mais nova misturada às demais partes do espelho.
+            previous = self._cached_batch(pointer, part_of)
+            if not all(source.origin == 'oficial' for source in previous[0].files):
+                raise SourceIntegrityError(
+                    'Sem lote oficial completo para preservar diante de espelho antigo.'
+                ) from None
+            return previous
+        batch, paths = result
+        for source in batch.files:
+            self._publish(self._directory(source.filename, None), source)
         atomic_json(pointer, self._batch_json(batch, part_of))
-        return batch, tuple(path for path, _ in acquired)
+        return batch, paths
+
+    def confirm_batch(self, manifest: str, part_of: Callable[[str], str | None]) -> Batch:
+        """Compara bytes, data e tamanho com transferência oficial nova e registra resultado.
+
+        Nunca confirma por tamanho ou por uma edição oficial histórica apenas.
+        Uma divergência mantém o lote bloqueado e exige revisão do uso do espelho.
+        """
+        if Path(manifest).name != manifest or manifest in {'', '.', '..'}:
+            raise ValueError('Nome de manifesto inválido.')
+        batch, _ = self._cached_batch(self.root / manifest, part_of)
+        official = self.sources.official if self.sources else self.transport
+        # Uma reconferência em andamento nunca deixa confirmação anterior ativa
+        # caso a rede falhe depois de observar uma nova edição oficial.
+        pending = Batch(
+            batch.listing,
+            tuple(
+                replace(
+                    source,
+                    confirmed=False,
+                    confirmed_at=None,
+                    confirmation_reason='Conferência oficial em andamento; Gold bloqueada.',
+                )
+                for source in batch.files
+            ),
+        )
+        for source in pending.files:
+            directory = self._directory(source.filename, None)
+            latest = self._read_record(directory, 'official-latest.json')
+            if latest is not None:
+                invalidated = replace(
+                    latest,
+                    confirmed=False,
+                    confirmed_at=None,
+                    confirmation_reason='Reconferência em andamento; base oficial anterior não autoriza confirmação imediata.',
+                )
+                atomic_json(directory / 'official-latest.json', invalidated.to_json())
+            self._publish(directory, source)
+        atomic_json(self.root / manifest, self._batch_json(pending, part_of))
+        comparison = FileCache(
+            self.root / '.official-confirmation',
+            AcquisitionSources(official, None, mode='oficial'),
+            max_bytes=self.max_bytes,
+            now=self.now,
+        )
+        results: list[SourceFile] = []
+        for source in batch.files:
+            observed_path, observed = comparison.acquire(source.filename)
+            current = official.metadata(source.filename)
+            stable = current == observed.validators
+            if not stable:
+                observed = replace(
+                    observed,
+                    confirmed=False,
+                    confirmed_at=None,
+                    confirmation_reason='Edição oficial mudou durante a conferência; não usar como base de confirmação.',
+                )
+            same_date = bool(
+                source.validators
+                and source.validators.modified is not None
+                and source.validators.modified == current.modified
+            )
+            matches = (
+                stable and same_date and source.byte_size == observed.byte_size and source.sha256 == observed.sha256
+            )
+            result = replace(
+                source,
+                confirmed=matches,
+                confirmed_at=self.now(),
+                confirmation_reason=(
+                    'Data, tamanho e SHA-256 iguais à edição oficial consultada.'
+                    if matches
+                    else 'Divergência com edição oficial: revisar uso provisório do espelho.'
+                ),
+            )
+            results.append(result)
+            # Última observação oficial é mantida separada da origem original.
+            directory = self._directory(source.filename, None)
+            official_object = directory / observed_path.name
+            with suppress(FileExistsError):
+                os.link(observed_path, official_object)
+            self._verified(directory, observed)
+            atomic_json(directory / 'official-latest.json', observed.to_json())
+        confirmed = Batch(batch.listing, tuple(results))
+        for source in results:
+            self._publish(self._directory(source.filename, None), source)
+        atomic_json(self.root / manifest, self._batch_json(confirmed, part_of))
+        return confirmed
 
     @staticmethod
     def _batch_json(batch: Batch, part_of: Callable[[str], str | None]) -> list[dict[str, object]]:

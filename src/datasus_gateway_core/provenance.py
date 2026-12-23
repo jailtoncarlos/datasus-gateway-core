@@ -1,10 +1,10 @@
 """Proveniência do arquivo adquirido: o que um adaptador F01 precisa, sem conhecer o F01."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 
-from datasus_gateway_core.transport import RemoteValidators
+from datasus_gateway_core.transport import RemoteValidators, check_name
 
 _SHA256 = re.compile(r'[0-9a-f]{64}')
 
@@ -43,12 +43,23 @@ class SourceFile:
     downloaded_at: datetime
     byte_size: int
     validators: RemoteValidators | None = None
+    origin: str | None = None
+    fallback_reason: str | None = None
+    official_url: str | None = None
+    confirmed: bool = False
+    confirmed_at: datetime | None = None
+    confirmation_reason: str | None = None
 
     def __post_init__(self) -> None:
         """Valida hash, tamanho e fuso; guarda o instante em UTC."""
         if not _SHA256.fullmatch(self.sha256) or self.byte_size < 0 or not self.filename:
             raise ValueError('Proveniência com hash, tamanho ou nome inválido.')
+        check_name(self.filename, None)
         object.__setattr__(self, 'downloaded_at', aware(self.downloaded_at))
+        if self.origin not in {None, 'oficial', 'espelho'}:
+            raise ValueError('Origem inválida.')
+        if self.confirmed_at is not None:
+            object.__setattr__(self, 'confirmed_at', aware(self.confirmed_at))
 
     def to_json(self) -> dict[str, object]:
         """Dicionário serializável; `downloaded_at` no formato `str(datetime)`."""
@@ -60,7 +71,17 @@ class SourceFile:
             'byte_size': self.byte_size,
         }
         if self.validators is not None:
-            data['validators'] = {'modified': self.validators.modified, 'size': self.validators.size}
+            data['validators'] = asdict(self.validators)
+        data.update(
+            {
+                'origin': self.origin,
+                'fallback_reason': self.fallback_reason,
+                'official_url': self.official_url,
+                'confirmed': self.confirmed,
+                'confirmed_at': str(self.confirmed_at) if self.confirmed_at else None,
+                'confirmation_reason': self.confirmation_reason,
+            }
+        )
         return data
 
     @classmethod
@@ -74,6 +95,12 @@ class SourceFile:
             aware(str(data['downloaded_at'])),
             int(data['byte_size']),  # type: ignore[call-overload]
             RemoteValidators(**validators) if isinstance(validators, dict) else None,
+            origin=str(data['origin']) if data.get('origin') else None,
+            fallback_reason=str(data['fallback_reason']) if data.get('fallback_reason') else None,
+            official_url=str(data['official_url']) if data.get('official_url') else None,
+            confirmed=data.get('confirmed') is True,
+            confirmed_at=aware(str(data['confirmed_at'])) if data.get('confirmed_at') else None,
+            confirmation_reason=str(data['confirmation_reason']) if data.get('confirmation_reason') else None,
         )
 
 
@@ -109,3 +136,15 @@ class Batch:
     def complete(self) -> bool:
         """Diz se cada nome esperado tem exatamente uma parte adquirida."""
         return sorted(f.filename for f in self.files) == sorted(self.listing.names)
+
+    @property
+    def confirmed(self) -> bool:
+        """Lote completo com todos os arquivos conferidos; legado desconhecido não autoriza Gold."""
+        return bool(self.files) and self.complete and all(source.confirmed for source in self.files)
+
+    def require_confirmed(self) -> None:
+        """Portão que o publicador chama antes de gravar qualquer saída Gold."""
+        from datasus_gateway_core.errors import SourceIntegrityError
+
+        if not self.confirmed:
+            raise SourceIntegrityError('Publicação Gold recusada: lote incompleto ou não confirmado com o FTP oficial.')

@@ -12,8 +12,16 @@ from datasus_gateway_core.dbc import (
     read_dbf_field_descriptors,
     read_dbf_fields,
 )
-from datasus_gateway_core.errors import GatewayError, LayoutError, SourceIntegrityError, SourceUnavailableError
+from datasus_gateway_core.errors import (
+    GatewayError,
+    LayoutError,
+    SourceConnectionError,
+    SourceIntegrityError,
+    SourceUnavailableError,
+)
+from datasus_gateway_core.https import HttpsTransport
 from datasus_gateway_core.provenance import Batch, Listing, SourceFile
+from datasus_gateway_core.sources import AcquisitionSources, SelectedSource, datasus_sources
 from datasus_gateway_core.storage import (
     FileCache,
     atomic_json,
@@ -25,17 +33,28 @@ from datasus_gateway_core.storage import (
     validate_parts,
     verify_object,
 )
-from datasus_gateway_core.transport import FtpTransport, LocalTransport, RemoteValidators, RetryPolicy, Transport
+from datasus_gateway_core.transport import (
+    FtpTransport,
+    LimitedReceiver,
+    LocalTransport,
+    RemoteValidators,
+    RetryPolicy,
+    Transport,
+    retry_call,
+)
 from datasus_gateway_core.zipremote import Member, MemberPlan, fetch_member, list_members, plan_members
 
 __version__ = '0.1.0'
 
 __all__ = [
     'DEFAULT_MAX_DBF_BYTES',
+    'AcquisitionSources',
     'Batch',
     'FileCache',
     'FtpTransport',
     'GatewayError',
+    'HttpsTransport',
+    'LimitedReceiver',
     'LayoutError',
     'Listing',
     'LocalTransport',
@@ -43,6 +62,8 @@ __all__ = [
     'MemberPlan',
     'RemoteValidators',
     'RetryPolicy',
+    'SelectedSource',
+    'SourceConnectionError',
     'SourceFile',
     'SourceIntegrityError',
     'SourceUnavailableError',
@@ -50,6 +71,7 @@ __all__ = [
     'atomic_json',
     'atomic_write',
     'canonical',
+    'datasus_sources',
     'declared_dbf_size',
     'extraction_lock',
     'fetch_member',
@@ -59,6 +81,7 @@ __all__ = [
     'read_dbf',
     'read_dbf_field_descriptors',
     'read_dbf_fields',
+    'retry_call',
     'sha256_bytes',
     'sha256_file',
     'validate_parts',

@@ -91,3 +91,114 @@ receptores simples continuam aceitos, sem teto implícito no transporte.
 A operação deve recriar temporários e hashes em cada chamada e converter somente
 falha de conexão em `SourceConnectionError`; não converta `OSError` local nela.
 A função não repete `SourceUnavailableError`, `SourceIntegrityError` nem `ValueError`.
+
+## Origem provisória HTTPS e confirmação (#18)
+
+O padrão de `datasus_sources(...)` é **FTP oficial primeiro**. Só
+`SourceConnectionError`, após as tentativas de `RetryPolicy`, autoriza o espelho.
+Arquivo ausente no inventário oficial, diretório incorreto, nome inválido, limite
+de bytes, integridade e falha local **não** autorizam troca. `DATASUS_ORIGEM`
+aceita `auto` (padrão), `oficial` e `espelho`; os dois últimos não alternam.
+Após uma queda, a instância de `AcquisitionSources` mantém o espelho durante
+`cooldown` segundos (300 por padrão) e depois volta a tentar o oficial.
+
+```python
+from pathlib import Path
+from datasus_gateway_core import FileCache, datasus_sources
+
+sources = datasus_sources(
+    'ftp.datasus.gov.br', '/dissemin/publicos/SIHSUS/200801_/Dados',
+    allowed=r'RD[A-Z]{2}[0-9]{4}[a-z]?\.dbc',
+)
+cache = FileCache(Path('cache'), sources, max_bytes=512 * 1024**2)
+path, source = cache.acquire('RDPR2607.dbc')
+print(source.origin, source.confirmed)  # sem imprimir conteúdo do arquivo
+```
+
+A troca pertence ao `FileCache` e à aquisição do lote; **não** está dentro de
+`FtpTransport` nem de `HttpsTransport`. `AcquisitionSources` não é um transporte.
+Para uma consulta isolada, use `sources.run(lambda selected:
+selected.transport.list_names(pattern))`. Operações relacionadas devem ficar na
+mesma chamada a `run`, e a função não deve publicar estado parcial.
+
+### Inventário e integridade HTTPS
+
+`HttpsTransport` usa `urllib3` com contexto TLS verificado, sem opção de desligar a
+verificação. Não segue redirecionamento, não faz login e encerra 401/403. A listagem
+S3 usa prefixo e percorre todas as páginas. HEAD fixa ETag e, quando disponível,
+versionId; GET usa a mesma identidade com `If-Match`. Mudança de versão falha.
+O download confere tamanho e MD5 de ETag simples de 32 hexadecimais. ETag de
+multipart ou opaco **não é apresentado como MD5**: registra `size_only` em
+`validators.integrity_method`. Isso não substitui confirmação com o oficial.
+
+O endpoint, prefixo e a listagem podem ser próprios de outra fonte HTTPS; uma
+subclasse pode implementar seu inventário e reutilizar download, metadados e
+faixas. Os testes locais verificam certificado não confiável e CA confiável,
+sem desligar TLS. Homologação pública de um arquivo IBGE está pendente quando
+a rede da execução não alcança a fonte; teste simulado não a substitui.
+
+A fábrica só mapeia diretórios publicados em SIA, SIH, SIM e CNES sob
+`/dissemin/publicos/`; preserva integralmente o restante do caminho, incluindo
+final/preliminar. Não inventa mapeamento para SIGTAP, Painel de Oncologia, SISCAN,
+população ou ZIP nacional do CNES. Falha oficial sem cobertura no espelho é erro
+explícito, nunca inventário vazio. O endpoint e a estrutura são descritos na
+[documentação pública do espelho](https://rfsaldanha.github.io/data-projects/s3-datasus-ftp-mirror.html).
+Não se executa código do mantenedor.
+
+### Lote, cache e proveniência
+
+Listagem e partes de um lote usam uma origem só. Se o FTP cai durante a aquisição,
+o lote recomeça do inventário do espelho e baixa todas as partes necessárias.
+`current.json` e o manifesto só são publicados após aquisição integral; objetos
+imutáveis já obtidos podem ficar no cache, sem autorizar publicação parcial.
+Arquivo único e partes `a`/`b` juntos são ambíguos e recusados; a mudança de único
+para partes substitui o inventário, sem somar as duas representações.
+
+Se `x-amz-meta-mtime` do espelho é anterior à edição oficial local, conserva-se a
+cópia oficial e registra-se aviso. **Last-Modified não é a data original.** Um lote
+não mistura parte oficial preservada com parte do espelho: reutiliza o lote
+oficial anterior completo ou falha. Sem data original ou edição oficial local,
+não é possível detectar retrocesso; o espelho permanece não confirmado.
+
+O FTP com `refresh=True` baixa novamente. Uma identidade de versão HTTPS já
+registrada e íntegra não é baixada de novo, mesmo com `refresh=True`. O cache
+confere o objeto e reavalia confirmação contra a última edição oficial registrada;
+um hash oficial histórico não confirma outra edição. A identidade fica num
+registro de versão e a última observação oficial fica em `official-latest.json`.
+
+Cada `SourceFile` preserva nome, bytes, SHA-256, data de download UTC e validadores,
+e acrescenta `origin` (`oficial`/`espelho`), `fallback_reason`, URL real (`url`),
+`official_url`, `confirmed`, `confirmed_at` e `confirmation_reason`. A data da
+fonte fica em `validators.modified`; ETag, versionId e método de integridade são
+separados. A origem original **não muda** quando a confirmação posterior passa.
+Registros antigos continuam legíveis; confirmação desconhecida não é convertida
+em aprovação. Arquivo local e HTTPS genérico não se tornam oficiais por padrão.
+
+### Gold: só com conferido
+
+Um arquivo do espelho nasce **não conferido**, exceto quando data, tamanho e
+SHA-256 coincidem com a **última edição oficial registrada**. Para conferência
+posterior, o core baixa a edição oficial novamente, compara data, tamanho e
+SHA-256 e registra resultado. Tamanho igual não basta. Exemplo de comando:
+
+```sh
+uv run python -m datasus_gateway_core.confirm \
+  --cache cache --manifest RDPR2607.month.json \
+  --host ftp.datasus.gov.br --directory /dissemin/publicos/SIHSUS/200801_/Dados \
+  --max-bytes 536870912
+```
+
+Saídas: 0 para lote confirmado, 1 para divergência, 2 para confirmação não
+concluída. Nenhuma delas publica Gold. Antes de **qualquer escrita Gold**, o
+publicador deve chamar `batch.require_confirmed()`. A função levanta
+`SourceIntegrityError` para lote incompleto ou qualquer arquivo não confirmado;
+um teste de publicador prova que a saída não é gravada nesse caso. O core não
+pode impedir uma aplicação externa de ignorar esse contrato. Dados não
+confirmados servem somente a desenvolvimento e estudo.
+
+O uso do espelho é **provisório**: encerra-se quando houver canal oficial HTTPS
+adequado ou por pedido do mantenedor. Divergência sem explicação na confirmação
+abre revisão do uso; não se transforma divergência em confirmação automática.
+Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
+para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
+de rede. Testes reais ficam com `network`, fora da suíte padrão.
