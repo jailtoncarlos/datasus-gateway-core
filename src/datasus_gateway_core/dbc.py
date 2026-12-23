@@ -54,6 +54,7 @@ def read_dbf_field_descriptors(path: Path) -> list[tuple[str, str, int, int]]:
             if stream.read(1) != b'\r':
                 raise SourceIntegrityError('Cabeçalho DBF sem terminador na posição declarada.')
         table = DBF(str(path), raw=True, load=False, ignorecase=False, ignore_missing_memofile=True)
+        _validate_record_layout(table)
         return [(field.name, field.type, field.length, field.decimal_count) for field in table.fields]
     except (OSError, ValueError, struct.error) as exc:
         raise SourceIntegrityError('Não foi possível ler os campos do cabeçalho DBF.') from exc
@@ -124,6 +125,7 @@ def read_dbf(path: Path, required_fields: frozenset[str]) -> Iterator[dict[str, 
         if stream.tell() < expected:
             raise SourceIntegrityError('Área física de registros DBF truncada.')
     table = DBF(str(path), raw=True, load=False, ignorecase=False)
+    _validate_record_layout(table)
     missing = required_fields.difference(table.field_names)
     if missing:
         raise LayoutError(f'Campos obrigatórios ausentes: {", ".join(sorted(missing))}.')
@@ -133,3 +135,9 @@ def read_dbf(path: Path, required_fields: frozenset[str]) -> Iterator[dict[str, 
         yield {field: row[field] for field in required_fields}
     if seen + sum(1 for _ in table.deleted) != table.header.numrecords:
         raise SourceIntegrityError('O arquivo DBF está truncado.')
+
+
+def _validate_record_layout(table: DBF) -> None:
+    """Confere a largura interpretada pelo parser, incluindo o marcador de exclusão."""
+    if 1 + sum(field.length for field in table.fields) != table.header.recordlen:
+        raise SourceIntegrityError('Tamanho do registro DBF diverge dos descritores de campos.')

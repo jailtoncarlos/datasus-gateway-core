@@ -75,3 +75,11 @@ um dicionário parcial quando o último registro está incompleto. A verificaç�
 de contagem permanece como defesa adicional. Bytes crus, projeção, memo e teto
 de expansão DBC conservam seus contratos anteriores. Os testes novos são
 sintéticos; não atendem à fixture real exigida no CA-05 da #3.
+
+A largura declarada de cada registro também deve ser igual a um byte de exclusão
+mais a soma das larguras dos descritores interpretados pelo `dbfread==2.0.7`.
+A conferência ocorre antes de entregar linhas ou descritores e vale inclusive
+para tabelas sem registros. Campos C acima de 255 bytes usam o byte alto
+interpretado pelo parser; descritores de flags de nulidade também entram na soma.
+Isso não declara suporte a todas as variantes DBF: mantém a interpretação do parser
+fixado e não lê memo nem registros ao consultar apenas os descritores.
