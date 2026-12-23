@@ -32,6 +32,16 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 
 **Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
+## Modelo de projeto (#10)
+
+A pasta [modelo-projeto](modelo-projeto/README.md) renderiza um especialista
+Python 3.12/uv/hatchling/src com ferramentas e workflow conferidos contra o core.
+A decisão de localização e seus limites estão no [ADR 0002](docs/adr/0002-modelo-projeto.md).
+A renderização não sobrescreve projeto existente, não consulta rede e não inventa
+`uv.lock`. Tag imutável, resolução do lock, acesso Git+SSH privado e aplicação em
+projeto vazio continuam pendentes; este modelo é uma entrega parcial, não prova
+de instalação ou CI do consumidor. Nenhuma tag/release foi criada.
+
 ## Instalação
 
 Por tag, sem índice de pacotes:

@@ -1,0 +1,20 @@
+"""Gera o dicionário somente quando a tag adotada contém a entrega core#9."""
+
+from pathlib import Path
+
+from datasus_gateway_core.dictionary import render_dictionary
+from datasus_gateway_core.storage import atomic_write
+
+from @PACKAGE@.schema import declared_schema
+
+
+def main() -> None:
+    """Regenera documento, sem medição nem acesso à rede."""
+    root = Path(__file__).resolve().parents[1]
+    reference = 'src/@PACKAGE@/schema.py'
+    document = render_dictionary(declared_schema(), reference)
+    atomic_write(root / 'docs/dicionario.md', document.encode())
+
+
+if __name__ == '__main__':
+    main()
