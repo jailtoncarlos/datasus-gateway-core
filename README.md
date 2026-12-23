@@ -208,6 +208,12 @@ e validadores registrados. A flag isolada não basta. Isso detecta estados
 incompletos ou incoerentes; o cache continua sendo armazenamento local confiável,
 sem assinatura ou autenticação contra reescrita deliberada de toda a evidência.
 Na leitura pelo `FileCache`, tamanho e SHA-256 dos bytes também são conferidos.
+O reuso vincula cada origem conhecida às URLs oficial e real configuradas. Trocar
+host, diretório ou endpoint não transfere confirmação de outra fonte: o reuso
+offline estrangeiro é recusado, e uma aquisição nova exige evidência da fonte
+atual. Datas de fontes distintas não são comparadas para preservar uma edição
+mais nova. Originais e recibos `receipt-<hash-do-registro>.json` permanecem no
+cache quando ponteiros são atualizados; legado sem origem continua apenas Bronze.
 
 O uso do espelho é **provisório**: encerra-se quando houver canal oficial HTTPS
 adequado ou por pedido do mantenedor. Divergência sem explicação na confirmação

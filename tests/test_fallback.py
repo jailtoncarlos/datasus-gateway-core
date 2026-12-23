@@ -573,3 +573,117 @@ def test_failed_reconfirmation_revokes_previously_valid_basis(setup):
     assert not replay.confirmed
     with pytest.raises(SourceIntegrityError):
         replay.require_confirmed()
+
+
+class LocatedRemote(Remote):
+    def __init__(self, origin, base, **kwargs):
+        super().__init__(origin, **kwargs)
+        self.base = base
+
+    def url(self, name):
+        return self.base + name
+
+
+@pytest.mark.parametrize('base', ['ftp://other.test/', 'ftp://official.test/other/'])
+@pytest.mark.parametrize('cached_version', [False, True])
+def test_other_official_identity_never_confirms_or_preserves_old_mirror(tmp_path, base, cached_version):
+    import json
+
+    a = Remote('oficial')
+    mirror = Remote('espelho')
+    first = FileCache(tmp_path, AcquisitionSources(a, mirror), now=lambda: NOW)
+    original_path, original = first.acquire('X.dbc')
+    first.sources.mode = 'espelho'
+    if cached_version:
+        assert first.acquire('X.dbc')[1].confirmed
+    b = LocatedRemote('oficial', base, files={'X.dbc': b'different'}, modified='20261221000000')
+    second = FileCache(tmp_path, AcquisitionSources(b, mirror, mode='espelho'), now=lambda: NOW)
+    _, result = second.acquire('X.dbc')
+    assert result.origin == 'espelho' and not result.confirmed
+    assert result.official_url == b.url('X.dbc') and result.confirmation_basis is None
+    assert mirror.calls['download'] == (2 if cached_version else 1)
+    assert original_path.read_bytes() == b'synthetic'
+    receipts = [json.loads(path.read_text()) for path in (tmp_path / 'X.dbc').glob('receipt-*.json')]
+    assert original.to_json() in receipts
+    assert not b.calls
+
+
+@pytest.mark.parametrize('base', ['ftp://other.test/', 'ftp://official.test/other/'])
+@pytest.mark.parametrize('origin', ['oficial', 'espelho'])
+def test_foreign_offline_and_confirmation_reuse_is_refused(tmp_path, base, origin):
+    a, mirror = Remote('oficial'), Remote('espelho')
+    first = FileCache(tmp_path, AcquisitionSources(a, mirror), now=lambda: NOW)
+    first.acquire_batch('batch.json', 'X*.dbc', part_of)
+    if origin == 'espelho':
+        first.sources.mode = 'espelho'
+        first.acquire_batch('batch.json', 'X*.dbc', part_of)[0].require_confirmed()
+    manifest = (tmp_path / 'batch.json').read_bytes()
+    b = LocatedRemote('oficial', base, files={'X.dbc': b'different'})
+    second = FileCache(tmp_path, AcquisitionSources(b, mirror, mode='espelho'), now=lambda: NOW)
+    for operation in [
+        lambda: second.cached('X.dbc'),
+        lambda: second.acquire('X.dbc', refresh=False),
+        lambda: second.acquire_batch('batch.json', 'X*.dbc', part_of, refresh=False),
+        lambda: second.confirm_batch('batch.json', part_of),
+    ]:
+        with pytest.raises(SourceIntegrityError):
+            operation()
+    assert (tmp_path / 'batch.json').read_bytes() == manifest
+    assert not b.calls
+
+
+def test_batch_parts_are_reacquired_from_configured_mirror_without_foreign_newness(tmp_path):
+    a = Remote('oficial', files={'Xa.dbc': b'part-a', 'Xb.dbc': b'part-b'}, modified='20261224000000')
+    mirror = Remote('espelho', files={'Xa.dbc': b'part-a', 'Xb.dbc': b'part-b'})
+    first = FileCache(tmp_path, AcquisitionSources(a, mirror), now=lambda: NOW)
+    first.acquire_batch('batch.json', 'X*.dbc', part_of)
+    first.sources.mode = 'espelho'
+    # Build valid A mirror receipts without triggering its newer-date preservation.
+    mirror.modified = a.modified
+    first.acquire_batch('batch.json', 'X*.dbc', part_of)
+    b = LocatedRemote('oficial', 'ftp://other.test/', files={'Xa.dbc': b'othera', 'Xb.dbc': b'otherb'})
+    mirror.modified = '20261222000000'
+    second = FileCache(tmp_path, AcquisitionSources(b, mirror, mode='espelho'), now=lambda: NOW)
+    batch, _ = second.acquire_batch('batch.json', 'X*.dbc', part_of)
+    assert batch.complete and not batch.confirmed
+    assert all(source.origin == 'espelho' and source.official_url == b.url(source.filename) for source in batch.files)
+    assert all(source.confirmation_basis is None for source in batch.files)
+    assert mirror.calls['download'] == 4
+
+
+def test_changed_mirror_url_never_reuses_other_endpoint_version(tmp_path):
+    official, mirror = Remote('oficial'), Remote('espelho')
+    first = FileCache(tmp_path, AcquisitionSources(official, mirror), now=lambda: NOW)
+    first.acquire('X.dbc')
+    first.sources.mode = 'espelho'
+    first.acquire('X.dbc')
+    other = LocatedRemote('espelho', 'https://other.test/other/')
+    second = FileCache(tmp_path, AcquisitionSources(official, other, mode='espelho'), now=lambda: NOW)
+    with pytest.raises(SourceIntegrityError):
+        second.cached('X.dbc')
+    _, source = second.acquire('X.dbc')
+    assert source.url == other.url('X.dbc') and source.confirmed
+    assert other.calls['download'] == 1
+
+
+def test_new_official_acquisition_is_required_before_new_origin_can_confirm(tmp_path):
+    a, mirror = Remote('oficial'), Remote('espelho')
+    first = FileCache(tmp_path, AcquisitionSources(a, mirror), now=lambda: NOW)
+    old_path, _ = first.acquire('X.dbc')
+    first.sources.mode = 'espelho'
+    first.acquire('X.dbc')
+    b = LocatedRemote('oficial', 'ftp://other.test/', files={'X.dbc': b'different'})
+    sources = AcquisitionSources(b, mirror, mode='espelho')
+    second = FileCache(tmp_path, sources, now=lambda: NOW)
+    assert not second.acquire('X.dbc')[1].confirmed
+    sources.mode = 'oficial'
+    _, official_b = second.acquire('X.dbc')
+    assert official_b.confirmed and official_b.url == b.url('X.dbc')
+    sources.mode = 'espelho'
+    assert not second.acquire('X.dbc')[1].confirmed
+    mirror.files['X.dbc'] = b'different'
+    path, confirmed_b = second.acquire('X.dbc')
+    assert path.read_bytes() == b'different' and confirmed_b.confirmed
+    assert confirmed_b.confirmation_basis.official_url == b.url('X.dbc')
+    assert confirmed_b.confirmation_basis.sha256 == official_b.sha256
+    assert old_path.read_bytes() == b'synthetic'
