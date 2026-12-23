@@ -49,3 +49,44 @@ PYSUS_CACHEPATH=/tmp/audit-pysus-cache /tmp/audit-env-current/bin/python -m pyte
 ```
 
 Não interprete tempos como ranking: 1.0.1 percorre ParquetSet e serializa Parquet; os outros usam saídas em memória distintas. Todos chegam a digest JSON normalizado por latin-1/strip; esse protocolo deliberadamente perde distinções de padding/bytes. RSS é pico do processo incluindo imports; disco no fim não é pico temporário. DNS real bloqueou E01–E08; nenhum substituto sintético encerra esses cenários. Consulte os dois documentos em `docs/study/` para protocolo, matriz, licenças e pendências.
+
+## Experimental instrumentation v2 (generated DBF only)
+
+The additive `benchmark_readers_v2.py` / `run_benchmarks_v2.py` protocol separates
+process CPU, user/system CPU and wall time at public API boundaries. It materializes
+Core rows before normalization; this deliberately differs from the streaming v1
+pipeline. The old results and scripts remain the historical baseline. These are
+three different public pipelines, not a ranking of interchangeable readers.
+
+V2 stages are Core read/materialize then normalized digest; current PySUS
+read-to-DataFrame, records conversion then digest; and PySUS1.0.1 ParquetSet
+construction (DBF-to-Parquet), Parquet/DataFrame/type conversion, records conversion
+then digest. Imports and generated fixture/reference preparation are outside the
+pipeline clock. RSS remains the process high-water including imports, not a stage
+peak. Normalized digest still discards padding/byte distinctions; the older
+pipeline's conversion of the synthetic code to integer remains an observed mismatch.
+
+A separate monitoring process samples only a fresh owned temporary/cache tree and
+stage endpoints. `peak_observed_logical_bytes` is a **sampled lower bound**, including
+the input and derived files; `peak_observed_additional_bytes` subtracts the original
+input size. The independently sampled allocated-byte high-water has filesystem
+block semantics. Files may grow and disappear between samples. Therefore
+`temporary_peak_bytes` stays `null` and `peak_is_lower_bound` stays true: this is not
+an exact temporary peak. The monitor CPU is outside pipeline processCPU, but its
+I/O and scheduling can affect wall time. Each trial has its own process group and
+temporary root; the runner kills the group on timeout and removes only that root.
+No proxy, network, production dataset or external input-data path is needed.
+
+```sh
+.venv/bin/python scripts/study/run_benchmarks_v2.py --core-python .venv/bin/python --pysus-101-python /path/to/env-101/bin/python --pysus-current-python /path/to/env-current/bin/python --rows 100 --smoke --output /tmp/readers-v2-smoke.json
+.venv/bin/python scripts/study/run_benchmarks_v2.py --core-python .venv/bin/python --pysus-101-python /path/to/env-101/bin/python --pysus-current-python /path/to/env-current/bin/python --rows 10000 --repeats 5 --output /tmp/readers-v2.json
+.venv/bin/python -m pytest -q tests/study/test_benchmark_readers_v2.py
+```
+
+Failures retain only error classes/statuses, never arbitrary backend error text.
+A failed or unmeasured value is not zero. V2 does not resolve E01–E08 real-source
+coverage, equivalent native representations, licensing, architecture or acceptance.
+
+The runner currently uses a fixed backend order and does not randomize trials.
+OS caches are not reset: cold-cache equivalence is not demonstrated. Measurement
+and monitoring overhead have not been isolated from these observations.
