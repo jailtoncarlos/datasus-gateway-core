@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from datasus_gateway_core.errors import GatewayError, SourceConnectionError, SourceUnavailableError
-from datasus_gateway_core.https import HttpsTransport
+from datasus_gateway_core.https import HttpsTransport, _https_url
 from datasus_gateway_core.transport import FtpTransport, RetryPolicy, Transport
 
 _LOG = logging.getLogger(__name__)
@@ -91,13 +91,17 @@ def datasus_sources(
     timeout: float = 30,
     mode: str | None = None,
     cooldown: float = 300,
+    mirror_endpoint: str | None = None,
 ) -> AcquisitionSources:
     """Fábrica de aquisição DATASUS; não mapeia diretórios de fontes não espelhadas.
 
-    Usa o endpoint de objetos sem CDN para fixar a versão observada. A estrutura
-    pública do espelho remove `/dissemin/publicos/` do caminho FTP. SIGTAP,
+    O endpoint explícito prevalece sobre DATASUS_ESPELHO_URL e o padrão. A
+    estrutura pública remove `/dissemin/publicos/` do caminho FTP. SIGTAP,
     SISCAN, população, Painel e ZIP nacional de CNES não têm mapeamento aqui.
     """
+    endpoint = _https_url(
+        mirror_endpoint if mirror_endpoint is not None else os.environ.get('DATASUS_ESPELHO_URL', MIRROR_ENDPOINT)
+    )
     official = FtpTransport(host, directory, allowed=allowed, timeout=timeout, retry=retry)
     prefix = directory.removeprefix('/dissemin/publicos/').strip('/')
     supported = (
@@ -106,9 +110,7 @@ def datasus_sources(
         and prefix.split('/')[0] in _SUPPORTED
     )
     mirror = (
-        HttpsTransport(
-            MIRROR_ENDPOINT + '/' + prefix, listing_url=MIRROR_ENDPOINT, prefix=prefix, allowed=allowed, timeout=timeout
-        )
+        HttpsTransport(endpoint + '/' + prefix, listing_url=endpoint, prefix=prefix, allowed=allowed, timeout=timeout)
         if supported
         else None
     )

@@ -121,6 +121,28 @@ Para uma consulta isolada, use `sources.run(lambda selected:
 selected.transport.list_names(pattern))`. Operações relacionadas devem ficar na
 mesma chamada a `run`, e a função não deve publicar estado parcial.
 
+### Configuração do endpoint e proxy
+
+`datasus_sources(..., mirror_endpoint='https://mirror.example.test')` aceita um
+endpoint explícito. Sem esse parâmetro, lê `DATASUS_ESPELHO_URL`; sem a variável,
+conserva o endpoint padrão. A URL exige HTTPS sem credenciais, consulta ou
+fragmento. O caminho relativo ao diretório FTP é preservado. A configuração é
+explícita: um 401/403 não provoca busca de outro host ou tentativa direta.
+
+`HttpsTransport` respeita `HTTPS_PROXY`/`https_proxy` e `NO_PROXY`/`no_proxy`
+configurados no processo, inclusive quando a listagem tem origem diferente dos
+objetos. As formas minúsculas seguem a precedência da biblioteca padrão Python.
+O contexto TLS verificado lê `SSL_CERT_FILE`, também para um proxy HTTPS; não há
+opção de ignorar certificado. A configuração é lida ao construir o transporte;
+o core não altera o ambiente nem registra os endereços de proxy.
+
+A proveniência guarda a URL real do endpoint escolhido. Trocar o endpoint não
+reaproveita offline a identidade de versão ou a confirmação de outro endpoint.
+Uma nova aquisição pode ser confirmada somente pela evidência oficial aplicável,
+com as mesmas comparações de data, tamanho e hash. Endpoint alternativo, inclusive
+com cache intermediário, não prova atualidade; ETag/versionId fixam apenas a
+versão observada e a confirmação posterior continua obrigatória.
+
 ### Inventário e integridade HTTPS
 
 `HttpsTransport` usa `urllib3` com contexto TLS verificado, sem opção de desligar a
