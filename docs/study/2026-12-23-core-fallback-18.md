@@ -68,6 +68,20 @@ Portanto, **não atendidos** nesta execução: CA16 (download real do IBGE), DoD
 caso desatualizado). O teste histórico de SPPR2310 avisa se o espelho tiver sido
 atualizado; atualização não deve ser apresentada como divergência atual.
 
+## Arquivo público do IBGE — 23/12/2026 UTC, depois do suporte a proxy
+
+O teste do IBGE passou num ambiente que só sai por HTTPS via proxy. A falha anterior
+por DNS escondia dois erros do próprio teste: o diretório terminava em `/BR`, que não
+existe (404), e a página de listagem não é UTF-8.
+
+- Arquivo: `BR_UF_2024.zip`, da malha municipal de 2024, com 14.674.008 bytes.
+- SHA-256: `be61a1e11bf86b265098b5a0b02eb836237421ad73354b1f0892fb6be4598866`, igual
+  ao da cópia baixada por `curl` no mesmo dia. O ZIP abre e a conferência interna passa.
+- Registro: `integrity_method` é `size_only`, porque o ETag não é MD5, e o arquivo fica
+  não confirmado, porque o IBGE não confirma o FTP do DATASUS.
+
+Isso é evidência para o CA16. DoD02 e DoD03 continuam dependendo do FTP oficial.
+
 ## Limites e pendências
 
 - Executar os testes `network` num ambiente que alcance FTP e HTTPS, registrar

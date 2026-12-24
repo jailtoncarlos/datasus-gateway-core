@@ -78,6 +78,8 @@ ou cópia offline ausente. Não se repete ausência confirmada pela listagem, no
 inválido, limite de bytes, formato de validador inválido ou erro local. MDTM/SIZE
 não suportados continuam como validadores ausentes. Erros de disco/permissão
 conservam sua exceção local. Quem captura `GatewayError` permanece compatível.
+Nome inválido é a exceção: `metadata`, como `download` e `read_range`, confere o
+nome antes de consultar a fonte e levanta `ValueError`, sem repetir.
 
 O download usa um temporário novo por tentativa e só entrega os bytes ao receptor
 após a transferência completa. Isso evita misturar prefixos e mantém o hash do
@@ -226,7 +228,11 @@ confirmados servem somente a desenvolvimento e estudo.
 O portão revalida a coerência da evidência: aquisição oficial exige origem
 `oficial`, URL FTP igual à URL oficial, nome, instante e motivo de confirmação;
 espelho exige URL HTTPS e identidade oficial vinculada que coincida com os bytes
-e validadores registrados. A flag isolada não basta. Isso detecta estados
+e validadores registrados. A flag isolada não basta. A URL oficial precisa ser de
+um dos hosts de `provenance.OFFICIAL_HOSTS` (`ftp.datasus.gov.br` e
+`ftp2.datasus.gov.br`), comparado **exatamente** como o core o grava: host apenas
+parecido, com sufixo ou prefixo, em maiúsculas, com porta ou com usuário na URL é
+recusado, e a aquisição dele fica não confirmada. Isso detecta estados
 incompletos ou incoerentes; o cache continua sendo armazenamento local confiável,
 sem assinatura ou autenticação contra reescrita deliberada de toda a evidência.
 Na leitura pelo `FileCache`, tamanho e SHA-256 dos bytes também são conferidos.

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from datasus_gateway_core.errors import GatewayError, SourceConnectionError, SourceUnavailableError
 from datasus_gateway_core.https import HttpsTransport, _https_url
+from datasus_gateway_core.provenance import OFFICIAL_HOSTS
 from datasus_gateway_core.transport import FtpTransport, RetryPolicy, Transport
 
 _LOG = logging.getLogger(__name__)
@@ -105,9 +106,7 @@ def datasus_sources(
     official = FtpTransport(host, directory, allowed=allowed, timeout=timeout, retry=retry)
     prefix = directory.removeprefix('/dissemin/publicos/').strip('/')
     supported = (
-        host in {'ftp.datasus.gov.br', 'ftp2.datasus.gov.br'}
-        and directory.startswith('/dissemin/publicos/')
-        and prefix.split('/')[0] in _SUPPORTED
+        host in OFFICIAL_HOSTS and directory.startswith('/dissemin/publicos/') and prefix.split('/')[0] in _SUPPORTED
     )
     mirror = (
         HttpsTransport(endpoint + '/' + prefix, listing_url=endpoint, prefix=prefix, allowed=allowed, timeout=timeout)
