@@ -90,7 +90,8 @@ def test_interrupted_download_never_leaks_prefix_into_cache(ftp, monkeypatch, tm
     assert source.sha256 == sha256_bytes(b'complete')
     assert len(calls) == 2
     assert sleeps == [5]
-    assert len(list((tmp_path / 'X.dbc').iterdir())) == 2
+    assert len(list((tmp_path / 'X.dbc').iterdir())) == 4
+    assert len(list((tmp_path / 'X.dbc').glob('receipt-*.json'))) == 1
 
 
 @pytest.mark.parametrize(
@@ -194,7 +195,7 @@ def test_cache_ceiling_aborts_before_spooling_the_whole_source(ftp, monkeypatch,
             receive(b'12345678')
 
     monkeypatch.setattr(ftp, 'retrbinary', retr)
-    ftp.script = {'MDTM': '213 20261222000000', 'SIZE': '213 800'}
+    ftp.script = {'MDTM': '213 20261222000000', 'SIZE': error_perm('502 unsupported')}
     with pytest.raises(SourceIntegrityError, match='limite'):
         FileCache(tmp_path, client, max_bytes=10).acquire('X.dbc')
     assert len(blocks) == 2

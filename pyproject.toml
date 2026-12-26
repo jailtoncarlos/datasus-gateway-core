@@ -8,6 +8,7 @@ dependencies = [
     "datasus-dbc==0.1.3",
     "dbfread==2.0.7",
     "pydantic>=2.10,<3",
+    "urllib3>=2.6,<3",
 ]
 
 [build-system]

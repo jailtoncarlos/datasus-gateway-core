@@ -19,7 +19,9 @@ from datasus_gateway_core.errors import (
     SourceIntegrityError,
     SourceUnavailableError,
 )
-from datasus_gateway_core.provenance import Batch, Listing, SourceFile
+from datasus_gateway_core.https import HttpsTransport
+from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
+from datasus_gateway_core.sources import AcquisitionSources, SelectedSource, datasus_sources
 from datasus_gateway_core.storage import (
     FileCache,
     atomic_json,
@@ -46,10 +48,13 @@ __version__ = '0.1.0'
 
 __all__ = [
     'DEFAULT_MAX_DBF_BYTES',
+    'AcquisitionSources',
     'Batch',
+    'ConfirmationBasis',
     'FileCache',
     'FtpTransport',
     'GatewayError',
+    'HttpsTransport',
     'LimitedReceiver',
     'LayoutError',
     'Listing',
@@ -58,6 +63,7 @@ __all__ = [
     'MemberPlan',
     'RemoteValidators',
     'RetryPolicy',
+    'SelectedSource',
     'SourceConnectionError',
     'SourceFile',
     'SourceIntegrityError',
@@ -66,6 +72,7 @@ __all__ = [
     'atomic_json',
     'atomic_write',
     'canonical',
+    'datasus_sources',
     'declared_dbf_size',
     'extraction_lock',
     'fetch_member',

@@ -45,6 +45,9 @@ class RemoteValidators:
 
     modified: str | None = None
     size: int | None = None
+    etag: str | None = None
+    version_id: str | None = None
+    integrity_method: str | None = None
 
     @property
     def usable(self) -> bool:
