@@ -1,0 +1,49 @@
+{
+  "captured_utc": "2026-12-23T02:46:54Z",
+  "core_source_commit": "bbcd66149fef20b6f036fe28f2060d617b568525",
+  "checks": [
+    {
+      "command": "uv run --frozen ruff check",
+      "exit_code": 0
+    },
+    {
+      "command": "uv run --frozen ruff format --check",
+      "exit_code": 0,
+      "files_already_formatted": 20
+    },
+    {
+      "command": "uv run --frozen mypy",
+      "exit_code": 0,
+      "source_files": 8
+    },
+    {
+      "command": "uv run --frozen pytest -q",
+      "exit_code": 0,
+      "passed": 79,
+      "deselected_network": 1,
+      "elapsed_seconds": 0.93
+    },
+    {
+      "command": "python -m pytest -q pysus/tests/data/test_dbf_reader.py pysus/tests/data/test_dbf_reader_parity.py pysus/tests/data/test_dbf_validation.py pysus/tests/data/test_dbf_encoding.py pysus/tests/api/test_retry.py pysus/tests/api/test_concurrent.py pysus/tests/api/test_partial.py",
+      "source_commit": "471fbed0ab6c847a352bd4a1eb6e60af59600ab6",
+      "exit_code": 0,
+      "passed": 132,
+      "elapsed_seconds": 2.78,
+      "warnings": [
+        "dateutil utcfromtimestamp deprecated",
+        "pytest unknown option exclude",
+        "pytest-asyncio default fixture loop scope unset (startup)"
+      ]
+    }
+  ],
+  "instrument_files": [
+    {
+      "path": "scripts/study/benchmark_readers.py",
+      "sha256": "fa5abc43c2c1ae52b6960d81c0f8091847c4362b34227c77f09b9729ddcd78ef"
+    },
+    {
+      "path": "scripts/study/run_benchmarks.py",
+      "sha256": "f38b801f6157da38f6400667327228cf229322ab1440c666cd601901659229e6"
+    }
+  ]
+}

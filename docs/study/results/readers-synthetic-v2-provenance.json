@@ -1,0 +1,79 @@
+{
+  "protocol": "synthetic-readers-v2",
+  "source_commits": [
+    {
+      "source": "core",
+      "repository": "https://github.com/jailtoncarlos/datasus-gateway-core",
+      "commit": "bbcd66149fef20b6f036fe28f2060d617b568525"
+    },
+    {
+      "source": "pysus-101",
+      "repository": "https://github.com/AlertaDengue/PySUS",
+      "commit": "fda2a296651ebf2e5909af6d96771f14fc4cc1bd"
+    },
+    {
+      "source": "pysus-current",
+      "repository": "https://github.com/AlertaDengue/PySUS",
+      "commit": "471fbed0ab6c847a352bd4a1eb6e60af59600ab6"
+    }
+  ],
+  "environment_metadata_only": {
+    "core": {
+      "python": "3.12.14",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "packages": {
+        "datasus-gateway-core": "0.1.0",
+        "pysus": null,
+        "numpy": null,
+        "pandas": null,
+        "pyarrow": null,
+        "fastparquet": null,
+        "dbfread": "2.0.7",
+        "pydantic": "2.14.4"
+      }
+    },
+    "pysus-101": {
+      "python": "3.12.14",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "packages": {
+        "datasus-gateway-core": null,
+        "pysus": "1.0.1",
+        "numpy": "1.26.4",
+        "pandas": "2.3.3",
+        "pyarrow": "19.0.1",
+        "fastparquet": "2024.11.0",
+        "dbfread": "2.0.7",
+        "pydantic": null
+      }
+    },
+    "pysus-current": {
+      "python": "3.12.14",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "packages": {
+        "datasus-gateway-core": null,
+        "pysus": "2.12.4",
+        "numpy": "2.5.5",
+        "pandas": "2.3.3",
+        "pyarrow": "27.0.0",
+        "fastparquet": "2024.11.0",
+        "dbfread": "2.0.7",
+        "pydantic": "2.14.4"
+      }
+    }
+  },
+  "instrument_sha256": "65c40ec2851a303dd66a4cdc13b0dd17a11102466a4ef7e2e642b59c110c4409",
+  "collection_runner_sha256": "1968719a8645d5a22c2301be9f6912bfc5ff7a737d4ef0dd36807f8e42ab76f4",
+  "validation_runner_sha256": "27e7fa13a3cf169025662030ece8195dde992bffe6f80010c641dcaa1cc83dc0",
+  "results_sha256": "15935af0a87506e4021374ff4bdb0c3d160abf46ce1bd05f173e4b608d6a64a3",
+  "attempts": 24,
+  "valid_repetitions_per_backend": 5,
+  "sampling_interval_seconds": 0.002,
+  "temporary_peak_exact_measured": false,
+  "collection_order": "core, pysus-101, pysus-current; valid repetitions followed by truncated, terminator, deleted",
+  "cold_warm_cache_controlled": false,
+  "measurement_overhead_isolated": false,
+  "third_party_external_writes_proven_absent": false,
+  "network_experiments_executed": false,
+  "real_data_used": false,
+  "runner_change_after_collection": "Structural invalid-result guard and regressions only; valid-result path and benchmark instrument unchanged. Existing measurements were not rerun or relabeled."
+}

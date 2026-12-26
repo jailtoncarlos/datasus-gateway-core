@@ -1,0 +1,2260 @@
+{
+  "attempts": [
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.073170014,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 23692,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 1,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 31,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.034757602,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.012701000000000004,
+          "user_seconds": 0.022068000000000004,
+          "wall_seconds": 0.034750341
+        },
+        {
+          "cpu_seconds": 0.037394186,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03740199999999999,
+          "wall_seconds": 0.037387065
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.073163893
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.067245293,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 23836,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 2,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 33,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.031735599,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.004652,
+          "user_seconds": 0.027096999999999982,
+          "wall_seconds": 0.034138864
+        },
+        {
+          "cpu_seconds": 0.033315539,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03332299999999999,
+          "wall_seconds": 0.034620818
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.071040712
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.058911573,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 23692,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 3,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 29,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.028781032,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.019014999999999997,
+          "user_seconds": 0.009783000000000014,
+          "wall_seconds": 0.030351967
+        },
+        {
+          "cpu_seconds": 0.029103107,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.029109999999999997,
+          "wall_seconds": 0.030027814
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.061413878
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.063728789,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 23692,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 4,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 25,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.017475943,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.003498000000000001,
+          "user_seconds": 0.013988,
+          "wall_seconds": 0.017477366
+        },
+        {
+          "cpu_seconds": 0.04552454,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0003809999999999994,
+          "user_seconds": 0.045151,
+          "wall_seconds": 0.045516483
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.063729789
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.099052657,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 23692,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 5,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 42,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.054888173,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.030469999999999997,
+          "user_seconds": 0.024429999999999952,
+          "wall_seconds": 0.054880742
+        },
+        {
+          "cpu_seconds": 0.043252305,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.04326000000000002,
+          "wall_seconds": 0.043256965
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.099059462
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.069536174,
+      "damage": "truncated",
+      "error": null,
+      "fixture_sha256": "36f2846055af725af4443aac81cebfd73b361cccff00404a640c544bed9194cd",
+      "input_bytes": 220122,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220122,
+      "process_peak_rss_kib": 23480,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 1,
+      "retained_bytes_at_end": 220122,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220122,
+        "sampler_error": null,
+        "samples": 30,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.038761312,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.019135,
+          "user_seconds": 0.019637000000000016,
+          "wall_seconds": 0.038754593
+        },
+        {
+          "cpu_seconds": 0.030030457,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03004000000000001,
+          "wall_seconds": 0.030104057
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.069611467
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.000819124,
+      "damage": "terminator",
+      "error": "UnicodeDecodeError",
+      "fixture_sha256": "e1ece0d3bfac60f75ebcd48b15b0bf86239d1cf1ded39aca795594d5e491592f",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": null,
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 20292,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": null,
+      "repeat": 1,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 1,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.000167475,
+          "error": "UnicodeDecodeError",
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 3.199999999999731e-05,
+          "user_seconds": 0.00014100000000000223,
+          "wall_seconds": 0.000165856
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": null,
+      "version": "0.1.0",
+      "wall_seconds": 0.000815335
+    },
+    {
+      "backend": "core",
+      "core_rows_materialized": true,
+      "cpu_seconds": 0.067320879,
+      "damage": "deleted",
+      "error": null,
+      "fixture_sha256": "b73b4f6a7cf271f86f6eb11ec6a83f5928981959c21e799a4ba12130343cb232",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "53205403479dcebac72f5ef320360566f72bdce16002554149251f5b43fb63d8",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 23692,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 9999,
+      "repeat": 1,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 31,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.028000369,
+          "error": null,
+          "name": "read_materialize",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.011754999999999998,
+          "user_seconds": 0.016255999999999993,
+          "wall_seconds": 0.027993277
+        },
+        {
+          "cpu_seconds": 0.038225861,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.004534000000000003,
+          "user_seconds": 0.03370199999999998,
+          "wall_seconds": 0.038216651
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "bytes",
+        "EMPTY": "bytes",
+        "LABEL": "bytes"
+      },
+      "version": "0.1.0",
+      "wall_seconds": 0.067315308
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.272308791,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "42cd8927c314a275f0c0a2211609cd30942cc22fff5f52c6c633de4f04481111",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 87,
+      "peak_observed_logical_bytes": 220217,
+      "process_peak_rss_kib": 132420,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 1,
+      "retained_bytes_at_end": 2590,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220217,
+        "sampler_error": null,
+        "samples": 114,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.14459203,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.07093900000000009,
+          "user_seconds": 0.07367100000000004,
+          "wall_seconds": 0.144134375
+        },
+        {
+          "cpu_seconds": 0.051907735,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0006059999999999954,
+          "user_seconds": 0.051315,
+          "wall_seconds": 0.051836231
+        },
+        {
+          "cpu_seconds": 0.02456748,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.024580999999999964,
+          "wall_seconds": 0.024560079
+        },
+        {
+          "cpu_seconds": 0.045854708,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.04586900000000005,
+          "wall_seconds": 0.045858927
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.271818127
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.174871917,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "42cd8927c314a275f0c0a2211609cd30942cc22fff5f52c6c633de4f04481111",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 259,
+      "peak_observed_logical_bytes": 220389,
+      "process_peak_rss_kib": 132324,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 2,
+      "retained_bytes_at_end": 2590,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220389,
+        "sampler_error": null,
+        "samples": 81,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.073622359,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.015494999999999925,
+          "user_seconds": 0.05813900000000005,
+          "wall_seconds": 0.086065818
+        },
+        {
+          "cpu_seconds": 0.045839902,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.045850999999999975,
+          "wall_seconds": 0.045833675
+        },
+        {
+          "cpu_seconds": 0.021590754,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.02160099999999998,
+          "wall_seconds": 0.02158536
+        },
+        {
+          "cpu_seconds": 0.032788955,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03280099999999997,
+          "wall_seconds": 0.032782605
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.187299252
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.16835628,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "42cd8927c314a275f0c0a2211609cd30942cc22fff5f52c6c633de4f04481111",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 87,
+      "peak_observed_logical_bytes": 220217,
+      "process_peak_rss_kib": 132284,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 3,
+      "retained_bytes_at_end": 2590,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220217,
+        "sampler_error": null,
+        "samples": 74,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.065883272,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.014228000000000018,
+          "user_seconds": 0.05166499999999996,
+          "wall_seconds": 0.065618514
+        },
+        {
+          "cpu_seconds": 0.040859141,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.007178000000000018,
+          "user_seconds": 0.033694,
+          "wall_seconds": 0.040725962
+        },
+        {
+          "cpu_seconds": 0.026161966,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.026171000000000055,
+          "wall_seconds": 0.026155382
+        },
+        {
+          "cpu_seconds": 0.033682878,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03369399999999989,
+          "wall_seconds": 0.033676834
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.168087668
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.214533462,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "42cd8927c314a275f0c0a2211609cd30942cc22fff5f52c6c633de4f04481111",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 4,
+      "peak_observed_logical_bytes": 220134,
+      "process_peak_rss_kib": 132832,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 4,
+      "retained_bytes_at_end": 2590,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220134,
+        "sampler_error": null,
+        "samples": 88,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.10626461,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.031189999999999996,
+          "user_seconds": 0.07508899999999996,
+          "wall_seconds": 0.109268093
+        },
+        {
+          "cpu_seconds": 0.046785252,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.003574999999999995,
+          "user_seconds": 0.04321900000000001,
+          "wall_seconds": 0.046778969
+        },
+        {
+          "cpu_seconds": 0.026514454,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0007419999999999094,
+          "user_seconds": 0.025783,
+          "wall_seconds": 0.026509053
+        },
+        {
+          "cpu_seconds": 0.033794963,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.033806,
+          "wall_seconds": 0.033788157
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.217531877
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.158032354,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "42cd8927c314a275f0c0a2211609cd30942cc22fff5f52c6c633de4f04481111",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 4,
+      "peak_observed_logical_bytes": 220134,
+      "process_peak_rss_kib": 132800,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 5,
+      "retained_bytes_at_end": 2590,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220134,
+        "sampler_error": null,
+        "samples": 72,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.059605465,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.012894000000000017,
+          "user_seconds": 0.046758999999999995,
+          "wall_seconds": 0.059563997
+        },
+        {
+          "cpu_seconds": 0.037403141,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03749800000000003,
+          "wall_seconds": 0.037396909
+        },
+        {
+          "cpu_seconds": 0.023783311,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.023793999999999982,
+          "wall_seconds": 0.023777802
+        },
+        {
+          "cpu_seconds": 0.035928846,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2590,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.035941,
+          "wall_seconds": 0.035921909
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.157985581
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.155531691,
+      "damage": "truncated",
+      "error": null,
+      "fixture_sha256": "36f2846055af725af4443aac81cebfd73b361cccff00404a640c544bed9194cd",
+      "input_bytes": 220122,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "42cd8927c314a275f0c0a2211609cd30942cc22fff5f52c6c633de4f04481111",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 87,
+      "peak_observed_logical_bytes": 220209,
+      "process_peak_rss_kib": 132784,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 1,
+      "retained_bytes_at_end": 2595,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220209,
+        "sampler_error": null,
+        "samples": 70,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.06235394,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.010129999999999972,
+          "user_seconds": 0.05223699999999998,
+          "wall_seconds": 0.061783522
+        },
+        {
+          "cpu_seconds": 0.03590796,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.035919000000000034,
+          "wall_seconds": 0.035901876
+        },
+        {
+          "cpu_seconds": 0.022338676,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.022347000000000006,
+          "wall_seconds": 0.022351063
+        },
+        {
+          "cpu_seconds": 0.03352586,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2595,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.033538999999999985,
+          "wall_seconds": 0.033519044
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.154975302
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.044388011,
+      "damage": "terminator",
+      "error": "error",
+      "fixture_sha256": "e1ece0d3bfac60f75ebcd48b15b0bf86239d1cf1ded39aca795594d5e491592f",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": null,
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 118248,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": null,
+      "repeat": 1,
+      "retained_bytes_at_end": 0,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 18,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.042900653,
+          "error": "error",
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 0,
+            "files": 0,
+            "logical_bytes": 0,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.01721499999999998,
+          "user_seconds": 0.02569699999999997,
+          "wall_seconds": 0.042894441
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": null,
+      "version": "1.0.1",
+      "wall_seconds": 0.044379196
+    },
+    {
+      "backend": "pysus-101",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.216179424,
+      "damage": "deleted",
+      "error": null,
+      "fixture_sha256": "b73b4f6a7cf271f86f6eb11ec6a83f5928981959c21e799a4ba12130343cb232",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": "c796226e916e0263ce17115b608fbdbdca7688f674b79b66f130dddbcb514050",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 121,
+      "peak_observed_logical_bytes": 220251,
+      "process_peak_rss_kib": 132844,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 9999,
+      "repeat": 1,
+      "retained_bytes_at_end": 2589,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 225280,
+        "peak_sampled_logical_bytes": 220251,
+        "sampler_error": null,
+        "samples": 94,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.108336613,
+          "error": null,
+          "name": "dbf_to_parquet_constructor",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 1,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.04547599999999996,
+          "user_seconds": 0.06287500000000001,
+          "wall_seconds": 0.109197765
+        },
+        {
+          "cpu_seconds": 0.0414974,
+          "error": null,
+          "name": "parquet_to_dataframe_and_type_parse",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.006290000000000018,
+          "user_seconds": 0.035219,
+          "wall_seconds": 0.041505662
+        },
+        {
+          "cpu_seconds": 0.028435558,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.028446000000000082,
+          "wall_seconds": 0.02843005
+        },
+        {
+          "cpu_seconds": 0.036101797,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 4096,
+            "files": 1,
+            "logical_bytes": 2589,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03611300000000006,
+          "wall_seconds": 0.036096318
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "int",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "1.0.1",
+      "wall_seconds": 0.217051301
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.085029695,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 200692,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 1,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 38,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.02078893,
+          "error": null,
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.007989000000000024,
+          "user_seconds": 0.012823999999999947,
+          "wall_seconds": 0.02078228
+        },
+        {
+          "cpu_seconds": 0.028389977,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0068869999999999765,
+          "user_seconds": 0.021515000000000173,
+          "wall_seconds": 0.028383614
+        },
+        {
+          "cpu_seconds": 0.033230684,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.033240999999999854,
+          "wall_seconds": 0.033224877
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "str",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "2.12.4",
+      "wall_seconds": 0.084788553
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.068509754,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 204084,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 2,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 30,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.01331148,
+          "error": null,
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.003913,
+          "user_seconds": 0.009413000000000116,
+          "wall_seconds": 0.013311517
+        },
+        {
+          "cpu_seconds": 0.021119304,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.02112999999999987,
+          "wall_seconds": 0.021114045
+        },
+        {
+          "cpu_seconds": 0.033208822,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03322000000000003,
+          "wall_seconds": 0.033202905
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "str",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "2.12.4",
+      "wall_seconds": 0.068490406
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.087035948,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 203852,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 3,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 32,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.012086798,
+          "error": null,
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.00027199999999999447,
+          "user_seconds": 0.011830999999999925,
+          "wall_seconds": 0.012087374
+        },
+        {
+          "cpu_seconds": 0.037336711,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.016331000000000012,
+          "user_seconds": 0.022004000000000135,
+          "wall_seconds": 0.037262364
+        },
+        {
+          "cpu_seconds": 0.033523294,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03354099999999982,
+          "wall_seconds": 0.033514872
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "str",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "2.12.4",
+      "wall_seconds": 0.087031453
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.065474751,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 204504,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 4,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 28,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.00875797,
+          "error": null,
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.008771000000000084,
+          "wall_seconds": 0.008759521
+        },
+        {
+          "cpu_seconds": 0.022388773,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.007755000000000012,
+          "user_seconds": 0.014642999999999962,
+          "wall_seconds": 0.022382046
+        },
+        {
+          "cpu_seconds": 0.033281294,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 6.1000000000005494e-05,
+          "user_seconds": 0.03322899999999995,
+          "wall_seconds": 0.033275668
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "str",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "2.12.4",
+      "wall_seconds": 0.065472985
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.068124041,
+      "damage": "none",
+      "error": null,
+      "fixture_sha256": "d63ed6578bf709671cf21b6a5996d145d13d74596460f851f3482ed626b378ff",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "1ded9e87e4f837cc052c418d908d20d06e3225ecaa5dec007b3aeecda54ead8a",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 203388,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 10000,
+      "repeat": 5,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 32,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.009791457,
+          "error": null,
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.009048999999999974,
+          "user_seconds": 0.0007569999999998966,
+          "wall_seconds": 0.01088142
+        },
+        {
+          "cpu_seconds": 0.02485191,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0046660000000000035,
+          "user_seconds": 0.02019700000000002,
+          "wall_seconds": 0.027472344
+        },
+        {
+          "cpu_seconds": 0.032069853,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.0,
+          "user_seconds": 0.03208000000000011,
+          "wall_seconds": 0.032063768
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "str",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "2.12.4",
+      "wall_seconds": 0.071961559
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.000665877,
+      "damage": "truncated",
+      "error": "DBFFormatError",
+      "fixture_sha256": "36f2846055af725af4443aac81cebfd73b361cccff00404a640c544bed9194cd",
+      "input_bytes": 220122,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": null,
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220122,
+      "process_peak_rss_kib": 201084,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": null,
+      "repeat": 1,
+      "retained_bytes_at_end": 220122,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220122,
+        "sampler_error": null,
+        "samples": 1,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.000283825,
+          "error": "DBFFormatError",
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220122,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 3.199999999997649e-05,
+          "user_seconds": 0.0002569999999999517,
+          "wall_seconds": 0.000281823
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": null,
+      "version": "2.12.4",
+      "wall_seconds": 0.000657946
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.001312652,
+      "damage": "terminator",
+      "error": "DBFFormatError",
+      "fixture_sha256": "e1ece0d3bfac60f75ebcd48b15b0bf86239d1cf1ded39aca795594d5e491592f",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": false,
+      "output_sha256": null,
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 196524,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": null,
+      "repeat": 1,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 1,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.000591162,
+          "error": "DBFFormatError",
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.00011200000000000099,
+          "user_seconds": 0.0004869999999999042,
+          "wall_seconds": 0.000588515
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": null,
+      "version": "2.12.4",
+      "wall_seconds": 0.001214564
+    },
+    {
+      "backend": "pysus-current",
+      "core_rows_materialized": false,
+      "cpu_seconds": 0.088642735,
+      "damage": "deleted",
+      "error": null,
+      "fixture_sha256": "b73b4f6a7cf271f86f6eb11ec6a83f5928981959c21e799a4ba12130343cb232",
+      "input_bytes": 220130,
+      "network_connections": 0,
+      "normalized_matches_expected": true,
+      "output_sha256": "53205403479dcebac72f5ef320360566f72bdce16002554149251f5b43fb63d8",
+      "peak_is_lower_bound": true,
+      "peak_observed_additional_bytes": 0,
+      "peak_observed_logical_bytes": 220130,
+      "process_peak_rss_kib": 203360,
+      "protocol": "synthetic-readers-v2",
+      "python": "3.12.14",
+      "records": 9999,
+      "repeat": 1,
+      "retained_bytes_at_end": 220130,
+      "rows_declared": 10000,
+      "sampler": {
+        "peak_sampled_allocated_bytes": 221184,
+        "peak_sampled_logical_bytes": 220130,
+        "sampler_error": null,
+        "samples": 40,
+        "symlinks_skipped": 0
+      },
+      "sampling_interval_seconds": 0.002,
+      "stages": [
+        {
+          "cpu_seconds": 0.015874547,
+          "error": null,
+          "name": "read_dataframe",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.00862500000000005,
+          "user_seconds": 0.007265999999999995,
+          "wall_seconds": 0.015969393
+        },
+        {
+          "cpu_seconds": 0.032882434,
+          "error": null,
+          "name": "dataframe_to_records",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 0.011751000000000011,
+          "user_seconds": 0.02114500000000019,
+          "wall_seconds": 0.032896491
+        },
+        {
+          "cpu_seconds": 0.038095174,
+          "error": null,
+          "name": "normalized_digest",
+          "storage_after": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "storage_before": {
+            "allocated_bytes": 221184,
+            "files": 2,
+            "logical_bytes": 220130,
+            "symlinks_skipped": 0
+          },
+          "system_seconds": 4.799999999999249e-05,
+          "user_seconds": 0.038523000000000085,
+          "wall_seconds": 0.038088995
+        }
+      ],
+      "temporary_peak_bytes": null,
+      "transferred_bytes": 0,
+      "types": {
+        "CODMUNRES": "str",
+        "EMPTY": "str",
+        "LABEL": "str"
+      },
+      "version": "2.12.4",
+      "wall_seconds": 0.088759531
+    }
+  ],
+  "instrument_sha256": "65c40ec2851a303dd66a4cdc13b0dd17a11102466a4ef7e2e642b59c110c4409",
+  "limitations": [
+    "materialized pipelines differ from v1",
+    "sampled disk is a lower bound",
+    "RSS includes imports",
+    "no real acquisition or backend ranking"
+  ],
+  "protocol": "synthetic-readers-v2"
+}
