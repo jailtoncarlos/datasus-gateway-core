@@ -1,6 +1,6 @@
 """Armazenamento por conteúdo: JSON canônico, escrita atômica, trava e cache de originais.
 
-Une `extractor/storage.py` e `source.py` do sia-sus-gateway com `store.py` do cnes-gateway.
+Une `extractor/storage.py` e `source.py` do sia-sus-datasource (na época sia-sus-gateway) com `store.py` do cnes-datasource (na época cnes-gateway).
 """
 
 import fcntl
@@ -145,7 +145,7 @@ def validate_parts(parts: list[str]) -> None:
 class FileCache:
     """Cache imutável de originais por conteúdo, com ponteiro e manifesto de lote.
 
-    Leiaute (o mesmo do sia-sus-gateway): `<raiz>/<chave>/<sha256><sufixo>` e
+    Leiaute (o mesmo do sia-sus-datasource (na época sia-sus-gateway)): `<raiz>/<chave>/<sha256><sufixo>` e
     `<raiz>/<chave>/current.json`; o lote fica em `<raiz>/<nome do lote>`.
 
     Args:

@@ -153,7 +153,7 @@ def test_batch_manifest_is_written_only_after_every_part(tmp_path, remote):
 
 
 def test_reads_pointer_and_month_manifest_written_by_sia_sus_gateway(tmp_path):
-    """Formato gravado pelo sia-sus-gateway 0.1.0 (json.dump(asdict(...), default=str))."""
+    """Formato gravado pelo sia-sus-datasource (na época sia-sus-gateway) 0.1.0 (json.dump(asdict(...), default=str))."""
     data = b'a' * 40
     sha = hashlib.sha256(data).hexdigest()
     root = tmp_path / 'cache'
