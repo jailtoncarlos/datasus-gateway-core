@@ -16,7 +16,7 @@ from pathlib import Path
 
 from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
 from datasus_gateway_core.provenance import Batch, Listing, SourceFile
-from datasus_gateway_core.transport import Transport
+from datasus_gateway_core.transport import LimitedReceiver, Transport
 
 LOCK_NAME = '.extract.lock'
 POINTER = 'current.json'
@@ -197,7 +197,7 @@ class FileCache:
                     digest.update(block)
                     stream.write(block)
 
-                self.transport.download(filename, receive)
+                self.transport.download(filename, LimitedReceiver(receive, self.max_bytes))
                 stream.flush()
                 os.fsync(stream.fileno())
             if total < min_bytes:

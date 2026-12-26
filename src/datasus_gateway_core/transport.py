@@ -8,16 +8,22 @@ nome permitido são do chamador.
 import fnmatch
 import os
 import re
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from ftplib import FTP, all_errors, error_perm
 from pathlib import Path
-from typing import Protocol
+from typing import BinaryIO, Protocol
 from urllib.parse import urlparse
 
-from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
+from datasus_gateway_core.errors import (
+    GatewayError,
+    SourceConnectionError,
+    SourceIntegrityError,
+    SourceUnavailableError,
+)
 
 DEFAULT_TIMEOUT = 30.0
 BLOCK_SIZE = 65536
@@ -25,7 +31,6 @@ BLOCK_SIZE = 65536
 # Respostas para comando não suportado ou indisponível: sem MDTM/SIZE o validador é
 # considerado ausente, e a verificação recai sobre o conteúdo. Outros 5xx sobem.
 UNSUPPORTED_REPLIES = frozenset({'500', '501', '502', '504', '550'})
-_METADATA_ERRORS: tuple[type[BaseException], ...] = (*all_errors, ValueError)
 _MDTM = re.compile(r'[0-9]{14}(\.[0-9]+)?')
 
 
@@ -49,7 +54,7 @@ class RemoteValidators:
 
 @dataclass(frozen=True)
 class RetryPolicy:
-    """Repetição da leitura por faixa, com espera diferente para recusa e silêncio.
+    """Repetição das operações FTP, com espera diferente para recusa e silêncio.
 
     O FTP do DATASUS falha de forma intermitente: uma faixa volta curta ou recusada
     e a seguinte, idêntica, funciona. Recusa (5xx) e faixa curta repetem rápido;
@@ -66,6 +71,52 @@ class RetryPolicy:
         """Rejeita política sem tentativa ou com espera negativa."""
         if self.attempts < 1 or min(self.refusal_backoff, self.silence_backoff, self.max_backoff) < 0:
             raise ValueError('Política de repetição inválida.')
+
+
+class _DirectoryError(GatewayError):
+    """550 ao entrar no diretório: repetir, mas nunca autorizar outra origem."""
+
+
+def retry_call[T](operation: Callable[[], T], policy: RetryPolicy) -> T:
+    """Repete falha de conexão; ausência, integridade e erro local sobem imediatamente.
+
+    A operação precisa ser idempotente e recriar seu estado parcial em cada chamada.
+    O 550 de diretório é repetido, mas continua sendo erro de configuração ao esgotar.
+    """
+    for attempt in range(policy.attempts):
+        try:
+            return operation()
+        except (SourceConnectionError, _DirectoryError) as exc:
+            if attempt + 1 == policy.attempts:
+                raise
+            cause = exc.__cause__
+            wait = (
+                policy.refusal_backoff * (attempt + 1)
+                if isinstance(cause, error_perm)
+                else min(policy.silence_backoff * 2**attempt, policy.max_backoff)
+            )
+            policy.sleep(wait)
+    raise AssertionError('Política sem tentativa.')
+
+
+@dataclass(frozen=True)
+class LimitedReceiver:
+    """Receptor com teto explícito, aplicado também ao temporário de repetição.
+
+    Continua sendo uma função de bytes para None para qualquer transporte existente.
+    """
+
+    receive: Callable[[bytes], None]
+    max_bytes: int
+
+    def __post_init__(self) -> None:
+        """Exige teto positivo."""
+        if self.max_bytes <= 0:
+            raise ValueError('O limite de bytes deve ser positivo.')
+
+    def __call__(self, block: bytes) -> None:
+        """Entrega um bloco ao receptor original."""
+        self.receive(block)
 
 
 class Transport(Protocol):
@@ -133,7 +184,7 @@ class FtpTransport:
         directory: Diretório absoluto, por exemplo `/dissemin/publicos/SIASUS/200801_/Dados`.
         allowed: Expressão regular que o nome do arquivo precisa casar por inteiro. É do gateway.
         timeout: Segundos de espera de conexão e leitura.
-        retry: Política de repetição da leitura por faixa.
+        retry: Política de repetição de listagem, metadados, download e leitura por faixa.
     """
 
     def __init__(
@@ -173,7 +224,12 @@ class FtpTransport:
         ftp = FTP(self.host, timeout=self.timeout)
         try:
             ftp.login()
-            ftp.cwd(self.directory)
+            try:
+                ftp.cwd(self.directory)
+            except error_perm as exc:
+                if str(exc).startswith('550'):
+                    raise _DirectoryError('Diretório FTP indisponível ou incorreto.') from exc
+                raise
         except Exception:
             ftp.close()
             raise
@@ -197,30 +253,68 @@ class FtpTransport:
         return None if name in listed else SourceUnavailableError(f'Arquivo ausente: {self.url(name)}.')
 
     def list_names(self, pattern: str) -> list[str]:
-        """Lista o diretório; falha do servidor não significa diretório vazio."""
-        try:
-            with self._connect() as ftp:
-                # NLST sem curinga distingue diretório vazio de erro 550.
-                names = [Path(name).name for name in ftp.nlst()]
-        except all_errors as exc:
-            raise GatewayError(f'Falha ao listar ftp://{self.host}{self.directory}.') from exc
-        return sorted(name for name in names if fnmatch.fnmatchcase(name, pattern))
+        """Lista com repetição; falha do servidor não significa diretório vazio."""
+
+        def operation() -> list[str]:
+            try:
+                with self._connect() as ftp:
+                    names = [Path(name).name for name in ftp.nlst()]
+            except error_perm as exc:
+                raise SourceConnectionError('A fonte recusou a listagem.') from exc
+            except all_errors as exc:
+                raise SourceConnectionError('A fonte não respondeu à listagem.') from exc
+            return sorted(name for name in names if fnmatch.fnmatchcase(name, pattern))
+
+        return retry_call(operation, self.retry)
 
     def download(self, name: str, receive: Callable[[bytes], None]) -> None:
-        """Transfere em binário; quem recebe aplica teto e hash."""
-        check_name(name, self.allowed)
-        try:
-            with self._connect() as ftp:
-                try:
-                    ftp.retrbinary(f'RETR {name}', receive, blocksize=BLOCK_SIZE)
-                except error_perm as exc:
-                    if (missing := self._absent(ftp, name, exc)) is not None:
-                        raise missing from exc
-                    raise
-        except all_errors as exc:
-            raise GatewayError(f'Falha ao transferir {self.url(name)}.') from exc
+        """Repete em temporário novo e só entrega bytes de uma tentativa completa.
 
-    def metadata(self, name: str) -> RemoteValidators:
+        Falhas locais de escrita e do receptor não são falhas da fonte nem se repetem.
+        O temporário evita concatenar prefixos de transferências interrompidas.
+        """
+        check_name(name, self.allowed)
+
+        def operation() -> BinaryIO:
+            stream = tempfile.TemporaryFile()  # noqa: SIM115 - ownership transferred to the successful caller
+            local_error: OSError | None = None
+            total = 0
+
+            def store(block: bytes) -> None:
+                nonlocal local_error, total
+                total += len(block)
+                if isinstance(receive, LimitedReceiver) and total > receive.max_bytes:
+                    raise SourceIntegrityError('Arquivo excede o limite de download.')
+                try:
+                    stream.write(block)
+                except OSError as exc:
+                    local_error = exc
+                    raise
+
+            try:
+                try:
+                    with self._connect() as ftp:
+                        try:
+                            ftp.retrbinary(f'RETR {name}', store, blocksize=BLOCK_SIZE)
+                        except error_perm as exc:
+                            if (missing := self._absent(ftp, name, exc)) is not None:
+                                raise missing from exc
+                            raise
+                except all_errors as exc:
+                    if local_error is not None:
+                        raise local_error from None
+                    raise SourceConnectionError('A fonte não concluiu a transferência.') from exc
+                stream.seek(0)
+                return stream
+            except BaseException:
+                stream.close()
+                raise
+
+        with retry_call(operation, self.retry) as stream:
+            while block := stream.read(BLOCK_SIZE):
+                receive(block)
+
+    def _metadata_once(self, name: str) -> RemoteValidators:
         """Consulta `MDTM` e `SIZE` em modo binário.
 
         Resposta de comando não suportado ou arquivo indisponível vira validador ausente,
@@ -244,9 +338,16 @@ class FtpTransport:
                         if not reply.startswith('213 '):
                             raise GatewayError(f'SIZE em formato inesperado: {reply!r}.')
                         values[key] = int(reply[4:].strip())
-        except _METADATA_ERRORS as exc:
-            raise GatewayError(f'Falha ao consultar validadores de {self.url(name)}.') from exc
+        except all_errors as exc:
+            raise SourceConnectionError('A fonte não respondeu à consulta de validadores.') from exc
+        except ValueError as exc:
+            raise GatewayError('Validador remoto inválido.') from exc
         return RemoteValidators(values['modified'], values['size'])  # type: ignore[arg-type]
+
+    def metadata(self, name: str) -> RemoteValidators:
+        """Consulta validadores, repetindo somente falha de conexão."""
+        check_name(name, self.allowed)
+        return retry_call(lambda: self._metadata_once(name), self.retry)
 
     def read_range(self, name: str, start: int, end: int) -> bytes:
         """Lê a faixa por `REST`, repetindo conforme a política; aborta a transferência ao completar."""
@@ -276,6 +377,11 @@ class FtpTransport:
                     # Fecha sem QUIT: a transferência foi abortada de propósito, e o
                     # servidor responde 426 a ela; o QUIT leria essa resposta como erro.
                     ftp.close()
+            except _DirectoryError:
+                if attempt + 1 == self.retry.attempts:
+                    raise
+                reason = 'diretório indisponível ou incorreto'
+                wait = self.retry.refusal_backoff * (attempt + 1)
             except error_perm as exc:
                 reason = f'o servidor recusou: {str(exc).strip()}'
                 wait = self.retry.refusal_backoff * (attempt + 1)
@@ -289,7 +395,9 @@ class FtpTransport:
                 wait = self.retry.refusal_backoff * (attempt + 1)
             if attempt + 1 < self.retry.attempts:
                 self.retry.sleep(wait)
-        raise GatewayError(f'Faixa {start}-{end} de {self.url(name)} após {self.retry.attempts} tentativas: {reason}.')
+        raise SourceConnectionError(
+            f'Faixa {start}-{end} de {self.url(name)} após {self.retry.attempts} tentativas: {reason}.'
+        )
 
 
 class LocalTransport:
