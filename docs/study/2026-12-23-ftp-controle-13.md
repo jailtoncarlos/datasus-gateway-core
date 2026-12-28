@@ -9,8 +9,9 @@ A implementação escolhe a alternativa de validação explícita da issue, sem
 adicionar retomada REST. Um pequeno receptor privado executa TYPE I, RETR e a
 leitura do socket até EOF. Somente depois de sair do contexto do socket de dados
 chama voidresp; somente TimeoutError nessa última chamada é elegível à recuperação.
-Timeout de dados, de comando inicial, de fechamento do canal de dados ou de QUIT
-não é convertido em transferência concluída.
+Timeout de dados, de comando inicial ou de fechamento do canal de dados não é
+convertido em transferência concluída. Um timeout no QUIT, já depois da resposta
+final, não desfaz a transferência confirmada: o ftplib o ignora ao fechar.
 
 Antes de RETR, a mesma sessão obtém MDTM/SIZE. Se a resposta final expira, a sessão
 antiga é fechada. A aceitação exige SIZE conhecido e exatamente igual ao total,
