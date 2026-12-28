@@ -23,7 +23,10 @@ def test_template_has_core_tool_parity_and_immutable_tag_reference(tmp_path):
     assert output['tool']['ruff'] == core['tool']['ruff']
     assert output['tool']['mypy'] == core['tool']['mypy']
     assert output['tool']['pytest'] == core['tool']['pytest']
-    assert output['dependency-groups'] == core['dependency-groups']
+    # O modelo leva só as ferramentas comuns; dependência de teste própria do core não passa adiante.
+    shared = [item for item in core['dependency-groups']['dev'] if item.startswith(('mypy', 'pytest', 'ruff'))]
+    assert len(shared) == 3
+    assert output['dependency-groups'] == {'dev': shared}
     assert output['build-system'] == core['build-system']
     assert output['tool']['hatch']['build']['targets']['wheel']['packages'] == ['src/example_datasource']
     assert any(item.endswith('.git@v0.1.0') for item in output['project']['dependencies'])
