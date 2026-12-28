@@ -45,11 +45,20 @@ class Member:
     method: int = 8
 
 
+def _member_name(raw: bytes | bytearray, flags: int) -> str:
+    """Decodifica o nome pela marca UTF-8 (bit 11) do próprio cabeçalho; sem ela, vale o CP437."""
+    try:
+        return raw.decode('utf-8' if flags & 0x800 else 'cp437')
+    except UnicodeError as exc:
+        raise SourceIntegrityError('Nome do membro com codificação inválida.') from exc
+
+
 def list_members(transport: Transport, name: str, total_size: int) -> list[Member]:
     """Lê só a cauda e o diretório central do ZIP.
 
     Raises:
-        SourceIntegrityError: Sem fim de diretório central, ZIP64 ou índice truncado.
+        SourceIntegrityError: Sem fim de diretório central, ZIP64 índice truncado ou nome
+            de membro com codificação inválida.
     """
     if total_size < 22:
         raise SourceIntegrityError('Arquivo pequeno demais para ser ZIP.')
@@ -69,13 +78,13 @@ def list_members(transport: Transport, name: str, total_size: int) -> list[Membe
     while i + 46 <= len(directory) and len(members) < entries:
         if directory[i : i + 4] != b'PK\x01\x02':
             raise SourceIntegrityError('Entrada do diretório central com assinatura inesperada.')
-        method = struct.unpack('<H', directory[i + 10 : i + 12])[0]
+        flags, method = struct.unpack('<HH', directory[i + 8 : i + 12])
         crc, compressed, raw = struct.unpack('<III', directory[i + 16 : i + 28])
         name_len, extra_len, comment_len = struct.unpack('<HHH', directory[i + 28 : i + 34])
         local = struct.unpack('<I', directory[i + 42 : i + 46])[0]
         if 0xFFFFFFFF in (compressed, raw, local):
             raise SourceIntegrityError('ZIP64 ainda não é suportado.')
-        member_name = directory[i + 46 : i + 46 + name_len].decode('cp437')
+        member_name = _member_name(directory[i + 46 : i + 46 + name_len], flags)
         members.append(Member(member_name, compressed, raw, local, crc, method))
         i += 46 + name_len + extra_len + comment_len
     if len(members) != entries:
@@ -168,11 +177,7 @@ def fetch_member_into(
                         return header_length - len(prefix)
                     name_len = struct.unpack_from('<H', prefix, 26)[0]
                     flags = struct.unpack_from('<H', prefix, 6)[0]
-                    try:
-                        local_name = prefix[30 : 30 + name_len].decode('utf-8' if flags & 2048 else 'cp437')
-                    except UnicodeError as exc:
-                        raise SourceIntegrityError('Nome do membro com codificação inválida.') from exc
-                    if local_name != member.name:
+                    if _member_name(prefix[30 : 30 + name_len], flags) != member.name:
                         raise SourceIntegrityError('Nome do membro diverge do índice.')
                     return member.compressed_size
                 compressed += len(block)

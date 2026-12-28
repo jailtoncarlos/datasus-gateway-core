@@ -135,3 +135,30 @@ def test_zip64_member_is_refused(tmp_path, offset):
     path.write_bytes(bytes(data))
     with pytest.raises(SourceIntegrityError, match='ZIP64'):
         list_members(LocalTransport(tmp_path), path.name, len(data))
+
+
+@pytest.mark.parametrize(
+    ('stored', 'marked'),
+    [('município.csv'.encode(), True), ('município.csv'.encode('cp437'), False)],
+    ids=['utf-8 com a marca', 'cp437 sem a marca'],
+)
+def test_nome_acentuado_e_lido_com_e_sem_a_marca_de_utf8(tmp_path, stored, marked):
+    path = tmp_path / 'acento.zip'
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr('município.csv' if marked else 'munic?pio.csv', b'410690;CURITIBA')
+    if not marked:  # o zipfile só grava nome acentuado em UTF-8; o byte CP437 entra nos dois cabeçalhos
+        path.write_bytes(path.read_bytes().replace(b'munic?pio.csv', stored))
+    assert path.read_bytes().count(stored) == 2
+    transport = LocalTransport(tmp_path)
+    (member,) = list_members(transport, path.name, path.stat().st_size)
+    assert member.name == zipfile.ZipFile(path).namelist()[0] == 'município.csv'
+    assert fetch_member(transport, path.name, member) == b'410690;CURITIBA'
+
+
+def test_nome_marcado_como_utf8_mas_invalido_e_recusado(tmp_path):
+    path = tmp_path / 'invalido.zip'
+    with zipfile.ZipFile(path, 'w') as zf:
+        zf.writestr('município.csv', b'x')
+    path.write_bytes(path.read_bytes().replace('í'.encode(), b'\xff\xff'))
+    with pytest.raises(SourceIntegrityError, match='codificação inválida'):
+        list_members(LocalTransport(tmp_path), path.name, path.stat().st_size)
