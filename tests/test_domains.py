@@ -124,6 +124,8 @@ def test_cbo_path_uses_provided_parent_links_and_five_declared_levels(source):
     normalizer = compile_study(table(source, 'cbo', rows))
     assert [row.code for row in normalizer.cbo_path('123456')] == codes
     assert normalizer.cbo_path(None) is None
+    normalizer._tables.clear()  # o percurso usa o índice compilado, sem reler a tabela a cada valor
+    assert [row.code for row in normalizer.cbo_path('123456')] == codes
     with pytest.raises(ValidationError):
         table(source, 'cbo', rows[1:])
 

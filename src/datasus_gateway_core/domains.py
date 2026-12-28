@@ -313,7 +313,7 @@ class Standardizer:
         code = self.normalize('cbo', value)
         if code is None:
             return None
-        rows = {row.code: row for row in self._tables[('cbo', None)].rows}
+        rows = self._indexes[('cbo', None)]
         path = []
         while code is not None:
             row = rows[code]
