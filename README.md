@@ -361,6 +361,19 @@ conferido, inclusive um espelho legado sem a base oficial vinculada; uma nova
 conferência oficial pode produzir a evidência necessária. Arquivo local e HTTPS
 genérico não se tornam oficiais por padrão.
 
+### CRC-32 observado do arquivo adquirido (#5)
+
+`RemoteValidators.crc32` é opcional, inteiro unsigned de 32 bits (zero é válido).
+`SourceFile` conserva esse validador na serialização; registros legados continuam
+legíveis e o campo ausente conserva o formato padrão anterior. O escopo são os
+bytes integrais adquiridos pelo FileCache: CRC de membro ZIP não é CRC do arquivo
+ZIP e não é promovido automaticamente à proveniência do arquivo inteiro.
+
+Quando informado por um transporte, o cache compara o CRC com os bytes recebidos
+antes de publicar objeto/ponteiro. A divergência é integridade, não autoriza
+fallback, e também é verificada ao reutilizar objeto em cache. CRC não substitui
+SHA-256 nem confirmação oficial.
+
 ### Gold: só com conferido
 
 Um arquivo do espelho nasce **não conferido**, exceto quando data, tamanho e
