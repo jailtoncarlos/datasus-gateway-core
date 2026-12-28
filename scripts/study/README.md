@@ -4,9 +4,11 @@ Somente dados sintéticos. Execute em checkout isolado do PR de estudo; o Core d
 
 ## Preparação
 
-Use Python 3.12.14/uv e três venvs separados. Instale o Core **do commit** `bbcd66149fef20b6f036fe28f2060d617b568525`; o worktree de estudo tem os mesmos fontes Core. `uv sync --frozen` usa seu lock. Para externos, clone as fontes públicas em diretórios separados e faça checkout detached dos SHAs fixados:
+Use Python 3.12.14/uv e três venvs separados. Os fontes do Core medidos são os do commit `bbcd66149fef20b6f036fe28f2060d617b568525`, instalados num checkout separado com o lock dele. Não use o ambiente deste diretório como Core: ele acompanha a `main` e já tem correções posteriores, então mediria outro código. Para externos, clone as fontes públicas em diretórios separados e faça checkout detached dos SHAs fixados:
 
 ```sh
+git worktree add --detach /tmp/audit-core bbcd66149fef20b6f036fe28f2060d617b568525
+uv sync --frozen --directory /tmp/audit-core
 git clone https://github.com/AlertaDengue/PySUS.git /tmp/audit-pysus-current
 git -C /tmp/audit-pysus-current checkout --detach 471fbed0ab6c847a352bd4a1eb6e60af59600ab6
 git -C /tmp/audit-pysus-current worktree add --detach /tmp/audit-pysus-101 fda2a296651ebf2e5909af6d96771f14fc4cc1bd
@@ -24,7 +26,7 @@ As listas fixam versões resolvidas, não hashes de wheels nem imagem do SO; a r
 ## Ensaio e testes
 
 ```sh
-uv run --frozen python scripts/study/run_benchmarks.py --core-python .venv/bin/python --pysus-101-python /tmp/audit-env-101/bin/python --pysus-current-python /tmp/audit-env-current/bin/python --output /tmp/readers-synthetic.json
+uv run --frozen python scripts/study/run_benchmarks.py --core-python /tmp/audit-core/.venv/bin/python --pysus-101-python /tmp/audit-env-101/bin/python --pysus-current-python /tmp/audit-env-current/bin/python --output /tmp/readers-synthetic.json
 uv run --frozen pytest -q tests/study
 uv run --frozen pytest -q
 uv run --frozen ruff check
@@ -37,7 +39,7 @@ O orquestrador define PYSUS_CACHEPATH para temporário, preserva seleção de in
 Repro mínimo do truncamento na referência Core (não usar Core corrigido sem registrar outro SHA):
 
 ```sh
-uv run --frozen python scripts/study/benchmark_readers.py --backend core --rows 4 --damage truncated
+/tmp/audit-core/.venv/bin/python scripts/study/benchmark_readers.py --backend core --rows 4 --damage truncated
 ```
 
 Resultado observado no baseline: `error=null`, `records=4`, apesar de último registro fisicamente incompleto. O esperado pelo contrato #3 CA03 é rejeição de truncamento. Este script registra a observação; não altera o leitor.
@@ -78,8 +80,8 @@ temporary root; the runner kills the group on timeout and removes only that root
 No proxy, network, production dataset or external input-data path is needed.
 
 ```sh
-.venv/bin/python scripts/study/run_benchmarks_v2.py --core-python .venv/bin/python --pysus-101-python /path/to/env-101/bin/python --pysus-current-python /path/to/env-current/bin/python --rows 100 --smoke --output /tmp/readers-v2-smoke.json
-.venv/bin/python scripts/study/run_benchmarks_v2.py --core-python .venv/bin/python --pysus-101-python /path/to/env-101/bin/python --pysus-current-python /path/to/env-current/bin/python --rows 10000 --repeats 5 --output /tmp/readers-v2.json
+.venv/bin/python scripts/study/run_benchmarks_v2.py --core-python /tmp/audit-core/.venv/bin/python --pysus-101-python /path/to/env-101/bin/python --pysus-current-python /path/to/env-current/bin/python --rows 100 --smoke --output /tmp/readers-v2-smoke.json
+.venv/bin/python scripts/study/run_benchmarks_v2.py --core-python /tmp/audit-core/.venv/bin/python --pysus-101-python /path/to/env-101/bin/python --pysus-current-python /path/to/env-current/bin/python --rows 10000 --repeats 5 --output /tmp/readers-v2.json
 .venv/bin/python -m pytest -q tests/study/test_benchmark_readers_v2.py
 ```
 

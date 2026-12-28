@@ -8,7 +8,7 @@ São 24 tentativas em processos novos: cinco repetições válidas de 10.000 reg
 
 Fontes e versões: [proveniência v2](results/readers-synthetic-v2-provenance.json). Evidência integral, somente métricas, hashes, tipos e classes de erro: [24 tentativas](results/readers-synthetic-v2.json). O instrumento tem SHA-256 `65c40ec2851a303dd66a4cdc13b0dd17a11102466a4ef7e2e642b59c110c4409`. O runner recebeu depois da coleta apenas a guarda contra resultado JSON estruturalmente inválido; os hashes dos dois runners estão registrados. A coleta válida não foi repetida ou atribuída a outro instrumento.
 
-O Core usa o código histórico `bbcd66149fef20b6f036fe28f2060d617b568525`, preservado nesta branch de auditoria. Correções posteriores da leitura DBF são outro trabalho: sua ausência neste experimento não é regressão nova do código atual. PySUS 1.0.1 e 2.12.4 permanecem nos commits fixados no inventário original. Metadados de ambiente foram conferidos novamente, sem resolver dependências nem garantir reprodutibilidade binária.
+O Core usa o código histórico `bbcd66149fef20b6f036fe28f2060d617b568525`, medido quando a branch de auditoria ainda o continha; para repetir, use um checkout separado desse commit, como em `scripts/study/README.md`. Correções posteriores da leitura DBF são outro trabalho: sua ausência neste experimento não é regressão nova do código atual. PySUS 1.0.1 e 2.12.4 permanecem nos commits fixados no inventário original. Metadados de ambiente foram conferidos novamente, sem resolver dependências nem garantir reprodutibilidade binária.
 
 ## CPU e tempo observado
 
