@@ -199,6 +199,48 @@ com origem `H`: a reconferência da edição oficial permanece pendente por aces
 Matriz integrada de todos os consumidores, tag e rastreio de adoção permanecem
 pendentes. Nenhum indicador publicado foi recalculado nesta entrega.
 
+## Esquema de consulta contextual (#9)
+
+`schema.QueryDatasetSpec` descreve campos lógicos de uma consulta, sem declarar
+um cabeçalho físico ou unicidade de registros. Somente esse modelo acrescenta
+`query_contract_version="query-1.0"` e `key_scope="query_context"`; sua
+`candidate_key` é obrigatoriamente vazia. `DatasetSpec` continua exigindo chave
+física no validador existente, com a mesma serialização e identidade anteriores.
+
+`context_key` nomeia componentes externos de metadados que identificam o contexto
+ou a célula consultada. Deve ser não vazia, única e sem componentes em branco;
+esses nomes não precisam existir em `columns`. Não se criam colunas fictícias
+para descrever os componentes de contexto. `columns` contém apenas campos
+lógicos declarados, inclusive medidas quando houver, não cabeçalhos DBF inferidos.
+
+Cada `QueryField(column_name, source_key, axis)` relaciona uma coluna canônica
+existente à chave real no eixo `row`, `column`, `filter` ou `measure`. O par
+eixo/chave é único; nenhuma linha de consulta é obrigatória genericamente.
+`dictionary.validate_query_spec` confere esse contrato sem relaxar
+`validate_spec` para esquemas físicos. `ObservedQueryField` contém somente
+`axis` e `source_key` lidos da observação independente; `check_query_fields`
+rejeita campos novos, ausentes, em outro eixo ou duplicados. O adaptador deve
+observar as chaves reais, nunca construir a observação a partir do esperado.
+
+Dicionário, conferência do dicionário e matriz de barramento escolhem o validador
+pelo tipo do esquema. Fingerprints continuam incluindo extensões do especialista.
+`check_columns` e `profile_rows` recusam consultas contextuais; a matriz também
+recusa associar a elas um perfil físico. Não há medição de preenchimento,
+cardinalidade ou unicidade de linhas a partir de opções de consulta. Qualquer
+perfil contextual futuro exige contrato próprio. Os exemplos e testes desta
+extensão são exclusivamente sintéticos e não homologam uma fonte real.
+A CLI reconhece consultas JSON somente com os dois discriminadores exatos
+`query_contract_version="query-1.0"` e `key_scope="query_context"`. Tag
+incompleta ou desconhecida é recusada, sem inferir consulta de uma chave vazia.
+`generate` e `matrix` usam os mesmos renderizadores; `check` exige
+`--query-fields observados.json`, com objetos contendo apenas `axis` e
+`source_key`, em vez de `--columns`/`--dbf`. `profile` continua recusando consulta.
+Sem discriminadores, o carregamento físico anterior é preservado. O comando
+`json-schema` gera o contrato contextual quando os esquemas selecionados são
+consultas explícitas; sem seleção ou somente com esquemas físicos mantém o
+contrato anterior. Misturar contratos físicos e contextuais nessa operação é
+recusado, sem inferir qual classe deve prevalecer.
+
 ## Repetição e classificação de falhas (#17)
 
 `RetryPolicy` controla tentativas e esperas de `list_names`, `metadata`, `download`
@@ -383,50 +425,3 @@ abre revisão do uso; não se transforma divergência em confirmação automáti
 Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
 para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
 de rede. Testes reais ficam com `network`, fora da suíte padrão.
-
-## Esquema de consulta contextual (#9)
-
-`schema.QueryDatasetSpec` descreve campos lógicos de uma consulta, sem declarar
-um cabeçalho físico ou unicidade de registros. Somente esse modelo acrescenta
-`query_contract_version="query-1.0"` e `key_scope="query_context"`; sua
-`candidate_key` é obrigatoriamente vazia. `DatasetSpec` continua exigindo chave
-física no validador existente, com a mesma serialização e identidade anteriores.
-
-`context_key` nomeia componentes externos de metadados que identificam o contexto
-ou a célula consultada. Deve ser não vazia, única e sem componentes em branco;
-esses nomes não precisam existir em `columns`. Não se criam colunas fictícias
-para descrever os componentes de contexto. `columns` contém apenas campos
-lógicos declarados, inclusive medidas quando houver, não cabeçalhos DBF inferidos.
-
-Cada `QueryField(column_name, source_key, axis)` relaciona uma coluna canônica
-existente à chave real no eixo `row`, `column`, `filter` ou `measure`. O par
-eixo/chave é único; nenhuma linha de consulta é obrigatória genericamente.
-`dictionary.validate_query_spec` confere esse contrato sem relaxar
-`validate_spec` para esquemas físicos. `ObservedQueryField` contém somente
-`axis` e `source_key` lidos da observação independente; `check_query_fields`
-rejeita campos novos, ausentes, em outro eixo ou duplicados. O adaptador deve
-observar as chaves reais, nunca construir a observação a partir do esperado.
-
-Dicionário, conferência do dicionário e matriz de barramento escolhem o validador
-pelo tipo do esquema. Fingerprints continuam incluindo extensões do especialista.
-`check_columns` e `profile_rows` recusam consultas contextuais; a matriz também
-recusa associar a elas um perfil físico. Não há medição de preenchimento,
-cardinalidade ou unicidade de linhas a partir de opções de consulta. Qualquer
-perfil contextual futuro exige contrato próprio. Os exemplos e testes desta
-extensão são exclusivamente sintéticos e não homologam uma fonte real.
-A CLI reconhece consultas JSON somente com os dois discriminadores exatos
-`query_contract_version="query-1.0"` e `key_scope="query_context"`. Tag
-incompleta ou desconhecida é recusada, sem inferir consulta de uma chave vazia.
-`generate` e `matrix` usam os mesmos renderizadores; `check` exige
-`--query-fields observados.json`, com objetos contendo apenas `axis` e
-`source_key`, em vez de `--columns`/`--dbf`. `profile` continua recusando consulta.
-Sem discriminadores, o carregamento físico anterior é preservado. O comando
-`json-schema` gera o contrato contextual quando os esquemas selecionados são
-consultas explícitas; sem seleção ou somente com esquemas físicos mantém o
-contrato anterior. Misturar contratos físicos e contextuais nessa operação é
-recusado, sem inferir qual classe deve prevalecer.
-
-A coerência da confirmação e o vínculo do cache às URLs configuradas acompanham
-o fix público da [issue #18](https://github.com/jailtoncarlos/datasus-gateway-core/issues/18),
-commit `ee08ccd7cbf14462fc3ef0960cec9143c81c1c95`. Essa atualização de dependência
-não altera contratos de esquema, fingerprints nem artefatos de dicionário existentes.
