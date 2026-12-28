@@ -1,0 +1,254 @@
+[
+  {
+    "source": "core",
+    "repository": "https://github.com/jailtoncarlos/datasus-gateway-core",
+    "commit": "bbcd66149fef20b6f036fe28f2060d617b568525",
+    "files": [
+      {
+        "path": "pyproject.toml",
+        "sha256": "be05baaa77b7cfba3fa59bb4b20ced5f442b45e208b443a4ce6160e96c342441"
+      },
+      {
+        "path": "src/datasus_gateway_core/__init__.py",
+        "sha256": "926d34cc5d5c0ade7cd1dfde67cce158add84f03a9a825b38647db47619f95a7"
+      },
+      {
+        "path": "src/datasus_gateway_core/dbc.py",
+        "sha256": "faf9ccfe0303937e53682455f73d6151e8eab90736bb0910e0583303dc87b9b4"
+      },
+      {
+        "path": "src/datasus_gateway_core/errors.py",
+        "sha256": "d183d3bf4dc19a800a3ff3f746adb7f6e78ade6114ac777cd1cafb26251359bf"
+      },
+      {
+        "path": "src/datasus_gateway_core/provenance.py",
+        "sha256": "1e2b73cabf2e6dfb2b14e9f81a0b10b318d9c09a1cb81d43379e719069b4e75f"
+      },
+      {
+        "path": "src/datasus_gateway_core/schema.py",
+        "sha256": "e8933e3b078c81846cd7398cb27bf22ab17e5ad686cbeea61891859f1ffccbce"
+      },
+      {
+        "path": "src/datasus_gateway_core/storage.py",
+        "sha256": "9229aa9a6e07ccef1541a08b5f69930846a04a5eea9cb5d5291de8953baa244a"
+      },
+      {
+        "path": "src/datasus_gateway_core/transport.py",
+        "sha256": "e73ba48ca3458c4fd2a3759c507d73e6e98de1cc9f46a924fad455804b95bec9"
+      },
+      {
+        "path": "src/datasus_gateway_core/zipremote.py",
+        "sha256": "356de404cff1d698ad7bd37b93d7ee7d5e81308b67b3f6d4e9a06e319e8f88b6"
+      },
+      {
+        "path": "tests/test_dbc.py",
+        "sha256": "cc398f99d64127cb15a82c0ba7679cf31b6f26d0abb75fe2f5e3fb98f31e036d"
+      },
+      {
+        "path": "tests/test_dbf_fields.py",
+        "sha256": "f0d5816599204b28fa1d82c089a37d67d4675de0baaa7ab847b082de63e71ed8"
+      },
+      {
+        "path": "tests/test_provenance.py",
+        "sha256": "142a5f7865ddd65440bd466713c947cfaf3b59a346f0b55c47526b5f83ddb92f"
+      },
+      {
+        "path": "tests/test_schema.py",
+        "sha256": "1b66b9e57ac4e313e39d9f516bdf802a8b0a59deb965867f8bbe8311f5c61b75"
+      },
+      {
+        "path": "tests/test_storage.py",
+        "sha256": "f60618f226a3b4a9f73d38b482c421fcc9a2a397ff68dcdaa59e1499cae1f472"
+      },
+      {
+        "path": "tests/test_transport.py",
+        "sha256": "e2c0a1dd73336905988e2e35a5c9f9c1a272fef6dcbba3f52459e5ff0adf8cb5"
+      },
+      {
+        "path": "tests/test_zipremote.py",
+        "sha256": "1387f93dabcb78190b191ca35848e5317bc7741516b549e22b868ce79c8341da"
+      },
+      {
+        "path": "uv.lock",
+        "sha256": "6b9bb8da3ce994494cc26599754642756f111f3da5c63b9e26c32bf7e9abdff3"
+      }
+    ]
+  },
+  {
+    "source": "pysus-101",
+    "repository": "https://github.com/AlertaDengue/PySUS",
+    "commit": "fda2a296651ebf2e5909af6d96771f14fc4cc1bd",
+    "files": [
+      {
+        "path": "LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "path": "pyproject.toml",
+        "sha256": "50041a2159dc26de6c32430b1fb80468227d4da157d189bdc3a940d028234ddb"
+      },
+      {
+        "path": "pysus/data/__init__.py",
+        "sha256": "e3a4ae71112b51d9db4333f1f88a032c635ef603b942e2fb25161b694160fa7a"
+      },
+      {
+        "path": "pysus/data/local.py",
+        "sha256": "ebb3cba15bc00b9f0cf2366a782450f9cd9bf7d005c68a4edb0fe74212e20f2f"
+      },
+      {
+        "path": "pysus/ftp/__init__.py",
+        "sha256": "cc02ce20e137c0bbb6ff43f15ca5efa15630e79d9ba1074c60af69ae9cc9646a"
+      },
+      {
+        "path": "pysus/tests/test_ftp.py",
+        "sha256": "aebed5f985c2684c00a680f8208bb7c0c091f4dd9e974d8a673273d8e3ec2bcb"
+      }
+    ]
+  },
+  {
+    "source": "pysus-current",
+    "repository": "https://github.com/AlertaDengue/PySUS",
+    "commit": "471fbed0ab6c847a352bd4a1eb6e60af59600ab6",
+    "files": [
+      {
+        "path": "LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "path": "pyproject.toml",
+        "sha256": "ea5b71a4ce753ef75c5e01527b465b920cfa285bbb1b1a53532ed3011c934bde"
+      },
+      {
+        "path": "pysus/api/client.py",
+        "sha256": "bd453e53633c89fdf5af811810e925983137341569ee02d75467185a422ab5fb"
+      },
+      {
+        "path": "pysus/api/concurrent.py",
+        "sha256": "5fa21f0abe0ec68cf1659ed1ba0985aad4f0240619234370b9fad40dea78ad44"
+      },
+      {
+        "path": "pysus/api/extensions.py",
+        "sha256": "122501cd45970b9ead4af972b49285843480985ad51ce474f75a619f62662af0"
+      },
+      {
+        "path": "pysus/api/ftp/__init__.py",
+        "sha256": "c130e6c31710809a7aa32f70ba6d0a55f21244f817d66ff51e1f2928e8b43e74"
+      },
+      {
+        "path": "pysus/api/ftp/client.py",
+        "sha256": "b5ce55485edce392f8df006fc1f43ef7d532688d1c8794204ff969fa84ddac00"
+      },
+      {
+        "path": "pysus/api/ftp/databases.py",
+        "sha256": "1e0ea807dcbce117b9c8d37577a083c400b6f4c8f6ea89a90fe71d780f685f52"
+      },
+      {
+        "path": "pysus/api/ftp/metadata.py",
+        "sha256": "e7a827e27fe366fcff93785a770aa122e886986fefb8412b347d9d74bb2caa7e"
+      },
+      {
+        "path": "pysus/api/ftp/models.py",
+        "sha256": "b4c76e391eaa25bb06092542f3892ad05537fe6c2d11aec6f457d95cfbd81811"
+      },
+      {
+        "path": "pysus/api/metadata/__init__.py",
+        "sha256": "b0e8fc7e7990233530bad637dd814019625f76965a7b10a96019cd4c181713b8"
+      },
+      {
+        "path": "pysus/api/metadata/cache.py",
+        "sha256": "34b2067718163113206feb50bfb82e076fef86d45479807b3be5feb3890bf1a6"
+      },
+      {
+        "path": "pysus/api/metadata/columns.py",
+        "sha256": "38c48dba32ddd560eccf5008379d8485c401ab5f4ba9fbbed35884bfd7044cba"
+      },
+      {
+        "path": "pysus/api/metadata/extractors.py",
+        "sha256": "1ac850dc9f6efac1b9905f278b4b187180816c1de54df06950f5da5854b876e0"
+      },
+      {
+        "path": "pysus/api/metadata/models.py",
+        "sha256": "48e496fd38112c5674b1fa6b9f8e7388baaab57b48128311ffa633e086165b2b"
+      },
+      {
+        "path": "pysus/api/metadata/report.py",
+        "sha256": "7fef414226258a1dfca99c4050abeadc2f61f574983481ad10f43a1c21495c20"
+      },
+      {
+        "path": "pysus/api/metadata/versioning.py",
+        "sha256": "926f17d44fddb5ab6e8a3b08c13c98de35c06f859292fa28c5641d8eefa5897f"
+      },
+      {
+        "path": "pysus/api/models.py",
+        "sha256": "a44253074370f5347cf47694ff86e2c35c7cec18e425a8b7c14dc3661924eab6"
+      },
+      {
+        "path": "pysus/api/partial.py",
+        "sha256": "6cea28c52a0d26d8fda7b2d43c6b022f967af1342aac29edf603271705800f62"
+      },
+      {
+        "path": "pysus/api/retry.py",
+        "sha256": "a1dc82f1e35b58fad2363030c450637f25d7808a24fb14a135fe39135b526f36"
+      },
+      {
+        "path": "pysus/data/dbf_reader.py",
+        "sha256": "f74e3ae4dc37e571c09f6bd5dee4d1cad97cde093500950b4532d92016d11fb8"
+      },
+      {
+        "path": "pysus/tests/api/test_concurrent.py",
+        "sha256": "b987083594da9c1541cca7faf85e6fb9f005c15b567cf46a1fea5a60b4ba69e7"
+      },
+      {
+        "path": "pysus/tests/api/test_partial.py",
+        "sha256": "b9dfea363a3a161c4d7c34a90d9890d125d097a431f5d2f4ee9607f6149eb4ef"
+      },
+      {
+        "path": "pysus/tests/api/test_retry.py",
+        "sha256": "cc87be6ce2bcba101a4bf2bd0e7e374bf36a6a728c92c933c84aec9973e0d7f4"
+      },
+      {
+        "path": "pysus/tests/data/test_dbf_encoding.py",
+        "sha256": "ca2087ce9ceffd5e8065f571bb2bd098dde68aba5713751a7c36682c7d50796f"
+      },
+      {
+        "path": "pysus/tests/data/test_dbf_reader.py",
+        "sha256": "158ce32c7da6a398b225ea0613a188e9f598c4cddaf739ee45d401c151c67353"
+      },
+      {
+        "path": "pysus/tests/data/test_dbf_reader_parity.py",
+        "sha256": "37fc9d8b60037453fc175cd7b8cbf09f5687774b7a30dc931e7827db2e6604a6"
+      },
+      {
+        "path": "pysus/tests/data/test_dbf_validation.py",
+        "sha256": "384cd89a0140078d61f0a09252ee525591592d0b50f414c7f6e64b34cfb5e749"
+      }
+    ]
+  },
+  {
+    "source": "extractsus",
+    "repository": "https://github.com/zehgobbes/ExtractSUS",
+    "commit": "05288afbbb4722488cb9ef004c0ddbd2af19e5ac",
+    "files": [
+      {
+        "path": "ExtractSUS_v1.0.ipynb",
+        "sha256": "784215133e160f4f649eb75d4f64b5add2ec3fd74be54e8251895fc6a69c4edd"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "path": "README.md",
+        "sha256": "4617b843be8bf57d65309ccd6d380cd178f1cbcda138e1a52c340980095588a9"
+      },
+      {
+        "path": "requirements.txt",
+        "sha256": "e2869da4934e34be72bb10d27e1994ce6f95f57f477a10992206d50ab792d877"
+      },
+      {
+        "path": "requirements_colab.txt",
+        "sha256": "629279562e5c7a0434fb4d73ce26c9e01517420b15a00ce35dc80ffad8dc0730"
+      }
+    ]
+  }
+]

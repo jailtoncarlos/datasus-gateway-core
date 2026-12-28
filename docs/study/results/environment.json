@@ -1,0 +1,18 @@
+{
+  "captured_utc": "2026-12-23T02:40:09Z",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "cpu_count": 5,
+  "dns": [
+    {
+      "host": "ftp.datasus.gov.br",
+      "status": "falha DNS",
+      "elapsed_seconds": 0.06788084000072558
+    },
+    {
+      "host": "ftp2.datasus.gov.br",
+      "status": "falha DNS",
+      "elapsed_seconds": 5.126838754000346
+    }
+  ]
+}
