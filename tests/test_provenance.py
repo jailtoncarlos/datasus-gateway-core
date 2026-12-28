@@ -73,13 +73,13 @@ def test_other_offsets_are_normalized_to_utc():
 def official_source():
     return SourceFile(
         'x.dbc',
-        'ftp://official.test/d/x.dbc',
+        'ftp://ftp.datasus.gov.br/d/x.dbc',
         SHA,
         NOW,
         1,
         RemoteValidators('20261217000000', 1),
         origin='oficial',
-        official_url='ftp://official.test/d/x.dbc',
+        official_url='ftp://ftp.datasus.gov.br/d/x.dbc',
         confirmed=True,
         confirmed_at=NOW,
         confirmation_reason='Obtido do oficial.',
@@ -91,7 +91,7 @@ def test_official_confirmation_round_trip_and_gate():
     assert source.confirmed and source.confirmation_valid
     replay = SourceFile.from_json(source.to_json())
     assert replay == source
-    Batch(Listing('ftp://official.test/d/', NOW, ('x.dbc',), '*'), (replay,)).require_confirmed()
+    Batch(Listing('ftp://ftp.datasus.gov.br/d/', NOW, ('x.dbc',), '*'), (replay,)).require_confirmed()
 
 
 @pytest.mark.parametrize(
@@ -101,7 +101,7 @@ def test_official_confirmation_round_trip_and_gate():
         {'origin': 'espelho'},
         {'official_url': None},
         {'official_url': 'file:///d/x.dbc'},
-        {'official_url': 'ftp://other.test/d/x.dbc'},
+        {'official_url': 'ftp://ftp2.datasus.gov.br/d/x.dbc'},
         {'url': 'file:///d/x.dbc'},
         {'url': 'https://official.test/d/x.dbc'},
         {'confirmed_at': None},
@@ -135,7 +135,7 @@ def test_gate_rechecks_evidence_instead_of_only_flag():
         {'confirmation_basis': None},
         {
             'confirmation_basis': {
-                'official_url': 'ftp://other.test/x.dbc',
+                'official_url': 'ftp://ftp2.datasus.gov.br/x.dbc',
                 'sha256': SHA,
                 'byte_size': 1,
                 'modified': '20261217000000',
@@ -143,7 +143,7 @@ def test_gate_rechecks_evidence_instead_of_only_flag():
         },
         {
             'confirmation_basis': {
-                'official_url': 'ftp://official.test/d/x.dbc',
+                'official_url': 'ftp://ftp.datasus.gov.br/d/x.dbc',
                 'sha256': 'b' * 64,
                 'byte_size': 1,
                 'modified': '20261217000000',
@@ -151,7 +151,7 @@ def test_gate_rechecks_evidence_instead_of_only_flag():
         },
         {
             'confirmation_basis': {
-                'official_url': 'ftp://official.test/d/x.dbc',
+                'official_url': 'ftp://ftp.datasus.gov.br/d/x.dbc',
                 'sha256': SHA,
                 'byte_size': 2,
                 'modified': '20261217000000',
@@ -159,7 +159,7 @@ def test_gate_rechecks_evidence_instead_of_only_flag():
         },
         {
             'confirmation_basis': {
-                'official_url': 'ftp://official.test/d/x.dbc',
+                'official_url': 'ftp://ftp.datasus.gov.br/d/x.dbc',
                 'sha256': SHA,
                 'byte_size': 1,
                 'modified': '20261216000000',
