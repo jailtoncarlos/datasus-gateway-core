@@ -11,6 +11,7 @@ from datasus_gateway_core import (
     LocalTransport,
     RetryPolicy,
     SourceIntegrityError,
+    fetch_member,
     fetch_member_into,
     list_members,
 )
@@ -18,8 +19,8 @@ from datasus_gateway_core import transport as module
 
 
 @pytest.fixture
-def source(tmp_path, monkeypatch):
-    payload = random.Random(2026).randbytes(200_000)
+def source(tmp_path, monkeypatch, request):
+    payload = getattr(request, 'param', None) or random.Random(2026).randbytes(200_000)
     path = tmp_path / 'synthetic.zip'
     with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('entry.bin', payload)
@@ -133,7 +134,7 @@ def test_streaming_grande_nao_acumula_comprimido_ou_expandido(tmp_path):
     target = tmp_path / 'large.bin'
     tracemalloc.start()
     try:
-        fetch_member_into(local, path.name, member, target, max_member_bytes=8_000_000)
+        fetch_member_into(local, path.name, member, target, max_member_bytes=8_000_000, chunk_bytes=65_536)
         peak = tracemalloc.get_traced_memory()[1]
     finally:
         tracemalloc.stop()
@@ -167,3 +168,59 @@ def test_callback_nao_pode_ampliar_teto_ou_retornar_negativo(source, needed):
     with pytest.raises(ValueError):
         client._stream_bounded('synthetic.zip', 0, lambda block: needed, max_bytes=1000)
     assert state['connections'] == 1
+
+
+def compressible(size):
+    line = b'0000001;410690;0;0\n'
+    return (line * (size // len(line) + 1))[:size]
+
+
+# O descompressor entrega no máximo 65.536 bytes por vez: a sobra só sai se for pedida.
+COMPRESSIBLE = [
+    bytes(65_536),
+    bytes(65_537),
+    compressible(65_537),
+    compressible(131_073),
+    compressible(655_361),
+]
+
+
+@pytest.mark.parametrize('payload', COMPRESSIBLE, ids=len)
+@pytest.mark.parametrize('chunk_bytes', [97, 2_000_000])
+def test_membro_que_comprime_bem_e_lido_inteiro(tmp_path, payload, chunk_bytes):
+    path = tmp_path / 'compressible.zip'
+    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('table.csv', payload)
+    local = LocalTransport(tmp_path)
+    member = list_members(local, path.name, path.stat().st_size)[0]
+    assert fetch_member(local, path.name, member, chunk_bytes=chunk_bytes) == payload
+
+
+@pytest.mark.parametrize('source', COMPRESSIBLE, indirect=True, ids=len)
+def test_membro_que_comprime_bem_e_lido_inteiro_no_ftp(source):
+    client, member, payload, state = source
+    assert fetch_member(client, 'synthetic.zip', member) == payload
+    assert state['connections'] == 1
+
+
+def test_fora_do_ftp_o_bloco_pedido_define_o_numero_de_faixas(tmp_path):
+    class Counting(LocalTransport):
+        ranges = checks = 0
+
+        def read_range(self, name, start, end):
+            self.ranges += 1
+            return super().read_range(name, start, end)
+
+        def metadata(self, name):
+            self.checks += 1
+            return super().metadata(name)
+
+    payload = random.Random(8).randbytes(1_000_000)
+    path = tmp_path / 'ranges.zip'
+    with zipfile.ZipFile(path, 'w') as archive:
+        archive.writestr('entry.bin', payload)
+    member = list_members(LocalTransport(tmp_path), path.name, path.stat().st_size)[0]
+    transport = Counting(tmp_path)
+    assert fetch_member(transport, path.name, member, chunk_bytes=250_000) == payload
+    assert transport.ranges == 2 + 4  # cabeçalho fixo, nome e quatro blocos
+    assert transport.checks == 2  # antes e depois do membro

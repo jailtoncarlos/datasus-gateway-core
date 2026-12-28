@@ -20,6 +20,7 @@ from datasus_gateway_core.transport import Transport
 
 TAIL_BYTES = 65_536
 CHUNK_BYTES = 2_000_000
+EXPAND_BYTES = 65_536
 DEFAULT_MAX_MEMBER_BYTES = 512 * 1024**2
 
 
@@ -95,6 +96,8 @@ def fetch_member_into(
 
     O caminho é trocado atomicamente; callback só recebe conteúdo já validado,
     mas precisa tratar seus próprios efeitos se falhar durante a entrega final.
+    `chunk_bytes` é o tamanho de cada faixa pedida; no FTP não se aplica, porque
+    o membro vem numa só transferência.
     """
     if max_member_bytes <= 0 or chunk_bytes <= 0:
         raise ValueError('Limites de expansão e bloco devem ser positivos.')
@@ -126,6 +129,16 @@ def fetch_member_into(
                     raise SourceIntegrityError(f'{member.name}: expande além dos {limit} bytes declarados.')
                 crc = zlib.crc32(data, crc)
                 output.write(data)
+
+            def expand(pending: bytes) -> None:
+                # Entrada consumida não quer dizer saída entregue: o zlib pode reter bytes já expandidos.
+                assert decoder is not None
+                while True:
+                    data = decoder.decompress(pending, min(EXPAND_BYTES, limit - produced + 1))
+                    keep(data)
+                    pending = decoder.unconsumed_tail
+                    if decoder.eof or not (pending or data):
+                        return
 
             def receive(block: bytes) -> int:
                 nonlocal header_length, compressed, expected_crc
@@ -161,18 +174,16 @@ def fetch_member_into(
                         raise SourceIntegrityError('Nome do membro com codificação inválida.') from exc
                     if local_name != member.name:
                         raise SourceIntegrityError('Nome do membro diverge do índice.')
-                    return min(65536, member.compressed_size)
+                    return member.compressed_size
                 compressed += len(block)
                 if decoder is None:
                     keep(block)
                 else:
-                    pending = block
-                    while pending:
-                        keep(decoder.decompress(pending, min(65536, limit - produced + 1)))
-                        pending = decoder.unconsumed_tail
+                    for begin in range(0, len(block), EXPAND_BYTES):
+                        expand(block[begin : begin + EXPAND_BYTES])
                     if decoder.unused_data:
                         raise SourceIntegrityError('Bytes após o fim do fluxo DEFLATE.')
-                return min(65536, member.compressed_size - compressed)
+                return member.compressed_size - compressed
 
             maximum = 30 + 2 * 65535 + member.compressed_size
             if hasattr(transport, '_stream_bounded'):
@@ -182,7 +193,7 @@ def fetch_member_into(
                 offset = member.local_header_offset
                 needed = 30
                 while needed:
-                    count = min(needed, chunk_bytes, 65536)
+                    count = min(needed, chunk_bytes)
                     block = transport.read_range(name, offset, offset + count - 1)
                     if len(block) != count:
                         raise SourceIntegrityError('Faixa do membro truncada.')
@@ -202,7 +213,7 @@ def fetch_member_into(
             os.replace(temporary, target)
         else:
             with temporary.open('rb') as verified:
-                while block := verified.read(65536):
+                while block := verified.read(EXPAND_BYTES):
                     destination(block)  # type: ignore[operator]
         return produced
     except zlib.error as exc:
