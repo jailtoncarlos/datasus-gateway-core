@@ -32,6 +32,27 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 
 **Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
+## Instalação
+
+Por tag, sem índice de pacotes:
+
+```toml
+dependencies = ["datasus-gateway-core @ git+ssh://git@github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
+```
+
+Versão em SemVer. Uma tag publicada nunca é movida.
+
+## Testes
+
+```sh
+uv run pytest            # sem rede
+uv run pytest -m network # consulta o FTP real do DATASUS
+```
+
+## Evolução planejada
+
+Na versão 0.2, extrair esse código do sia-sus-datasource com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-datasource e o sih-sus-datasource usarem essa versão. O sim-sus-datasource já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
+
 ## Mecanismo de domínios versionados (#11)
 
 `datasus_gateway_core.domains` fornece modelos pydantic 2 para tabela/edição de
@@ -95,27 +116,6 @@ Não são criadas tags/identidades do catálogo, nem exemplos de valores pessoai
 Consulte o [ADR e os limites do perfil](docs/adr/0003-dominios-versionados.md).
 Importação real, aprovação dos termos, referências oficiais, tag e aceite
 continuam pendentes. Este incremento não encerra CA03/CA04.
-
-## Instalação
-
-Por tag, sem índice de pacotes:
-
-```toml
-dependencies = ["datasus-gateway-core @ git+ssh://git@github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
-```
-
-Versão em SemVer. Uma tag publicada nunca é movida.
-
-## Testes
-
-```sh
-uv run pytest            # sem rede
-uv run pytest -m network # consulta o FTP real do DATASUS
-```
-
-## Evolução planejada
-
-Na versão 0.2, extrair esse código do sia-sus-datasource com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-datasource e o sih-sus-datasource usarem essa versão. O sim-sus-datasource já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
 
 ## Rastreabilidade
 
