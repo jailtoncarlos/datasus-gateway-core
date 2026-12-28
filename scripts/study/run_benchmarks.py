@@ -7,6 +7,27 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+TRIAL_TIMEOUT_SECONDS = 60
+
+
+def attempt(command: list[str], env: dict[str, str], backend: str, damage: str) -> dict:
+    """Uma tentativa isolada; tempo esgotado, saída com erro e resultado ilegível viram registro."""
+    failed = {'backend': backend, 'damage': damage}
+    try:
+        process = subprocess.run(
+            command, env=env, capture_output=True, text=True, timeout=TRIAL_TIMEOUT_SECONDS, check=False
+        )
+    except subprocess.TimeoutExpired:
+        return {**failed, 'process_exit': None, 'error': f'tempo esgotado: {TRIAL_TIMEOUT_SECONDS} s'}
+    failed['process_exit'] = process.returncode
+    if process.returncode:
+        return {**failed, 'error': 'falha anterior à medição; conferir ambiente e importações'}
+    try:
+        result = json.loads(process.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        result = None
+    return result if isinstance(result, dict) else {**failed, 'error': 'resultado ilegível'}
+
 
 def main() -> None:
     """Exige intérpretes explícitos e guarda todas as tentativas, inclusive falhas."""
@@ -39,16 +60,7 @@ def main() -> None:
                         '--damage',
                         damage,
                     ]
-                    process = subprocess.run(command, env=env, capture_output=True, text=True, timeout=60, check=False)
-                    if process.returncode:
-                        result = {
-                            'backend': backend,
-                            'damage': damage,
-                            'process_exit': process.returncode,
-                            'error': 'falha anterior à medição; conferir ambiente e importações',
-                        }
-                    else:
-                        result = json.loads(process.stdout.strip().splitlines()[-1])
+                    result = attempt(command, env, backend, damage)
                     result['repeat'] = repeat + 1
                     results.append(result)
     args.output.parent.mkdir(parents=True, exist_ok=True)
