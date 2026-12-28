@@ -12,6 +12,9 @@ from datasus_gateway_core.errors import LayoutError, SourceIntegrityError
 
 GIB = 1024**3
 DEFAULT_MAX_DBF_BYTES = GIB
+# No Visual FoxPro, 263 bytes de vínculo com o banco (.dbc do FoxPro) vêm depois do terminador.
+_VISUAL_FOXPRO_VERSIONS = frozenset({0x30, 0x31, 0x32})
+_VISUAL_FOXPRO_BACKLINK = 263
 
 
 def declared_dbf_size(path: Path) -> int:
@@ -47,12 +50,7 @@ def read_dbf_field_descriptors(path: Path) -> list[tuple[str, str, int, int]]:
     """
     try:
         declared_dbf_size(path)
-        with Path(path).open('rb') as stream:
-            stream.seek(8)
-            header_size = int.from_bytes(stream.read(2), 'little')
-            stream.seek(header_size - 1)
-            if stream.read(1) != b'\r':
-                raise SourceIntegrityError('Cabeçalho DBF sem terminador na posição declarada.')
+        _require_terminator(path)
         table = DBF(str(path), raw=True, load=False, ignorecase=False, ignore_missing_memofile=True)
         _validate_record_layout(table)
         return [(field.name, field.type, field.length, field.decimal_count) for field in table.fields]
@@ -110,20 +108,15 @@ def _decompressed_rows(
 
 
 def read_dbf(path: Path, required_fields: frozenset[str]) -> Iterator[dict[str, bytes]]:
-    """Valida os campos antes de iterar e confere, ao fim, que nenhum registro faltou.
+    """Valida cabeçalho, área física e campos antes de iterar; ao fim, confere a contagem.
 
+    Bytes além do EOF são tolerados aqui; `read_dbc` os recusa no DBF expandido.
     Registros marcados como excluídos não são entregues, mas entram na conta do truncamento.
     """
     expected = declared_dbf_size(path)
-    with Path(path).open('rb') as stream:
-        stream.seek(8)
-        header_size = int.from_bytes(stream.read(2), 'little')
-        stream.seek(header_size - 1)
-        if stream.read(1) != b'\r':
-            raise SourceIntegrityError('Cabeçalho DBF incompleto ou sem terminador.')
-        stream.seek(0, 2)
-        if stream.tell() < expected:
-            raise SourceIntegrityError('Área física de registros DBF truncada.')
+    _require_terminator(path)
+    if Path(path).stat().st_size < expected:
+        raise SourceIntegrityError('Área física de registros DBF truncada.')
     table = DBF(str(path), raw=True, load=False, ignorecase=False)
     _validate_record_layout(table)
     missing = required_fields.difference(table.field_names)
@@ -135,6 +128,19 @@ def read_dbf(path: Path, required_fields: frozenset[str]) -> Iterator[dict[str, 
         yield {field: row[field] for field in required_fields}
     if seen + sum(1 for _ in table.deleted) != table.header.numrecords:
         raise SourceIntegrityError('O arquivo DBF está truncado.')
+
+
+def _require_terminator(path: Path) -> None:
+    """Exige o 0x0D no fim do cabeçalho ou, no Visual FoxPro, antes dos bytes de vínculo."""
+    with Path(path).open('rb') as stream:
+        start = stream.read(32)
+        header_size = int.from_bytes(start[8:10], 'little')
+        header = start + stream.read(header_size - len(start))
+    ends = [header_size - 1]
+    if header[0] in _VISUAL_FOXPRO_VERSIONS:
+        ends.append(header_size - 1 - _VISUAL_FOXPRO_BACKLINK)
+    if len(header) != header_size or not any(end >= 32 and header[end] == 0x0D for end in ends):
+        raise SourceIntegrityError('Cabeçalho DBF sem terminador na posição declarada.')
 
 
 def _validate_record_layout(table: DBF) -> None:

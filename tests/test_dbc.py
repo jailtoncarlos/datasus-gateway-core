@@ -178,3 +178,96 @@ def test_visual_foxpro_null_flags_descriptor_counts_in_record_width(tmp_path):
     path.write_bytes(raw)
     assert read_dbf_field_descriptors(path) == [('VALUE', 'C', 3, 0), ('FLAGS', '0', 1, 0)]
     assert list(read_dbf(path, frozenset({'VALUE'}))) == [{'VALUE': b'ABC'}]
+
+
+def test_terceiro_registro_sem_os_dois_ultimos_bytes_e_sem_eof_e_recusado(tmp_path):
+    """Caso literal do CA-03 da #3: antes saíam três linhas, a última cortada."""
+    from datasus_gateway_core import read_dbf
+
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'AAAA'}, {'VALUE': b'BBBB'}, {'VALUE': b'CCCC'}])
+    path.write_bytes(path.read_bytes()[:-3])
+    with pytest.raises(SourceIntegrityError, match='truncada'):
+        next(read_dbf(path, frozenset({'VALUE'})))
+    compressed = tmp_path / 'synthetic.dbc'
+    compressed.write_bytes(synthetic_dbc(path.read_bytes()))
+    with pytest.raises(SourceIntegrityError):
+        next(read_dbc(compressed, frozenset({'VALUE'})))
+
+
+def with_backlink(raw, version=0x30):
+    """Acrescenta ao cabeçalho os 263 bytes de vínculo do Visual FoxPro, depois do terminador."""
+    header_size = int.from_bytes(raw[8:10], 'little')
+    header = bytearray(raw[:header_size] + bytes(263))
+    header[0] = version
+    header[8:10] = (header_size + 263).to_bytes(2, 'little')
+    return bytes(header) + raw[header_size:]
+
+
+def read_everywhere(tmp_path, raw):
+    """Descritores do DBF e do DBC, e linhas do DBF e do DBC."""
+    from datasus_gateway_core import read_dbf, read_dbf_field_descriptors
+
+    dbf, compressed = tmp_path / 'case.dbf', tmp_path / 'case.dbc'
+    dbf.write_bytes(raw)
+    compressed.write_bytes(synthetic_dbc(raw))
+    return [
+        lambda: read_dbf_field_descriptors(dbf),
+        lambda: read_dbf_field_descriptors(compressed),
+        lambda: list(read_dbf(dbf, frozenset({'VALUE'}))),
+        lambda: list(read_dbc(compressed, frozenset({'VALUE'}))),
+    ]
+
+
+@pytest.mark.parametrize('version', [0x30, 0x31, 0x32])
+def test_visual_foxpro_com_vinculo_depois_do_terminador_e_lido(tmp_path, version):
+    """É o cabeçalho real da família ABO do SIA (versão 0x30)."""
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'ABC'}, {'VALUE': b'DEF'}])
+    raw = with_backlink(path.read_bytes(), version)
+    results = [read() for read in read_everywhere(tmp_path, raw)]
+    assert results[0] == results[1] == [('VALUE', 'C', 3, 0)]
+    assert results[2] == results[3] == [{'VALUE': b'ABC'}, {'VALUE': b'DEF'}]
+
+
+def test_visual_foxpro_com_vinculo_tambem_recusa_registro_cortado(tmp_path):
+    from datasus_gateway_core import read_dbf
+
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'ABC'}, {'VALUE': b'DEF'}])
+    path.write_bytes(with_backlink(path.read_bytes())[:-3])
+    with pytest.raises(SourceIntegrityError, match='truncada'):
+        next(read_dbf(path, frozenset({'VALUE'})))
+
+
+def test_vinculo_fora_do_visual_foxpro_e_recusado(tmp_path):
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'ABC'}])
+    for read in read_everywhere(tmp_path, with_backlink(path.read_bytes(), version=0x03)):
+        with pytest.raises(SourceIntegrityError, match='terminador'):
+            read()
+
+
+def test_arquivo_integro_com_zero_no_terminador_e_recusado_nas_tres_leituras(tmp_path):
+    """É o cabeçalho real do ST do CNES desde 202010; aceitá-lo é escolha ainda aberta."""
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'ABC'}])
+    raw = bytearray(path.read_bytes())
+    raw[int.from_bytes(raw[8:10], 'little') - 1] = 0
+    for read in read_everywhere(tmp_path, bytes(raw)):
+        with pytest.raises(SourceIntegrityError, match='Cabeçalho DBF sem terminador na posição declarada'):
+            read()
+
+
+def test_bytes_alem_do_eof_sao_tolerados_so_no_dbf_direto(tmp_path):
+    from datasus_gateway_core import read_dbf
+
+    path = tmp_path / 'synthetic.dbf'
+    write_dbf(path, [{'VALUE': b'ABC'}])
+    raw = path.read_bytes() + bytes(8)
+    path.write_bytes(raw)
+    assert list(read_dbf(path, frozenset({'VALUE'}))) == [{'VALUE': b'ABC'}]
+    compressed = tmp_path / 'synthetic.dbc'
+    compressed.write_bytes(synthetic_dbc(raw))
+    with pytest.raises(SourceIntegrityError, match='Comprimento'):
+        list(read_dbc(compressed, frozenset({'VALUE'})))
