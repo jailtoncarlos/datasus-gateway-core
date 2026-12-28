@@ -1,6 +1,6 @@
 # DATASUS Gateway Core
 
-Pacote comum de aquisição dos dados públicos do DATASUS, usado pelos gateways do ecossistema Public Data Analytics (SIA, SIH, SIM e, depois, CNES), para que nenhum deles mantenha código próprio de transporte e leitura.
+Pacote comum de aquisição dos dados públicos do DATASUS, feito para os especialistas do ecossistema Public Data Analytics, para que nenhum deles mantenha código próprio de transporte e leitura.
 
 ## Responsabilidade
 
@@ -9,7 +9,7 @@ O pacote oferece o que é comum aos sistemas do DATASUS:
 - transporte FTP parametrizável por servidor e diretório, com limite de bytes, cache por SHA-256 e escrita atômica;
 - descompactação DBC e leitura DBF com teto de tamanho e checagem de truncamento;
 - manifesto e proveniência (URL, hash, data de aquisição e versão de esquema);
-- a Tabela Unificada do SIGTAP, que serve SIA e SIH.
+- schema declarado, dicionário, perfil agregado, domínios versionados e contratos.
 
 Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, regras de negócio e projeções. O pacote não calcula indicadores.
 
@@ -22,6 +22,10 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-datasource (na época sia-sus-gateway); `store.py` do cnes-datasource (na época cnes-gateway) |
 | `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-datasource (na época cnes-gateway) |
 | `provenance` | `SourceFile`, `Listing` e `Batch`: o que um adaptador F01 precisa, sem o F01 | `Provenance` do sia-sus-datasource (na época sia-sus-gateway) |
+| `https`, `sources`, `confirm` | origem provisória por HTTPS quando o FTP oficial cai, e a confirmação posterior contra o FTP | próprio do core |
+| `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
+| `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
+| `errors` | erros que separam falha de conexão, arquivo ausente, integridade e leiaute | próprio do core |
 
 O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
 
@@ -30,7 +34,7 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 - **Cache de original** (`FileCache`): os bytes do arquivo como a fonte os entregou, gravados como `<sha256><extensão>`, com o ponteiro `current.json` escrito só depois do hash conferido. Nada nele é recalculável: perder o cache é perder a edição observada, e a leitura offline confere tamanho e hash antes de usar.
 - **Objeto derivado** (`verify_object`, `atomic_json`): o que se calcula a partir de um original (um DBF expandido, um recorte, um manifesto de lote). Pode ser refeito a partir do original, e o registro guarda caminho, tamanho e hash para conferência estrita.
 
-**Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
+**Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes. Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
 ## ZIP em fluxo e retomada (#8)
 
@@ -80,9 +84,10 @@ A pasta [modelo-projeto](modelo-projeto/README.md) renderiza um especialista
 Python 3.12/uv/hatchling/src com ferramentas e workflow conferidos contra o core.
 A decisão de localização e seus limites estão no [ADR 0002](docs/adr/0002-modelo-projeto.md).
 A renderização não sobrescreve projeto existente, não consulta rede e não inventa
-`uv.lock`. O projeto gerado passa em ruff e mypy com a configuração que recebe. A
-resolução do lock espera a tag do core, e a aplicação em projeto vazio ainda não foi
-feita.
+`uv.lock`. O projeto gerado passa em ruff e mypy com a configuração que recebe. Um
+projeto gerado já instalou o core e passou em todas as verificações, em ambiente
+limpo. Falta gerar o `uv.lock` contra a tag e aplicar o modelo a um repositório do
+ecossistema (#39).
 
 ## Testes
 
@@ -93,7 +98,19 @@ uv run pytest -m network # consulta o FTP real do DATASUS
 
 ## Evolução planejada
 
-Na versão 0.2, extrair esse código do sia-sus-datasource com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-datasource e o sih-sus-datasource usarem essa versão. O sim-sus-datasource já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
+O que falta está em issues:
+
+- #31: homologar a origem provisória contra o FTP oficial e registrar a adoção.
+- #33: escolher e aplicar a licença do repositório.
+- #34: arquivo DBC real nos testes e leitura do ST do CNES sem o byte final.
+- #35: auditoria comparativa com arquivos reais e decisão do parecer.
+- #36: medir no FTP oficial o download longo e a busca de membro do ZIP.
+- #37: montar o manifesto F01 fora do core, só com a proveniência.
+- #38: schema de um conjunto real e matriz de todos os especialistas.
+- #39: fixar o modelo de projeto na tag e aplicá-lo a um repositório.
+- #40: tabelas oficiais de domínio, glossário real e uso na Silver.
+
+Os especialistas trocam o commit fixado do core pela tag em cada repositório.
 
 ## Mecanismo de domínios versionados (#11)
 
@@ -182,9 +199,7 @@ Ainda não houve importação no OpenMetadata nem aprovação dos termos.
 
 ## Rastreabilidade
 
-Escopo e critérios de aceite: [public-data-analytics #31](https://github.com/jailtoncarlos/public-data-analytics/issues/31), sob a [issue-âncora do ecossistema](https://github.com/jailtoncarlos/public-data-analytics/issues/1).
-
-**Estado inicial:** proposta.
+Critérios de aceite da versão: [#6](https://github.com/jailtoncarlos/datasus-gateway-core/issues/6). O que falta: [issues abertas](https://github.com/jailtoncarlos/datasus-gateway-core/issues).
 
 ## Schema, dicionário e perfil (#9)
 
