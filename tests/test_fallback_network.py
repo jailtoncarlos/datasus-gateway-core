@@ -36,7 +36,7 @@ class _IbgeInventory(HttpsTransport):
             if len(raw) > 4 * 1024**2:
                 raise SourceIntegrityError('Inventário IBGE acima do limite.')
             links = _Links()
-            links.feed(raw.decode('utf-8'))
+            links.feed(raw.decode('latin-1'))  # a página do IBGE não é UTF-8
             return sorted(name for name in links.names if fnmatch.fnmatchcase(name, pattern))
         finally:
             self._release(response)
@@ -45,7 +45,7 @@ class _IbgeInventory(HttpsTransport):
 @pytest.mark.network
 def test_public_ibge_file_with_own_endpoint_and_inventory(tmp_path):
     source = _IbgeInventory(
-        'https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2024/Brasil/BR',
+        'https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2024/Brasil',
         timeout=10,
     )
     assert 'BR_UF_2024.zip' in source.list_names('BR_UF_2024.zip')

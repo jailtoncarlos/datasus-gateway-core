@@ -1,6 +1,6 @@
 """Armazenamento por conteúdo: JSON canônico, escrita atômica, trava e cache de originais.
 
-Une `extractor/storage.py` e `source.py` do sia-sus-gateway com `store.py` do cnes-gateway.
+Une `extractor/storage.py` e `source.py` do sia-sus-datasource (na época sia-sus-gateway) com `store.py` do cnes-datasource (na época cnes-gateway).
 """
 
 import fcntl
@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
-from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
+from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile, is_official_url
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource
 from datasus_gateway_core.transport import FtpTransport, LimitedReceiver, RemoteValidators, Transport
 
@@ -157,7 +157,7 @@ def _verify_crc32(path: Path, expected: int | None) -> None:
 class FileCache:
     """Cache imutável de originais por conteúdo, com ponteiro e manifesto de lote.
 
-    Leiaute (o mesmo do sia-sus-gateway): `<raiz>/<chave>/<sha256><sufixo>` e
+    Leiaute (o mesmo do sia-sus-datasource (na época sia-sus-gateway)): `<raiz>/<chave>/<sha256><sufixo>` e
     `<raiz>/<chave>/current.json`; o lote fica em `<raiz>/<nome do lote>`.
 
     Args:
@@ -396,7 +396,8 @@ class FileCache:
                 and latest.validators.modified is not None
                 and latest.validators.modified == validators.modified
             )
-            confirmed = selected.origin == 'oficial' or matches_latest
+            from_official = selected.origin == 'oficial' and is_official_url(official_url, filename)
+            confirmed = from_official or matches_latest
             source = SourceFile(
                 filename,
                 transport.url(filename),
@@ -416,6 +417,8 @@ class FileCache:
                 confirmed_at=self.now() if confirmed else None,
                 confirmation_reason=(
                     'Obtido do oficial.'
+                    if from_official
+                    else 'Host fora da lista oficial do DATASUS; não autoriza Gold.'
                     if selected.origin == 'oficial'
                     else 'SHA-256, tamanho e data da última edição oficial registrada.'
                     if confirmed

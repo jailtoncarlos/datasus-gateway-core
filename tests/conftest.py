@@ -32,7 +32,8 @@ def synthetic_dbc(dbf):
 
     Formato: cabeçalho DBF + CRC + fluxo implode. O marcador final usa
     comprimento 519 (símbolo 15 + 255), conforme blast.c de Mark Adler.
-    Portado de sia-sus-gateway/tests/conftest.py (docs/validation.md de lá).
+    Portado de `tests/conftest.py` do sia-sus-datasource (na época sia-sus-gateway),
+    conforme docs/validation.md de lá.
     """
     header_size = int.from_bytes(dbf[8:10], 'little')
     body = dbf[header_size:]
