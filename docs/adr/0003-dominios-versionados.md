@@ -25,10 +25,12 @@ ou março silenciosamente.
 
 ## Origem única, governança e versões
 
-Pydantic é a origem única dos modelos deste mecanismo. O futuro contrato ODCS
-será gerado dessa origem e deverá ter teste de equivalência, em vez de manter
-dois schemas manuais. A versão exata do ODCS deve ser a que a instância alvo do
-OpenMetadata efetivamente importa, comprovada por teste; não é inventada aqui.
+Pydantic é a origem única dos modelos deste mecanismo. O contrato ODCS é gerado
+dessa origem e nunca editado à mão; dois testes garantem isso. Um reprova o
+arquivo versionado que difere do gerado. O outro lê o arquivo, reconstrói o
+modelo e compara campos, tipos, obrigatoriedade e domínios. A versão emitida é a
+ODCS v3.1.0, descrita abaixo. Falta provar a importação numa instância do
+OpenMetadata.
 
 Mudança é proposta pelo responsável da fonte com documento/edição e medição,
 revisada tecnicamente e pelo responsável de domínio (inclusive clínico quando
@@ -40,7 +42,7 @@ insere campos em manifesto fechado nem recalcula indicador publicado.
 
 ## Limites desta entrega
 
-Não estão incluídas tabelas oficiais auditadas, contrato ODCS homologado,
+Não estão incluídas tabelas oficiais auditadas, contrato ODCS de uma tabela real,
 glossário importado, integração dos manifestos de todos os consumidores ou tag.
 Os testes são sintéticos e hipóteses exigem study=True; produção as recusa.
 Aprovação é declaração rastreável do processo de governança, não inferida pelo
@@ -104,5 +106,4 @@ conferem geração, schema e drift no CI existente. Validade do arquivo publicad
 **não** prova a chamada de `/v1/dataContracts/odcs/validate/yaml` contra uma entidade
 real, importação CSV com `dryRun=true`, restrições operacionais ou aprovação
 normativa. Nenhum desses endpoints foi chamado. Tabelas oficiais, definições
-aprovadas, interoperabilidade real, tag e aceite permanecem abertos; este
-incremento não marca CA03/CA04 integralmente atendidos.
+aprovadas, interoperabilidade real e tag permanecem abertos.

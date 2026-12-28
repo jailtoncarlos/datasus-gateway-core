@@ -197,6 +197,34 @@ def test_alias_roundtrip_retains_specialist_types(silver):
     assert restored.model_json_schema(by_alias=True)['properties']['colunas']
 
 
+def read_back(text):
+    """Reconstrói o modelo só com o que está escrito no contrato."""
+    document = json.loads(text)
+    custom = {item['property']: item['value'] for item in document['customProperties']}
+    return document, SilverTableSpec.model_validate(custom['datasus.declaredSchema'])
+
+
+@pytest.mark.parametrize('origin', ['gerado', 'versionado'])
+def test_generated_odcs_read_back_describes_the_same_model(silver, origin):
+    path = ROOT / 'docs/contracts/v1/silver.odcs.json'
+    document, rebuilt = read_back(render_odcs_json(silver) if origin == 'gerado' else path.read_text())
+    assert rebuilt == silver
+    assert contract_fingerprint(rebuilt) == contract_fingerprint(silver)
+    assert [column.domain_values for column in rebuilt.columns] == [(), ('A', 'B'), ()]
+    # Os campos nativos do ODCS são o que outra ferramenta lê; precisam dizer o mesmo que o modelo.
+    table = document['schema'][0]
+    assert table['name'] == silver.id
+    native = [
+        (item['name'], item['description'], item['logicalType'], item['required'], item['classification'])
+        for item in table['properties']
+    ]
+    assert native == [
+        (column.name, column.description, column.data_type, column.nullability == 'required', column.personal_data)
+        for column in silver.columns
+    ]
+    assert [item['name'] for item in table['properties'] if item.get('primaryKey')] == ['item_code']
+
+
 def test_wire_schema_catches_tampered_type_and_constraint(silver, validator):
     doc = render_odcs(silver)
     doc['schema'][0]['properties'][0]['logicalType'] = 'C'

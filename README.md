@@ -81,12 +81,34 @@ Ver [referências pendentes](src/datasus_gateway_core/references/README.md) e
 índices, para o adaptador registrar no contrato Silver apropriado. Não escreve
 manifestos de outro contrato nem altera número já publicado.
 
-**Continuam abertos:** tabelas oficiais por dimensão e versão, preenchimento dos
-valores canônicos normativos, vocabulário completo dos estados de ingestão,
-ODCS com teste de importação na versão alvo, glossário de negócio importável,
-integração dos consumidores e tag. Testes sintéticos não atendem esses itens.
+**Ainda não há:** tabelas oficiais por dimensão, vocabulário dos estados de ingestão
+e integração com os especialistas. Os testes usam só tabelas sintéticas.
 
-## Contratos Silver e glossário — incremento parcial #11
+### Como adotar o padrão
+
+1. Fixe a versão do core e o arquivo do padrão (`DomainStandard` em JSON) usados pela
+   sua Silver. Leia-o com `read_standard(path)`.
+2. Confira o original de cada tabela com `verify_source_blob(table, path)`.
+3. Crie um `Standardizer(standard)` e passe cada código por
+   `normalize(dimensao, valor, competence=...)`. Ausência volta como `None`, e código
+   fora da tabela gera erro. Não troque o erro por nulo nem por zero.
+4. Converta datas com `normalize_iso_date` e calcule a idade com
+   `standardizer.age_at_event(nascimento, evento)`.
+5. Grave `standardizer.metadata()` no manifesto da Silver. É o que diz com qual
+   edição cada linha foi padronizada.
+6. Declare a tabela com `SilverTableSpec` e gere o contrato com `render_odcs_json`.
+
+### Como mudar uma tabela de referência
+
+1. Acrescente a edição nova, com origem, versão, data e hashes. Não altere a anterior.
+2. Publique um `DomainStandard` com `standard_version` novo. Código retirado ou com
+   outro sentido pede versão principal nova e o mapeamento do antigo para o novo.
+3. Lance uma versão nova do core. Quem está fixado na anterior continua lendo a
+   edição antiga, com o mesmo resultado.
+4. Cada especialista atualiza quando puder, regrava a Silver e registra a versão nova
+   no manifesto. Compare as contagens das duas edições antes de trocar.
+
+## Contratos Silver e glossário (#11)
 
 `datasus_gateway_core.contracts` exporta uma declaração Silver explícita para
 ODCS **v3.1.0**. `SilverTableSpec`/`SilverColumnSpec` especializam os modelos
@@ -114,8 +136,7 @@ Approved, aprovação que este gerador não inventa. O glossário raiz deve exis
 previamente com namespace igual a `GlossarySpec.name`; pais usam FQN explícito.
 Não são criadas tags/identidades do catálogo, nem exemplos de valores pessoais.
 Consulte o [ADR e os limites do perfil](docs/adr/0003-dominios-versionados.md).
-Importação real, aprovação dos termos, referências oficiais, tag e aceite
-continuam pendentes. Este incremento não encerra CA03/CA04.
+Ainda não houve importação no OpenMetadata nem aprovação dos termos.
 
 ## Rastreabilidade
 
