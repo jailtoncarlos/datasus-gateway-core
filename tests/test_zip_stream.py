@@ -26,7 +26,7 @@ def source(tmp_path, monkeypatch, request):
         archive.writestr('entry.bin', payload)
     raw = path.read_bytes()
     member = list_members(LocalTransport(tmp_path), path.name, len(raw))[0]
-    state = {'connections': 0, 'rest': [], 'cut': None, 'changed': False}
+    state = {'connections': 0, 'rest': [], 'cut': None, 'changed': False, 'validators': True}
 
     class Connection:
         def __init__(self, start, first):
@@ -64,6 +64,8 @@ def source(tmp_path, monkeypatch, request):
             return '200 OK'
 
         def sendcmd(self, command):
+            if not state['validators']:
+                raise module.error_perm('502 Command not implemented')
             if command.startswith('SIZE'):
                 return f'213 {len(raw)}'
             return '213 20261223000000' if state['changed'] and not self.first else '213 20261222000000'
@@ -110,6 +112,21 @@ def test_retomada_recusa_outra_edicao_sem_alterar_destino(source, tmp_path):
         fetch_member_into(client, 'synthetic.zip', member, destination, max_member_bytes=len(payload))
     assert destination.read_bytes() == b'previous'
     assert state['connections'] == 2 and len(state['rest']) == 1
+
+
+@pytest.mark.parametrize('situation', [{'validators': False}, {'changed': True}], ids=['sem MDTM e SIZE', 'outra data'])
+def test_queda_antes_do_primeiro_byte_recomeca_o_pedido(source, situation):
+    client, member, payload, state = source
+    state.update(situation, cut=0)
+    assert fetch_member(client, 'synthetic.zip', member) == payload
+    assert state['connections'] == 2 and state['rest'] == [None, None]
+
+
+def test_sem_validadores_nao_retoma_depois_do_primeiro_byte(source):
+    client, member, _, state = source
+    state.update(validators=False, cut=30 + len(member.name) + 123)
+    with pytest.raises(SourceIntegrityError, match='edição'):
+        fetch_member(client, 'synthetic.zip', member)
 
 
 def test_callback_local_falha_sem_repetir_a_fonte(source):

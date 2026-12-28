@@ -401,7 +401,8 @@ class FtpTransport:
         """Fluxo limitado com tamanho seguinte decidido pelo receptor e retomada exata.
 
         O receptor deve guardar saída provisória; retorno zero encerra a faixa.
-        Seus erros não se repetem. Validadores conhecidos vinculam as retomadas.
+        Seus erros não se repetem. Depois do primeiro byte aceito, a retomada
+        exige validadores conhecidos e iguais; antes dele, a tentativa recomeça.
         """
         check_name(name, self.allowed)
         if start < 0 or max_bytes < 30:
@@ -415,9 +416,9 @@ class FtpTransport:
             try:
                 ftp = self._connect()
                 current = _validators(ftp, name)
-                if baseline is None:
+                if not accepted:  # sem byte recebido, a repetição é um pedido novo
                     baseline = current
-                elif baseline != current or baseline.modified is None or baseline.size is None:
+                elif baseline is None or baseline != current or baseline.modified is None or baseline.size is None:
                     raise SourceIntegrityError('Não é possível vincular a retomada à mesma edição FTP.')
                 ftp.voidcmd('TYPE I')
                 try:
