@@ -37,7 +37,7 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 Por tag, sem índice de pacotes:
 
 ```toml
-dependencies = ["datasus-gateway-core @ git+ssh://git@github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
+dependencies = ["datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
 ```
 
 Versão em SemVer. Uma tag publicada nunca é movida.
