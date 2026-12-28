@@ -32,6 +32,38 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 
 **Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
+## ZIP em fluxo e retomada (#8)
+
+`fetch_member_into(transport, name, member, destination, max_member_bytes=...)`
+exige teto explícito de expansão. `destination` recebe um Path ou callback. Os
+bytes expandidos ficam num temporário e só são entregues após validar tamanho,
+fim do DEFLATE e CRC-32 disponível. Um Path é substituído atomicamente; um
+callback recebe blocos já verificados, mas seus próprios efeitos parciais se
+falhar durante a entrega final são responsabilidade do chamador. Erro local não
+repete a aquisição. `fetch_member` continua devolvendo bytes para membros pequenos.
+
+Para FTP, uma sessão RETR começa no cabeçalho local e lê cabeçalho, nome/extras e
+payload em blocos limitados. O retorno validado do receptor determina o próximo
+comprimento; há teto total de 30 + 2×65535 + compressed_size bytes. Sem queda,
+é **uma conexão por membro**, incluindo o cabeçalho e a consulta de validadores.
+Não se abre uma conexão por bloco nem se guarda todo o comprimido em memória.
+
+Se houver queda, REST aponta para o primeiro byte ainda não aceito, preservando
+o estado do descompressor e o temporário provisório. MDTM/SIZE conhecidos são
+comparados em cada sessão de retomada; ausência ou mudança impede concatenar
+edições. A política RetryPolicy limita tentativas e esperas. O canal de dados é
+fechado sem QUIT ao completar a faixa, pois o restante do ZIP não é pedido.
+Não há fallback dentro do transporte. Integridade e erros locais não se repetem.
+A validação de cabeçalho local, tamanho e CRC do membro não prova que o ZIP inteiro
+é a edição oficial mais recente.
+
+Em outros transportes, `chunk_bytes` define cada faixa, com padrão de 2.000.000 de
+bytes. Além das faixas de dados, há duas pequenas, para o cabeçalho e o nome. Os
+validadores são conferidos antes e depois do membro; o transporte HTTPS também os
+consulta a cada faixa, para não juntar bytes de edições diferentes. O nome local
+precisa coincidir com o índice, e conteúdo criptografado não é aceito. Os métodos
+aceitos são stored e deflate, sem ZIP64.
+
 ## Instalação
 
 Por tag, sem índice de pacotes:

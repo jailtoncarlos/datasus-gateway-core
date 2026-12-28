@@ -1,3 +1,4 @@
+import struct
 import zipfile
 import zlib
 
@@ -13,7 +14,10 @@ def test_truncated_deflate_is_rejected_even_if_content_and_crc_match(tmp_path):
     compressed = (encoder.compress(content) + encoder.flush())[:-1]
     header = bytearray(30)
     header[:4] = b'PK\x03\x04'
-    (tmp_path / 'truncated.zip').write_bytes(bytes(header) + compressed)
+    struct.pack_into('<H', header, 8, 8)
+    struct.pack_into('<III', header, 14, zlib.crc32(content), len(compressed), len(content))
+    struct.pack_into('<H', header, 26, 5)
+    (tmp_path / 'truncated.zip').write_bytes(bytes(header) + b'entry' + compressed)
     member = Member('entry', len(compressed), len(content), 0, zlib.crc32(content), 8)
     with pytest.raises(SourceIntegrityError, match='DEFLATE truncado'):
         fetch_member(LocalTransport(tmp_path), 'truncated.zip', member)
@@ -100,6 +104,9 @@ def test_decompression_stops_at_the_declared_size(tmp_path):
         zf.writestr('zeros.csv', b'\x00' * 5_000_000, compress_type=zipfile.ZIP_DEFLATED)
     transport = LocalTransport(tmp_path)
     member = forge(list_members(transport, path.name, path.stat().st_size)[0], uncompressed_size=10)
+    forged_header = bytearray(path.read_bytes())
+    struct.pack_into('<I', forged_header, 22, 10)
+    path.write_bytes(forged_header)
     tracemalloc.start()
     try:
         with pytest.raises(SourceIntegrityError, match='além dos 10 bytes'):
@@ -128,3 +135,30 @@ def test_zip64_member_is_refused(tmp_path, offset):
     path.write_bytes(bytes(data))
     with pytest.raises(SourceIntegrityError, match='ZIP64'):
         list_members(LocalTransport(tmp_path), path.name, len(data))
+
+
+@pytest.mark.parametrize(
+    ('stored', 'marked'),
+    [('município.csv'.encode(), True), ('município.csv'.encode('cp437'), False)],
+    ids=['utf-8 com a marca', 'cp437 sem a marca'],
+)
+def test_nome_acentuado_e_lido_com_e_sem_a_marca_de_utf8(tmp_path, stored, marked):
+    path = tmp_path / 'acento.zip'
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr('município.csv' if marked else 'munic?pio.csv', b'410690;CURITIBA')
+    if not marked:  # o zipfile só grava nome acentuado em UTF-8; o byte CP437 entra nos dois cabeçalhos
+        path.write_bytes(path.read_bytes().replace(b'munic?pio.csv', stored))
+    assert path.read_bytes().count(stored) == 2
+    transport = LocalTransport(tmp_path)
+    (member,) = list_members(transport, path.name, path.stat().st_size)
+    assert member.name == zipfile.ZipFile(path).namelist()[0] == 'município.csv'
+    assert fetch_member(transport, path.name, member) == b'410690;CURITIBA'
+
+
+def test_nome_marcado_como_utf8_mas_invalido_e_recusado(tmp_path):
+    path = tmp_path / 'invalido.zip'
+    with zipfile.ZipFile(path, 'w') as zf:
+        zf.writestr('município.csv', b'x')
+    path.write_bytes(path.read_bytes().replace('í'.encode(), b'\xff\xff'))
+    with pytest.raises(SourceIntegrityError, match='codificação inválida'):
+        list_members(LocalTransport(tmp_path), path.name, path.stat().st_size)
