@@ -145,6 +145,31 @@ com origem `H`: a reconferência da edição oficial permanece pendente por aces
 Matriz integrada de todos os consumidores, tag e rastreio de adoção permanecem
 pendentes. Nenhum indicador publicado foi recalculado nesta entrega.
 
+### Como um especialista adota
+
+1. Declare um `DatasetSpec` por conjunto de dados, a partir do leiaute oficial da
+   fonte: grão, chave candidata, medidas e, em cada coluna, tipo, tamanho, domínio,
+   papel, classificação de dado pessoal e a origem do campo.
+2. Gere o dicionário com `render_dictionary` ou com o comando `generate`, e versione
+   os dois arquivos no mesmo commit.
+3. No CI, rode `check` contra uma fixture pequena. No computador que tem o arquivo
+   real, rode `check --dbf original.dbc`.
+4. Meça preenchimento, cardinalidade e unicidade com `profile_rows` no arquivo real.
+   O padrão para em um milhão de linhas; informe `max_rows` para arquivos maiores.
+5. Entregue o schema à central, que gera a matriz de barramento com todos.
+
+Mudou o leiaute? Mude o schema e gere de novo. O dicionário nunca é editado à mão.
+
+As regras vêm do que falhou num projeto anterior com dicionário extenso:
+
+| O que acontecia | O que este modelo faz |
+|---|---|
+| O dicionário era escrito à mão a partir dos modelos do banco | O dicionário inteiro sai do schema |
+| Só rótulos e valores de domínio eram gerados, com origem | Todo campo tem origem declarada: documento, medição ou hipótese |
+| O CI só conferia se o nome da tabela aparecia; coluna nova passava sem documentação | O conferidor recusa coluna a mais, coluna a menos, tipo ou tamanho diferente e dicionário desatualizado |
+| Dado pessoal, unidade, regras de qualidade e exemplos não eram sistemáticos | São campos do schema; o modelo não guarda exemplo de valor pessoal |
+| Uma regra exigia fonte versionada, mas dependia de alguém lembrar | A referência e o SHA-256 do schema vão no documento, e o teste os confere |
+
 ## Esquema de consulta contextual (#9)
 
 `schema.QueryDatasetSpec` descreve campos lógicos de uma consulta, sem declarar
