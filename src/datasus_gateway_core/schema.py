@@ -1,7 +1,7 @@
-"""Fundação pydantic do schema declarado; parte inicial da issue #9.
+"""Contrato pydantic do schema declarado, versão 1.0, com aliases públicos estáveis.
 
-Os aliases preservam o contrato publicado em português. Geradores, perfiladores e
-conferidores compartilhados e o exemplo completo da issue #9 permanecem pendentes.
+Geradores e conferidores usam estes metadados; uma declaração não substitui
+a conferência do leiaute oficial e a medição do arquivo real.
 """
 
 from typing import Literal
@@ -34,9 +34,11 @@ class ColumnSpec(SchemaModel):
     description: str = Field(alias='descricao')
     data_type: str = Field(alias='tipo')
     size: str | None = Field(default=None, alias='tamanho')
+    decimal_places: int | None = Field(default=None, ge=0, alias='casas_decimais')
     nullability: str = Field(default='medida no perfil', alias='nulidade')
     domain: str | None = Field(default=None, alias='dominio')
     domain_origin: str | None = Field(default=None, alias='origem_dominio')
+    domain_values: tuple[str, ...] = Field(default=(), alias='valores_dominio')
     unit: str | None = Field(default=None, alias='unidade')
     rules: tuple[str, ...] = Field(default=(), alias='regras')
     role: AnalyticalRole = Field(alias='papel')
@@ -50,6 +52,7 @@ class ColumnSpec(SchemaModel):
 class DatasetSpec(SchemaModel):
     """Metadados comuns de um conjunto; especialistas podem acrescentar campos."""
 
+    contract_version: Literal['1.0'] = Field(default='1.0', alias='versao_contrato')
     id: str
     name: str = Field(alias='nome')
     source: str = Field(alias='fonte')
@@ -67,3 +70,31 @@ class DatasetSpec(SchemaModel):
     absent_dimensions: dict[str, str] = Field(default_factory=dict, alias='dimensoes_ausentes')
     prohibitions: tuple[str, ...] = Field(default=(), alias='proibicoes')
     limits: tuple[str, ...] = Field(default=(), alias='limites')
+
+
+QueryAxis = Literal['row', 'column', 'filter', 'measure']
+
+
+class QueryField(SchemaModel):
+    """Campo lógico da consulta e chave original de seu eixo, sem descritor físico."""
+
+    column_name: str = Field(min_length=1)
+    source_key: str = Field(min_length=1)
+    axis: QueryAxis
+
+
+class ObservedQueryField(SchemaModel):
+    """Somente identidade realmente observada no formulário ou contrato de consulta."""
+
+    source_key: str = Field(min_length=1)
+    axis: QueryAxis
+
+
+class QueryDatasetSpec(DatasetSpec):
+    """Schema de consulta contextual; não declara unicidade física de linhas."""
+
+    query_contract_version: Literal['query-1.0'] = 'query-1.0'
+    key_scope: Literal['query_context'] = 'query_context'
+    candidate_key: tuple[()] = Field(default=(), alias='chave_candidata')
+    context_key: tuple[str, ...] = Field(min_length=1)
+    query_fields: tuple[QueryField, ...] = Field(min_length=1)
