@@ -29,7 +29,11 @@ def test_template_has_core_tool_parity_and_immutable_tag_reference(tmp_path):
     assert output['dependency-groups'] == {'dev': shared}
     assert output['build-system'] == core['build-system']
     assert output['tool']['hatch']['build']['targets']['wheel']['packages'] == ['src/example_datasource']
-    assert any(item.endswith('.git@v0.1.0') for item in output['project']['dependencies'])
+    # O core é público: instalar por HTTPS dispensa chave no CI do especialista.
+    assert (
+        'datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0'
+        in output['project']['dependencies']
+    )
     assert (destination / '.github/workflows/verificacao.yml').read_bytes() == (
         ROOT / '.github/workflows/verificacao.yml'
     ).read_bytes()
@@ -104,3 +108,12 @@ def test_rendered_project_passes_its_actual_lint_and_format_configuration(tmp_pa
     ruff = str(ROOT / '.venv/bin/ruff')
     subprocess.run([ruff, 'check', '.'], cwd=destination, check=True, capture_output=True)
     subprocess.run([ruff, 'format', '--check', '.'], cwd=destination, check=True, capture_output=True)
+
+
+def test_rendered_project_passes_its_actual_type_configuration(tmp_path):
+    import subprocess
+
+    destination = tmp_path / 'new'
+    renderer.render_project(destination, 'example-datasource')
+    result = subprocess.run([str(ROOT / '.venv/bin/mypy')], cwd=destination, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout

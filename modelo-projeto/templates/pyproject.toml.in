@@ -5,7 +5,7 @@ description = "Especialista de dados públicos: declare aqui a responsabilidade 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "datasus-gateway-core @ git+ssh://git@github.com/jailtoncarlos/datasus-gateway-core.git@@CORE_TAG@",
+    "datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@@CORE_TAG@",
     "pydantic>=2.10,<3",
 ]
 
@@ -43,6 +43,7 @@ convention = "google"
 [tool.mypy]
 python_version = "3.12"
 strict = true
+plugins = ["pydantic.mypy"]
 files = ["src"]
 
 [[tool.mypy.overrides]]

@@ -13,7 +13,8 @@ Python 3.12, uv, hatchling, layout `src/`, ruff, mypy estrito e pytest. O core �
 fixado por tag `@CORE_TAG@` e a tag nunca deve ser movida. Este modelo não cria
 nem publica tag ou release. Não confunda o exemplo sintético com leiaute real.
 
-Depois de o responsável publicar a tag e configurar acesso SSH somente de leitura:
+O core é público e vem por `git+https`, sem chave nem token. Depois de o
+responsável publicar a tag:
 
 ```sh
 uv lock
@@ -26,14 +27,10 @@ uv run --frozen pytest
 
 O lock não é fabricado pelo renderizador: deve ser resolvido contra a tag real,
 revisado e commitado antes de habilitar a CI com `--frozen`. O template não é um
-projeto pronto para merge enquanto isso faltar. Nenhuma instalação Git+SSH em
-repositório privado foi homologada só por renderizar os arquivos.
+projeto pronto para merge enquanto isso faltar.
 
-O workflow é uma cópia conferida do core; reuso por `workflow_call`/tag continua
-pendente de prova de acesso. Configure autenticação do runner por canal de
-segredos/agent externo, nunca gravando valores em arquivos ou exemplos. Se a
-política não permitir o acesso, pare a instalação e registre o bloqueio; não
-substitua silenciosamente a referência por uma branch flutuante.
+O workflow é uma cópia do que o core usa, e um teste do core acusa qualquer
+diferença. Não troque a tag por uma branch: ela muda sem aviso.
 
 Schema e modelos vêm de pydantic 2 pelo core. `scripts/export_dictionary.py`
 exige uma tag contendo o gerador da core#9; caso contrário a importação falha de
@@ -42,8 +39,8 @@ descritores reais/fixture sintética. Medição e tabela de referência têm ori
 versão próprias; o modelo não escolhe regras clínicas.
 
 Testes que consultam fonte real levam `network` e ficam fora da suíte padrão.
-Nulo não vira zero. Contagens de 1 a 4 exigem supressão complementar. Saídas de
-estudo não são autorização para publicação.
+Nulo não vira zero. O tratamento de contagens pequenas segue a regra vigente do
+public-data-analytics. Saída de estudo não é autorização para publicar.
 
 ## Rastreabilidade
 

@@ -48,9 +48,9 @@ A pasta [modelo-projeto](modelo-projeto/README.md) renderiza um especialista
 Python 3.12/uv/hatchling/src com ferramentas e workflow conferidos contra o core.
 A decisão de localização e seus limites estão no [ADR 0002](docs/adr/0002-modelo-projeto.md).
 A renderização não sobrescreve projeto existente, não consulta rede e não inventa
-`uv.lock`. Tag imutável, resolução do lock, acesso Git+SSH privado e aplicação em
-projeto vazio continuam pendentes; este modelo é uma entrega parcial, não prova
-de instalação ou CI do consumidor. Nenhuma tag/release foi criada.
+`uv.lock`. O projeto gerado passa em ruff e mypy com a configuração que recebe. A
+resolução do lock espera a tag do core, e a aplicação em projeto vazio ainda não foi
+feita.
 
 ## Testes
 
