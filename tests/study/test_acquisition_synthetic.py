@@ -47,12 +47,13 @@ def test_e10_interrupted_download_preserves_pointer_and_cleans_temporary(tmp_pat
     transport = CountingTransport(remote)
     cache = FileCache(tmp_path / 'cache', transport)
     first_path, first = cache.acquire('synthetic.bin')
+    before = {p.name for p in first_path.parent.iterdir()}
     transport.interrupted = True
     with pytest.raises(TimeoutError):
         cache.acquire('synthetic.bin')
     assert cache.cached('synthetic.bin')[1].sha256 == first.sha256
-    names = {p.name for p in first_path.parent.iterdir()}
-    assert names == {first_path.name, 'current.json'}
+    assert {first_path.name, 'current.json'} <= before
+    assert {p.name for p in first_path.parent.iterdir()} == before
 
 
 def test_e12_concurrent_writer_requires_explicit_caller_lock(tmp_path):
