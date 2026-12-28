@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 packages = ["src/datasus_gateway_core"]
 
 [dependency-groups]
-dev = ["mypy>=1.13,<2", "pytest>=8,<10", "ruff>=0.12,<1"]
+dev = ["mypy>=1.13,<2", "pytest>=8,<10", "ruff>=0.12,<1", "jsonschema>=4.23,<5"]
 
 [tool.ruff]
 target-version = "py312"

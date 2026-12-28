@@ -95,6 +95,91 @@ uv run pytest -m network # consulta o FTP real do DATASUS
 
 Na versão 0.2, extrair esse código do sia-sus-datasource com os testes que o cobrem, publicar uma primeira versão por tag e fazer o sia-sus-datasource e o sih-sus-datasource usarem essa versão. O sim-sus-datasource já nasce usando o pacote, e o cnes-datasource adota numa etapa posterior.
 
+## Mecanismo de domínios versionados (#11)
+
+`datasus_gateway_core.domains` fornece modelos pydantic 2 para tabela/edição de
+referência e `Standardizer` para normalização local por lookup. Esta é uma
+**entrega parcial do mecanismo**, sem tabelas oficiais fabricadas. Produção
+recusa qualquer referência não aprovada; hipóteses só funcionam com `study=True`.
+Ver [referências pendentes](src/datasus_gateway_core/references/README.md) e
+[ADR 0003](docs/adr/0003-dominios-versionados.md).
+
+- Município de 6 para 7 dígitos vem do código de 7 da tabela fixada, sem adivinhação.
+- UF, sexo, raça/cor, CID-10, CNES, SIGTAP e instrumento usam códigos/aliases da
+  edição fornecida. Rótulos Unicode são texto decodificado pelo adaptador; bytes
+  de códigos são ASCII, sem inferir codificação. Zero é preservado quando está
+  no domínio, nunca usado para preencher ausência.
+- SIGTAP exige competência exata; não busca outra versão para fazer o valor passar.
+- CBO percorre os cinco níveis/pais declarados. Faixas etárias são intervalos da
+  referência e não há corte de PCDT inventado no código.
+- Datas usam formato explícito; idade é em anos completos na data do evento,
+  com objetos date (não timestamps). Aniversário de 29/02 em ano não bissexto
+  exige política explícita (`feb28`/`mar1`) fixada no padrão e incluída em seu hash;
+  não há escolha clínica implícita. Ausência e valor inválido têm resultados distintos.
+
+`read_standard(path)` lê um artefato local versionado, sem serviço em runtime.
+`verify_source_blob(table, path)` confere o original por hash, sem aprová-lo.
+`standardizer.metadata()` identifica a mesma combinação de tabelas usada nos
+índices, para o adaptador registrar no contrato Silver apropriado. Não escreve
+manifestos de outro contrato nem altera número já publicado.
+
+**Ainda não há:** tabelas oficiais por dimensão, vocabulário dos estados de ingestão
+e integração com os especialistas. Os testes usam só tabelas sintéticas.
+
+### Como adotar o padrão
+
+1. Fixe a versão do core e o arquivo do padrão (`DomainStandard` em JSON) usados pela
+   sua Silver. Leia-o com `read_standard(path)`.
+2. Confira o original de cada tabela com `verify_source_blob(table, path)`.
+3. Crie um `Standardizer(standard)` e passe cada código por
+   `normalize(dimensao, valor, competence=...)`. Ausência volta como `None`, e código
+   fora da tabela gera erro. Não troque o erro por nulo nem por zero.
+4. Converta datas com `normalize_iso_date` e calcule a idade com
+   `standardizer.age_at_event(nascimento, evento)`.
+5. Grave `standardizer.metadata()` no manifesto da Silver. É o que diz com qual
+   edição cada linha foi padronizada.
+6. Declare a tabela com `SilverTableSpec` e gere o contrato com `render_odcs_json`.
+
+### Como mudar uma tabela de referência
+
+1. Acrescente a edição nova, com origem, versão, data e hashes. Não altere a anterior.
+2. Publique um `DomainStandard` com `standard_version` novo. Código retirado ou com
+   outro sentido pede versão principal nova e o mapeamento do antigo para o novo.
+3. Lance uma versão nova do core. Quem está fixado na anterior continua lendo a
+   edição antiga, com o mesmo resultado.
+4. Cada especialista atualiza quando puder, regrava a Silver e registra a versão nova
+   no manifesto. Compare as contagens das duas edições antes de trocar.
+
+## Contratos Silver e glossário (#11)
+
+`datasus_gateway_core.contracts` exporta uma declaração Silver explícita para
+ODCS **v3.1.0**. `SilverTableSpec`/`SilverColumnSpec` especializam os modelos
+Pydantic existentes, sem interpretar DBF como tipo SQL nem promover uma chave
+candidata a PK sem a opção explícita. `datasus_gateway_core.glossary` exporta
+termos **Draft** no CSV de quinze headers do OpenMetadata **2.1.0-release**,
+commit `b12eb200c9377e5a340b51dac4a68c82c7fb8d46`.
+
+```sh
+uv run python scripts/export_contract_examples.py
+uv run python scripts/export_contract_examples.py --check
+```
+
+A fonte única é `examples/contracts_v1.py`; as saídas versionadas ficam em
+`docs/contracts/v1/`. São somente metadados sintéticos/H, sem registros, domínios
+normativos ou aprovação clínica. Oráculos públicos/licenças/NOTICE e hashes
+estão em `tests/contracts/`. O validador JSON Schema é dependência de desenvolvimento,
+não do runtime de exportação.
+
+Domínios/regras livres/proibições e classificação pessoal são preservados com
+seu alcance declarado: custom properties não equivalem a regras executadas no
+OM. `require_native_rules=True` recusa restrições sem representação estruturada no ODCS.
+No perfil Draft, `related_terms` deve ser vazio: o importador OM exige destinos
+Approved, aprovação que este gerador não inventa. O glossário raiz deve existir
+previamente com namespace igual a `GlossarySpec.name`; pais usam FQN explícito.
+Não são criadas tags/identidades do catálogo, nem exemplos de valores pessoais.
+Consulte o [ADR e os limites do perfil](docs/adr/0003-dominios-versionados.md).
+Ainda não houve importação no OpenMetadata nem aprovação dos termos.
+
 ## Rastreabilidade
 
 Escopo e critérios de aceite: [public-data-analytics #31](https://github.com/jailtoncarlos/public-data-analytics/issues/31), sob a [issue-âncora do ecossistema](https://github.com/jailtoncarlos/public-data-analytics/issues/1).

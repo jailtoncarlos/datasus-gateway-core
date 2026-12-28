@@ -1,0 +1,45 @@
+{
+  "openmetadata": {
+    "tag": "2.1.0-release",
+    "commit": "b12eb200c9377e5a340b51dac4a68c82c7fb8d46"
+  },
+  "oracles": [
+    {
+      "path": "odcs/v3.1.0/schema.json",
+      "version": "v3.1.0",
+      "url": "https://github.com/bitol-io/open-data-contract-standard/blob/v3.1.0/schema/odcs-json-schema-v3.1.0.json",
+      "sha256": "2cb7dd6fe43344d2233e0406438622681dc3ebadcf8f0d606a15b40c8f6752c0",
+      "license": "Apache-2.0",
+      "license_file": "odcs/LICENSE.txt"
+    },
+    {
+      "path": "openmetadata-2.1.0/glossaryCsvDocumentation.json",
+      "url": "https://github.com/open-metadata/OpenMetadata/blob/b12eb200c9377e5a340b51dac4a68c82c7fb8d46/openmetadata-service/src/main/resources/json/data/glossary/glossaryCsvDocumentation.json",
+      "sha256": "fd1067fb3b20c3e0b5bf492644d842edb6ddfcad928508a7a9f0b69ec75dcfa3",
+      "license": "Apache-2.0",
+      "license_file": "openmetadata-2.1.0/LICENSE"
+    }
+  ],
+  "attributions": [
+    {
+      "path": "odcs/LICENSE.txt",
+      "url": "https://github.com/bitol-io/open-data-contract-standard/blob/v3.1.0/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "openmetadata-2.1.0/LICENSE",
+      "url": "https://github.com/open-metadata/OpenMetadata/blob/b12eb200c9377e5a340b51dac4a68c82c7fb8d46/LICENSE",
+      "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+    },
+    {
+      "path": "openmetadata-2.1.0/NOTICE",
+      "url": "https://github.com/open-metadata/OpenMetadata/blob/b12eb200c9377e5a340b51dac4a68c82c7fb8d46/NOTICE",
+      "sha256": "3662406c9d8f9b338b03b170cb25a8e89743339b9b1ed0716bdbf5ebdec8b14d"
+    }
+  ],
+  "notice_check": {
+    "bitol_v3_1_0_root_notice": "absent in root directory API listing",
+    "openmetadata_2_1_0_root_notice": "included unchanged",
+    "scope": "not a legal compatibility conclusion for the Core"
+  }
+}
