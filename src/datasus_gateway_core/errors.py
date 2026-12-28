@@ -15,3 +15,7 @@ class SourceIntegrityError(GatewayError):
 
 class LayoutError(GatewayError):
     """O arquivo não tem os campos ou o formato que o chamador exige."""
+
+
+class SourceConnectionError(GatewayError):
+    """A fonte está inacessível ou interrompeu a transferência; admite nova tentativa."""
