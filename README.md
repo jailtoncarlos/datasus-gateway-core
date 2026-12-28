@@ -34,7 +34,7 @@ O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz 
 - **Cache de original** (`FileCache`): os bytes do arquivo como a fonte os entregou, gravados como `<sha256><extensão>`, com o ponteiro `current.json` escrito só depois do hash conferido. Nada nele é recalculável: perder o cache é perder a edição observada, e a leitura offline confere tamanho e hash antes de usar.
 - **Objeto derivado** (`verify_object`, `atomic_json`): o que se calcula a partir de um original (um DBF expandido, um recorte, um manifesto de lote). Pode ser refeito a partir do original, e o registro guarda caminho, tamanho e hash para conferência estrita.
 
-**Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes (public-data-analytics#19). Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
+**Quando baixar de novo.** Com `refresh=True`, `FileCache.acquire` sempre baixa. Como o original é gravado com o nome do seu hash, conteúdo igual cai no mesmo arquivo, e só o ponteiro registra a nova observação. Ele não pula o download quando `MDTM` e `SIZE` coincidem com o ponteiro atual, porque esses validadores iguais não provam que o conteúdo é o mesmo: só o hash prova, e o DATASUS já republicou o mesmo nome com outros bytes. Pular o download por esses validadores é decisão de cada gateway, que pode consultar `metadata` antes de chamar `acquire`.
 
 ## ZIP em fluxo e retomada (#8)
 
@@ -98,7 +98,19 @@ uv run pytest -m network # consulta o FTP real do DATASUS
 
 ## Evolução planejada
 
-O que falta está em issues: tabelas oficiais de domínio (#40), modelo de projeto aplicado a um repositório (#39), schema de um conjunto real (#38) e medições no FTP oficial (#36). Os especialistas trocam o commit fixado do core pela tag em cada repositório.
+O que falta está em issues:
+
+- #31: homologar a origem provisória contra o FTP oficial e registrar a adoção.
+- #33: escolher e aplicar a licença do repositório.
+- #34: arquivo DBC real nos testes e leitura do ST do CNES sem o byte final.
+- #35: auditoria comparativa com arquivos reais e decisão do parecer.
+- #36: medir no FTP oficial o download longo e a busca de membro do ZIP.
+- #37: montar o manifesto F01 fora do core, só com a proveniência.
+- #38: schema de um conjunto real e matriz de todos os especialistas.
+- #39: fixar o modelo de projeto na tag e aplicá-lo a um repositório.
+- #40: tabelas oficiais de domínio, glossário real e uso na Silver.
+
+Os especialistas trocam o commit fixado do core pela tag em cada repositório.
 
 ## Mecanismo de domínios versionados (#11)
 
@@ -187,7 +199,7 @@ Ainda não houve importação no OpenMetadata nem aprovação dos termos.
 
 ## Rastreabilidade
 
-Escopo e critérios de aceite: [public-data-analytics #31](https://github.com/jailtoncarlos/public-data-analytics/issues/31), sob a [issue-âncora do ecossistema](https://github.com/jailtoncarlos/public-data-analytics/issues/1).
+Critérios de aceite da versão: [#6](https://github.com/jailtoncarlos/datasus-gateway-core/issues/6). O que falta: [issues abertas](https://github.com/jailtoncarlos/datasus-gateway-core/issues).
 
 ## Schema, dicionário e perfil (#9)
 
