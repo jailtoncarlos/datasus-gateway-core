@@ -249,3 +249,30 @@ abre revisão do uso; não se transforma divergência em confirmação automáti
 Evite downloads repetidos e desnecessários: armazenamento e tráfego têm custo
 para o mantenedor. Não há contorno de bloqueio, captcha, autenticação ou política
 de rede. Testes reais ficam com `network`, fora da suíte padrão.
+
+## Integridade física do DBF (#3)
+
+Antes de entregar qualquer registro, `read_dbf` confere o terminador do cabeçalho
+e exige a área física declarada: `header_size + numrecords * record_size` bytes.
+O byte EOF final é opcional. `read_dbf` tolera bytes além dele; `read_dbc` recusa
+o DBF expandido com mais de um byte além do declarado. Registros excluídos ocupam a mesma área física,
+mesmo sem aparecer na saída. Contar dicionários não basta: o parser pode produzir
+um dicionário parcial quando o último registro está incompleto. A verificação
+de contagem permanece como defesa adicional. Bytes crus, projeção, memo e teto
+de expansão DBC conservam seus contratos anteriores. Os testes novos são
+sintéticos; não atendem à fixture real exigida no CA-05 da #3.
+
+O terminador (0x0D) precisa estar no último byte do cabeçalho. No Visual FoxPro
+(versões 0x30, 0x31 e 0x32), ele também pode vir antes dos 263 bytes de vínculo
+com o banco, como na família ABO do SIA. Um cabeçalho com outro byte nessa posição
+é recusado por `read_dbf`, `read_dbc` e `read_dbf_field_descriptors`, com a mesma
+mensagem. É o caso do ST do CNES desde 202010, que tem 0x00 ali e que o `dbfread`
+também não lê sozinho.
+
+A largura declarada de cada registro também deve ser igual a um byte de exclusão
+mais a soma das larguras dos descritores interpretados pelo `dbfread==2.0.7`.
+A conferência ocorre antes de entregar linhas ou descritores e vale inclusive
+para tabelas sem registros. Campos C acima de 255 bytes usam o byte alto
+interpretado pelo parser; descritores de flags de nulidade também entram na soma.
+Isso não declara suporte a todas as variantes DBF: mantém a interpretação do parser
+fixado e não lê memo nem registros ao consultar apenas os descritores.
