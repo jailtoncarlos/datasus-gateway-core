@@ -83,7 +83,7 @@ def test_interrupted_download_never_leaks_prefix_into_cache(ftp, monkeypatch, tm
         if len(calls) == 1:
             raise ConnectionResetError()
 
-    monkeypatch.setattr(ftp, 'retrbinary', retr)
+    monkeypatch.setattr('datasus_gateway_core.transport._retrieve', retr)
     ftp.script = {'MDTM': '213 20261222000000', 'SIZE': '213 8'}
     path, source = FileCache(tmp_path, client).acquire('X.dbc')
     assert path.read_bytes() == b'complete'
@@ -194,7 +194,7 @@ def test_cache_ceiling_aborts_before_spooling_the_whole_source(ftp, monkeypatch,
             blocks.append(1)
             receive(b'12345678')
 
-    monkeypatch.setattr(ftp, 'retrbinary', retr)
+    monkeypatch.setattr('datasus_gateway_core.transport._retrieve', retr)
     ftp.script = {'MDTM': '213 20261222000000', 'SIZE': error_perm('502 unsupported')}
     with pytest.raises(SourceIntegrityError, match='limite'):
         FileCache(tmp_path, client, max_bytes=10).acquire('X.dbc')

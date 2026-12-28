@@ -6,11 +6,14 @@ nome permitido são do chamador.
 """
 
 import fnmatch
+import logging
 import os
 import re
+import socket
 import tempfile
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from ftplib import FTP, all_errors, error_perm
@@ -179,6 +182,43 @@ def _parse_mdtm(reply: str) -> str:
     return value
 
 
+class _ControlTimeoutError(TimeoutError):
+    """Timeout somente na resposta final após EOF limpo do canal de dados."""
+
+
+def _retrieve(ftp: FTP, command: str, receive: Callable[[bytes], None], blocksize: int) -> None:
+    ftp.voidcmd('TYPE I')
+    with ftp.transfercmd(command) as connection:
+        while block := connection.recv(blocksize):
+            receive(block)
+    try:
+        ftp.voidresp()
+    except TimeoutError as exc:
+        raise _ControlTimeoutError from exc
+
+
+def _validators(ftp: FTP, name: str) -> RemoteValidators:
+    values: dict[str, str | int | None] = {'modified': None, 'size': None}
+    ftp.voidcmd('TYPE I')
+    for key, command in (('modified', f'MDTM {name}'), ('size', f'SIZE {name}')):
+        try:
+            reply = ftp.sendcmd(command)
+        except error_perm as exc:
+            if str(exc)[:3] not in UNSUPPORTED_REPLIES:
+                raise
+            continue
+        if key == 'modified':
+            values[key] = _parse_mdtm(reply)
+        else:
+            if not reply.startswith('213 '):
+                raise GatewayError(f'SIZE em formato inesperado: {reply!r}.')
+            try:
+                values[key] = int(reply[4:].strip())
+            except ValueError as exc:
+                raise GatewayError('Validador remoto inválido.') from exc
+    return RemoteValidators(values['modified'], values['size'])  # type: ignore[arg-type]
+
+
 class FtpTransport:
     """Cliente FTP anônimo restrito a um servidor e um diretório.
 
@@ -226,6 +266,12 @@ class FtpTransport:
     def _connect(self) -> FTP:
         ftp = FTP(self.host, timeout=self.timeout)
         try:
+            if ftp.sock is not None:
+                ftp.sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                for option, value in (('TCP_KEEPIDLE', 60), ('TCP_KEEPINTVL', 15), ('TCP_KEEPCNT', 4)):
+                    if (number := getattr(socket, option, None)) is not None:
+                        with suppress(OSError):  # Ajustes opcionais dependem do sistema.
+                            ftp.sock.setsockopt(socket.IPPROTO_TCP, number, value)
             ftp.login()
             try:
                 ftp.cwd(self.directory)
@@ -298,7 +344,21 @@ class FtpTransport:
                 try:
                     with self._connect() as ftp:
                         try:
-                            ftp.retrbinary(f'RETR {name}', store, blocksize=BLOCK_SIZE)
+                            before = _validators(ftp, name)
+                            try:
+                                _retrieve(ftp, f'RETR {name}', store, BLOCK_SIZE)
+                            except _ControlTimeoutError:
+                                ftp.close()
+                                if before.size is None or before.modified is None or total != before.size:
+                                    raise
+                                after = self._metadata_once(name)
+                                if before != after:
+                                    raise SourceIntegrityError('A edição FTP mudou durante a transferência.') from None
+                                logging.getLogger(__name__).warning(
+                                    'Resposta final FTP expirou após EOF limpo; SIZE e MDTM estáveis conferidos.'
+                                )
+                            if before.size is not None and total != before.size:
+                                raise SourceIntegrityError('Transferência FTP com tamanho diferente de SIZE.')
                         except error_perm as exc:
                             if (missing := self._absent(ftp, name, exc)) is not None:
                                 raise missing from exc
@@ -324,28 +384,13 @@ class FtpTransport:
         que não equivale a fonte estável. Outros erros sobem.
         """
         check_name(name, self.allowed)
-        values: dict[str, str | int | None] = {'modified': None, 'size': None}
         try:
             with self._connect() as ftp:
-                ftp.voidcmd('TYPE I')
-                for key, command in (('modified', f'MDTM {name}'), ('size', f'SIZE {name}')):
-                    try:
-                        reply = ftp.sendcmd(command)
-                    except error_perm as exc:
-                        if str(exc)[:3] not in UNSUPPORTED_REPLIES:
-                            raise
-                        continue
-                    if key == 'modified':
-                        values[key] = _parse_mdtm(reply)
-                    else:
-                        if not reply.startswith('213 '):
-                            raise GatewayError(f'SIZE em formato inesperado: {reply!r}.')
-                        values[key] = int(reply[4:].strip())
+                return _validators(ftp, name)
         except all_errors as exc:
             raise SourceConnectionError('A fonte não respondeu à consulta de validadores.') from exc
         except ValueError as exc:
             raise GatewayError('Validador remoto inválido.') from exc
-        return RemoteValidators(values['modified'], values['size'])  # type: ignore[arg-type]
 
     def metadata(self, name: str) -> RemoteValidators:
         """Consulta validadores, repetindo somente falha de conexão."""
