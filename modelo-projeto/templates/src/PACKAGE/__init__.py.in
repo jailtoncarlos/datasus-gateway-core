@@ -1,0 +1,3 @@
+"""Especialista de dados públicos, sem regras clínicas implícitas."""
+
+__version__ = '0.1.0'

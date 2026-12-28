@@ -1,0 +1,51 @@
+# @PROJECT@
+
+## Responsabilidade
+
+Declare a fonte, o grão e as camadas de responsabilidade deste especialista.
+Transporte, cache, DBC/DBF e proveniência pertencem ao core. Não publique Gold
+sem conferir o lote com o oficial e chamar o portão do core. Não registre dado
+de pessoa, credencial ou microdado em código, fixture, documento ou log.
+
+## Uso
+
+Python 3.12, uv, hatchling, layout `src/`, ruff, mypy estrito e pytest. O core é
+fixado por tag `@CORE_TAG@` e a tag nunca deve ser movida. Este modelo não cria
+nem publica tag ou release. Não confunda o exemplo sintético com leiaute real.
+
+O core é público e vem por `git+https`, sem chave nem token. Depois de o
+responsável publicar a tag:
+
+```sh
+uv lock
+uv sync --frozen --group dev
+uv run --frozen ruff check
+uv run --frozen ruff format --check
+uv run --frozen mypy
+uv run --frozen pytest
+```
+
+O lock não é fabricado pelo renderizador: deve ser resolvido contra a tag real,
+revisado e commitado antes de habilitar a CI com `--frozen`. O template não é um
+projeto pronto para merge enquanto isso faltar.
+
+O workflow é uma cópia do que o core usa, e um teste do core acusa qualquer
+diferença. Não troque a tag por uma branch: ela muda sem aviso.
+
+Schema e modelos vêm de pydantic 2 pelo core. `scripts/export_dictionary.py`
+exige uma tag contendo o gerador da core#9; caso contrário a importação falha de
+forma explícita. Gere o dicionário, versione-o e acrescente sua conferência com
+descritores reais/fixture sintética. Medição e tabela de referência têm origem e
+versão próprias; o modelo não escolhe regras clínicas.
+
+Testes que consultam fonte real levam `network` e ficam fora da suíte padrão.
+Nulo não vira zero. O tratamento de contagens pequenas segue a regra vigente do
+public-data-analytics. Saída de estudo não é autorização para publicar.
+
+## Rastreabilidade
+
+Registre aqui a issue, o leiaute oficial versionado, a versão do core/tag e os
+limites reais de homologação. Para projeto existente, migre ferramentas sem
+refazer trabalho já entregue ou apagar código do usuário. Remova ferramentas
+anteriores apenas após equivalência demonstrada; preserve aliases públicos
+quando mudar o nome interno do pacote.

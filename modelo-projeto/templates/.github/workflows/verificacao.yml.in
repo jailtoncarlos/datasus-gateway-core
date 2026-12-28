@@ -1,0 +1,46 @@
+name: Verificação
+
+# Lint, tipos e testes em todo PR e na main. O teste marcado `network`, que consulta
+# o FTP real do DATASUS, fica fora: o `addopts` do pyproject o exclui por padrão, e
+# ele roda só quando pedido (`uv run pytest -m network`).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: ruff, mypy e pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # --frozen: o lock manda. Resolver de novo no CI compararia um código com
+      # dependências que ninguém executou localmente.
+      - name: Instalar dependências
+        run: uv sync --frozen --group dev
+
+      - name: Lint
+        run: uv run --frozen ruff check
+
+      - name: Formatação
+        run: uv run --frozen ruff format --check
+
+      - name: Tipos
+        run: uv run --frozen mypy
+
+      - name: Testes (sem rede)
+        run: uv run --frozen pytest
