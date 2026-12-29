@@ -1,6 +1,6 @@
 [project]
 name = "datasus-gateway-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Aquisição comum dos dados públicos do DATASUS: transporte FTP, leitura DBC/DBF, armazenamento por hash e proveniência."
 readme = "README.md"
 requires-python = ">=3.12"

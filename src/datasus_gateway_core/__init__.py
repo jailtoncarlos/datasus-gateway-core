@@ -51,7 +51,7 @@ from datasus_gateway_core.zipremote import (
     plan_members,
 )
 
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 
 __all__ = [
     'DEFAULT_MAX_DBF_BYTES',

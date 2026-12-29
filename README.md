@@ -25,11 +25,11 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `https`, `sources`, `confirm` | origem provisória por HTTPS quando o FTP oficial cai, e a confirmação posterior contra o FTP | próprio do core |
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
-| `object_storage` (depois da v0.1.0) | armazenamento das camadas em pasta local ou S3, com a mesma interface e as mesmas chaves | próprio do core |
-| `manifest` (depois da v0.1.0) | contrato do manifesto Bronze: modelos v1 e v2, JSON Schema, identidade da edição e conferência; conferência das partes da Silver e da Gold | `contracts.py` e `bronze.py` da central |
-| `tabular` (depois da v0.1.0) | gravação em Parquet com o escritor fixado e digest lógico das linhas | próprio do core |
-| `settings` (depois da v0.1.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
-| `checks` (depois da v0.1.0) | checagens que cada repositório roda na própria CI | próprio do core |
+| `object_storage` (v0.2.0) | armazenamento das camadas em pasta local ou S3, com a mesma interface e as mesmas chaves | próprio do core |
+| `manifest` (v0.2.0) | contrato do manifesto Bronze: modelos v1 e v2, JSON Schema, identidade da edição e conferência; conferência das partes da Silver e da Gold | `contracts.py` e `bronze.py` da central |
+| `tabular` (v0.2.0) | gravação em Parquet com o escritor fixado e digest lógico das linhas | próprio do core |
+| `settings` (v0.2.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
+| `checks` (v0.2.0) | checagens que cada repositório roda na própria CI | próprio do core |
 | `errors` | erros que separam falha de conexão, arquivo ausente, integridade e leiaute | próprio do core |
 
 O pacote define o contrato do manifesto Bronze e não monta nenhum: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
@@ -78,7 +78,7 @@ aceitos são stored e deflate, sem ZIP64.
 Por tag, sem índice de pacotes:
 
 ```toml
-dependencies = ["datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
+dependencies = ["datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.2.0"]
 ```
 
 Versão em SemVer. Uma tag publicada nunca é movida.
