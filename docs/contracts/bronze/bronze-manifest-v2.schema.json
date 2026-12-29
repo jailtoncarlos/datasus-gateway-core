@@ -56,6 +56,7 @@
       "type": "object"
     },
     "Extent": {
+      "maxLength": 17,
       "pattern": "^(uf|nacional|municipio-[0-9]{7})$",
       "type": "string"
     },
@@ -415,7 +416,7 @@
           }
         }
       ],
-      "description": "Recorte v2: o período é um mês (`AAAAMM`) ou um ano (`AAAA`), conforme o arquivo da fonte.\n\n`uf` é a abrangência do arquivo; `BR` é o arquivo nacional, que não se soma com os das UFs.\n`escopo` é a parte do arquivo que entrou: `uf` (inteiro de uma UF), `nacional` (inteiro do país,\ncom `uf` igual a `BR`) ou `municipio-<código IBGE de 7 dígitos>` (só um município da `uf`).\n`periodo_parcial` marca o período que a fonte ainda não fechou, como o ano corrente.\n`situacao` só existe para a fonte que publica a mesma edição como preliminar e depois definitiva (SIM).",
+      "description": "Recorte v2: o período é um mês (`AAAAMM`) ou um ano (`AAAA`), conforme o arquivo da fonte.\n\n`uf` é a abrangência do arquivo: uma das 27 UFs ou `BR`, o arquivo nacional, que não se soma com os delas.\n`escopo` é a parte do arquivo que entrou: `uf` (inteiro de uma UF), `nacional` (inteiro do país,\ncom `uf` igual a `BR`) ou `municipio-<código IBGE de 7 dígitos>` (só um município da `uf`).\n`periodo_parcial` marca o período que a fonte ainda não fechou, como o ano corrente.\n`situacao` só existe para a fonte que publica a mesma edição como preliminar e depois definitiva (SIM).",
       "properties": {
         "fonte": {
           "$ref": "#/$defs/Token"
@@ -424,8 +425,7 @@
           "$ref": "#/$defs/Token"
         },
         "uf": {
-          "pattern": "^[A-Z]{2}$",
-          "type": "string"
+          "$ref": "#/$defs/Uf"
         },
         "escopo": {
           "$ref": "#/$defs/Extent"
@@ -510,6 +510,39 @@
     "Token": {
       "minLength": 1,
       "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+      "type": "string"
+    },
+    "Uf": {
+      "enum": [
+        "BR",
+        "AC",
+        "AL",
+        "AM",
+        "AP",
+        "BA",
+        "CE",
+        "DF",
+        "ES",
+        "GO",
+        "MA",
+        "MG",
+        "MS",
+        "MT",
+        "PA",
+        "PB",
+        "PE",
+        "PI",
+        "PR",
+        "RJ",
+        "RN",
+        "RO",
+        "RR",
+        "RS",
+        "SC",
+        "SE",
+        "SP",
+        "TO"
+      ],
       "type": "string"
     },
     "Year": {

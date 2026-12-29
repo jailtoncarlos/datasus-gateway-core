@@ -262,11 +262,28 @@ def test_v2_refuses_an_extent_that_does_not_match_the_state(uf, extent):
 
 @pytest.mark.parametrize(
     'extent',
-    ['residencia', 'definitivo', 'UF', 'municipio', 'municipio-410690', 'municipio-41069021', 'municipio-9999999'],
+    [
+        'residencia',
+        'definitivo',
+        'UF',
+        'municipio',
+        'municipio-410690',
+        'municipio-41069021',
+        'municipio-9999999',
+        'municipio-4106902\n',
+        'uf\n',
+    ],
 )
 def test_v2_refuses_any_other_extent(extent):
     manifest = bronze('2.0', escopo=extent)
     assert 'recorte.escopo' in refusal(manifest)
+    assert not _schema_accepts(manifest)
+
+
+@pytest.mark.parametrize('uf', ['XX', 'ZZ', 'pr', 'PR\n', 'P', 'PRR', ''])
+def test_v2_refuses_what_is_not_a_state(uf):
+    manifest = bronze('2.0', uf=uf, escopo='uf')
+    assert 'recorte.uf' in refusal(manifest)
     assert not _schema_accepts(manifest)
 
 

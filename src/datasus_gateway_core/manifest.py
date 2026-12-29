@@ -68,7 +68,12 @@ type Sha256 = Annotated[str, Field(min_length=64, max_length=64, pattern=r'^[0-9
 type Period = Annotated[str, Field(min_length=6, max_length=6, pattern=r'^[0-9]{4}(0[1-9]|1[0-2])$')]
 type Text = Annotated[str, Field(min_length=1)]
 type Year = Annotated[str, Field(min_length=4, max_length=4, pattern=r'^[0-9]{4}$')]
-type Extent = Annotated[str, Field(pattern=r'^(uf|nacional|municipio-[0-9]{7})$')]
+type Extent = Annotated[str, Field(max_length=17, pattern=r'^(uf|nacional|municipio-[0-9]{7})$')]
+type Uf = Literal[
+    'BR',
+    'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+    'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+]  # fmt: skip
 
 # Os dois primeiros dígitos do código IBGE do município dizem a UF.
 _IBGE_UF = {
@@ -110,7 +115,7 @@ class Scope(ContractModel):
 class ScopeV2(ContractModel):
     """Recorte v2: o período é um mês (`AAAAMM`) ou um ano (`AAAA`), conforme o arquivo da fonte.
 
-    `uf` é a abrangência do arquivo; `BR` é o arquivo nacional, que não se soma com os das UFs.
+    `uf` é a abrangência do arquivo: uma das 27 UFs ou `BR`, o arquivo nacional, que não se soma com os delas.
     `escopo` é a parte do arquivo que entrou: `uf` (inteiro de uma UF), `nacional` (inteiro do país,
     com `uf` igual a `BR`) ou `municipio-<código IBGE de 7 dígitos>` (só um município da `uf`).
     `periodo_parcial` marca o período que a fonte ainda não fechou, como o ano corrente.
@@ -121,7 +126,7 @@ class ScopeV2(ContractModel):
 
     fonte: Token
     familia: Token
-    uf: Annotated[str, Field(pattern=r'^[A-Z]{2}$')]
+    uf: Uf
     escopo: Extent
     eixo_temporal: Literal['referencia', 'processamento', 'atendimento', 'diagnostico', 'obito']
     competencia: Period | Year
