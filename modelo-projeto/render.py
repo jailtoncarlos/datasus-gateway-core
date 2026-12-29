@@ -8,10 +8,12 @@ from pathlib import Path
 _PROJECT = re.compile(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*')
 _PACKAGE = re.compile(r'[a-z][a-z0-9_]{0,63}')
 _TAG = re.compile(r'v[0-9]+\.[0-9]+\.[0-9]+')
+# Avança junto com a tag do core: o projeto novo nasce na última publicada.
+CORE_TAG = 'v0.2.0'
 
 
 def render_project(
-    destination: Path, project: str, *, package: str | None = None, core_tag: str = 'v0.1.0'
+    destination: Path, project: str, *, package: str | None = None, core_tag: str = CORE_TAG
 ) -> tuple[Path, ...]:
     """Cria somente uma pasta nova/vazia com nomes validados e tag explícita.
 
@@ -55,7 +57,7 @@ def main() -> None:
     parser.add_argument('project')
     parser.add_argument('destination', type=Path)
     parser.add_argument('--package')
-    parser.add_argument('--core-tag', default='v0.1.0')
+    parser.add_argument('--core-tag', default=CORE_TAG)
     args = parser.parse_args()
     render_project(args.destination, args.project, package=args.package, core_tag=args.core_tag)
     print('Modelo renderizado; lock, instalação por tag e aceite continuam pendentes.')
