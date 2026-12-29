@@ -125,3 +125,71 @@ def test_command_line_reports_and_exits_with_one(tmp_path):
 
 def test_the_core_passes_its_own_settings_check():
     assert run_checks(Path(__file__).resolve().parents[1], ['configuracao']) == []
+
+
+@pytest.mark.parametrize(
+    ('text', 'reason'),
+    [
+        ("open('x', 'w')", '`open`'),
+        ("open('x', mode='ab')", '`open`'),
+        ("open('x', modo)", 'só se conhece ao rodar'),
+        ("path.open('wb')", '`open`'),
+        ("path.open(mode='r+')", '`open`'),
+        ("gzip.open('x', 'wt')", '`open`'),
+        ("path.write_text('a')", '`write_text`'),
+        ("path.write_bytes(b'a')", '`write_bytes`'),
+        ('import shutil\nshutil.copyfile(a, b)', '`shutil.copyfile`'),
+        ('import shutil as s\ns.move(a, b)', '`shutil.move`'),
+        ('from shutil import copy2 as c\nc(a, b)', '`shutil.copy2`'),
+        ('os.replace(a, b)', '`rename`'),
+        ('temporario.replace(destino)', '`rename`'),
+        ('temporario.rename(destino)', '`rename`'),
+        ('from datasus_gateway_core import atomic_json', 'cache de originais'),
+        ('import boto3', 'cliente S3'),
+        ('from botocore.client import Config', 'cliente S3'),
+    ],
+)
+def test_direct_write_is_refused(project, text, reason):
+    (finding,) = project({'src/pacote/publicar.py': text + '\n'}, 'gravacao')
+    assert finding.startswith(f'src/pacote/publicar.py:{text.count(chr(10)) + 1}: ') and reason in finding
+
+
+@pytest.mark.parametrize(
+    'text',
+    [
+        "open('x')",
+        "open('x', 'rb')",
+        "path.open('rb')",
+        'path.open()',
+        "storage.open('sia/raw/x')",
+        "texto.replace('a', 'b')",
+        'instante.replace(tzinfo=UTC)',
+        "tabela.rename({'a': 'b'})",
+        'tabela.rename(columns=nomes)',
+        'from datasus_gateway_core import FileCache, canonical',
+        'import shutil\nshutil.disk_usage(a)',
+        "storage.create('sia/x', b'1')",
+        "path.write_text('a')  # fora-do-destino: relatório da execução",
+        "open(\n    'x',\n    'w',  # fora-do-destino: temporário\n)",
+        'import boto3  # fora-do-destino: baixa do espelho',
+    ],
+)
+def test_reading_the_interface_and_a_declared_exception_pass(project, text):
+    assert project({'src/pacote/publicar.py': text + '\n'}, 'gravacao') == []
+
+
+def test_exception_without_a_reason_does_not_count(project):
+    assert len(project({'src/pacote/publicar.py': "path.write_text('a')  # fora-do-destino:\n"}, 'gravacao')) == 1
+
+
+def test_only_the_package_folder_is_checked_for_writes(project, tmp_path):
+    files = {
+        'tests/x.py': "path.write_text('a')\n",
+        'src/pacote/tests/x.py': "path.write_text('a')\n",
+        'scripts/x.py': "open('x', 'w')\n",
+    }
+    assert project(files, 'gravacao') == []
+    assert len(run_checks(tmp_path, ['gravacao'], 'scripts')) == 1
+    with pytest.raises(CheckError, match='--codigo'):
+        run_checks(tmp_path, ['gravacao'], 'outra')
+    assert main(['gravacao', '--raiz', str(tmp_path), '--codigo', 'scripts/']) == 1

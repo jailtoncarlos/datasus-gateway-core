@@ -19,3 +19,11 @@ class LayoutError(GatewayError):
 
 class SourceConnectionError(GatewayError):
     """A fonte está inacessível ou interrompeu a transferência; admite nova tentativa."""
+
+
+class StorageError(GatewayError):
+    """O armazenamento das camadas recusou a operação ou não respondeu."""
+
+
+class ObjectNotFoundError(StorageError, FileNotFoundError):
+    """Não há objeto com essa chave no armazenamento."""

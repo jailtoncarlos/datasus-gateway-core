@@ -25,6 +25,7 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `https`, `sources`, `confirm` | origem provisória por HTTPS quando o FTP oficial cai, e a confirmação posterior contra o FTP | próprio do core |
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
+| `object_storage` (depois da v0.1.0) | armazenamento das camadas em pasta local ou S3, com a mesma interface e as mesmas chaves | próprio do core |
 | `settings` (depois da v0.1.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
 | `checks` (depois da v0.1.0) | checagens que cada repositório roda na própria CI | próprio do core |
 | `errors` | erros que separam falha de conexão, arquivo ausente, integridade e leiaute | próprio do core |
@@ -107,15 +108,35 @@ Caminho relativo no arquivo vale a partir da pasta do arquivo. Campo desconhecid
 valor vazio e arquivo pedido que não existe são erros. O arquivo não guarda segredo:
 campo de senha, token ou chave com valor é recusado na leitura e na checagem da CI.
 
+## Armazenamento das camadas (#43)
+
+`object_storage` grava e lê raw, Silver e Gold em pasta local ou num servidor S3. O padrão
+é a pasta local, e o S3 entra só pela configuração:
+
+```python
+from datasus_gateway_core.object_storage import LayerLayout, open_storage, storage_options
+from datasus_gateway_core.settings import load_settings
+
+storage = open_storage(load_settings('sia', storage_options('sia-sus-datasource')))
+layout = LayerLayout('sia')
+storage.create(layout.original(sha256, 'dbc'), path)      # grava uma vez, nunca sobrescreve
+storage.replace(layout.current('raw', 'PR/202607'), data) # troca o ponteiro inteiro
+```
+
+O endereço do servidor S3 não leva caminho: `https://servidor/s3`, como o de um proxy, é recusado.
+
+Chaves, credencial por prefixo e como provar um servidor: [docs/armazenamento.md](docs/armazenamento.md).
+
 ## Checagens para a CI dos repositórios
 
 ```sh
-uv run python -m datasus_gateway_core.checks configuracao
+uv run python -m datasus_gateway_core.checks configuracao gravacao
 ```
 
 | Checagem | O que reprova |
 |---|---|
 | `configuracao` | `settings.yaml` e equivalentes, módulo que lê configuração com YAML e segredo com valor em TOML versionado. No `pyproject.toml`, `ruff.toml` e `uv.toml`, conta só o segredo dentro do valor. Leitor próprio de TOML passa, e YAML para outro fim também. |
+| `gravacao` | gravação direta no código do pacote: `open` para gravar, `shutil`, `write_text`, `rename`, `boto3`. O que não é da camada leva `# fora-do-destino: <motivo>` na linha. |
 
 A checagem lê os arquivos que o Git versiona, sem importar o projeto. Sai com 1 se achar
 desvio e com 2 se não houver o que conferir, para uma pasta errada não passar em silêncio.
@@ -134,7 +155,7 @@ ecossistema (#39).
 ## Testes
 
 ```sh
-uv run pytest            # sem rede
+uv run pytest            # sem rede; o S3 é um servidor de ensaio local
 uv run pytest -m network # consulta o FTP real do DATASUS
 ```
 

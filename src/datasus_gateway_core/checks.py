@@ -1,6 +1,6 @@
 """Checagens das decisões de arquitetura que cada repositório roda na própria CI.
 
-    python -m datasus_gateway_core.checks configuracao
+    python -m datasus_gateway_core.checks configuracao gravacao
 
 Sai com 0 se nada foi achado, 1 se há achado e 2 se não havia o que conferir ou o pedido é
 inválido. Um repositório vazio, ou uma pasta errada, nunca passa em silêncio.
@@ -45,17 +45,21 @@ class Project:
 
     root: Path
     files: tuple[str, ...]
+    code: str = 'src'
 
     @classmethod
-    def load(cls, root: Path) -> 'Project':
-        """Lista os arquivos do repositório; recusa pasta sem nenhum módulo Python."""
+    def load(cls, root: Path, code: str = 'src') -> 'Project':
+        """Lista os arquivos do repositório; recusa pasta sem nenhum módulo Python.
+
+        `code` é a pasta do pacote, onde vale a regra de gravação.
+        """
         root = Path(root).resolve()
         if not root.is_dir():
             raise CheckError(f'{root} não é uma pasta.')
         files = tuple(sorted(_versioned(root) or _walk(root)))
         if not any(name.endswith('.py') for name in files):
             raise CheckError(f'{root} não tem arquivo Python: nada foi conferido.')
-        return cls(root, files)
+        return cls(root, files, code.strip('/'))
 
     def modules(self) -> Iterator[tuple[str, ast.Module]]:
         """Cada módulo Python e a árvore dele."""
@@ -158,12 +162,101 @@ def _imports(node: ast.AST, *packages: str) -> int:
     return node.lineno if found else 0
 
 
-CHECKS: dict[str, Callable[[Project], list[Finding]]] = {'configuracao': check_settings}
+_CLIENTS = ('boto3', 'botocore', 'aioboto3', 's3fs')
+_SHUTIL_WRITES = frozenset({'copy', 'copy2', 'copyfile', 'copyfileobj', 'copytree', 'move'})
+_MODE = re.compile(r'[rwaxbt+U]{1,4}')
+_WAIVER = re.compile(r'#\s*fora-do-destino:\s*\S')
 
 
-def run_checks(root: Path, names: Sequence[str]) -> list[Finding]:
+def check_writes(project: Project) -> list[Finding]:
+    """O pacote só grava a camada publicada pela interface de armazenamento do core (#43).
+
+    Acusa, no código do pacote, cliente S3 direto, cópia com `shutil`, `open` para gravar,
+    `write_text`, `write_bytes`, a troca de nome que põe um temporário no lugar final e o uso
+    de `atomic_write` e `atomic_json` do core, que só servem ao cache de originais. A leitura do código não sabe para onde o caminho aponta:
+    gravação que não é da camada, como temporário ou relatório, leva na linha o comentário
+    `# fora-do-destino: <motivo>`, que o revisor lê.
+    """
+    folder = f'{project.code}/'
+    modules = [
+        (name, tree) for name, tree in project.modules() if name.startswith(folder) and 'tests' not in name.split('/')
+    ]
+    if not modules:
+        raise CheckError(f'Não há módulo Python em {folder}: informe a pasta do pacote em `--codigo`.')
+    found = []
+    for name, tree in modules:
+        lines = (project.root / name).read_text(encoding='utf-8').split('\n')
+        shutil = _shutil_names(tree)
+        for node in ast.walk(tree):
+            if line := _imports(node, *_CLIENTS):
+                reason, last = 'usa cliente S3 direto', line
+            elif isinstance(node, ast.ImportFrom) and _imports_atomic(node):
+                reason, line, last = 'usa a gravação do cache de originais', node.lineno, node.end_lineno or node.lineno
+            elif isinstance(node, ast.Call) and (reason := _direct_write(node, shutil)):
+                line, last = node.lineno, node.end_lineno or node.lineno
+            else:
+                continue
+            if not any(_WAIVER.search(text) for text in lines[line - 1 : last]):
+                found.append(Finding(name, line, f'{reason}; grave pela interface de armazenamento do core'))
+    return found
+
+
+def _imports_atomic(node: ast.ImportFrom) -> bool:
+    from_core = node.module in {'datasus_gateway_core', 'datasus_gateway_core.storage'}
+    return from_core and any(alias.name in {'atomic_write', 'atomic_json'} for alias in node.names)
+
+
+def _shutil_names(tree: ast.Module) -> dict[str, str]:
+    """Nome usado no módulo e a função do `shutil` que ele chama."""
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules = [alias.asname or alias.name for alias in node.names if alias.name == 'shutil']
+            names.update({f'{module}.{function}': function for module in modules for function in _SHUTIL_WRITES})
+        elif isinstance(node, ast.ImportFrom) and node.module == 'shutil':
+            names.update({alias.asname or alias.name: alias.name for alias in node.names})
+    return {used: function for used, function in names.items() if function in _SHUTIL_WRITES}
+
+
+def _direct_write(node: ast.Call, shutil: dict[str, str]) -> str:
+    called = ast.unparse(node.func)
+    method = node.func.attr if isinstance(node.func, ast.Attribute) else ''
+    if called in shutil:
+        return f'copia arquivo com `shutil.{shutil[called]}`'
+    if method in {'write_text', 'write_bytes'}:
+        return f'grava arquivo com `{method}`'
+    if called in {'os.replace', 'os.rename', 'os.renames', 'os.link'} or _renames_path(node, method):
+        return 'põe arquivo no lugar final com `rename`'
+    if called in {'open', 'io.open'} or method == 'open':
+        return _opens_to_write(node, method=method == 'open' and called != 'io.open')
+    return ''
+
+
+def _renames_path(node: ast.Call, method: str) -> bool:
+    """`Path.replace` tem um argumento e o de texto tem dois; `rename` de tabela recebe dicionário ou nome."""
+    single = len(node.args) == 1 and not node.keywords
+    return single and method in {'replace', 'rename', 'hardlink_to'} and not isinstance(node.args[0], ast.Dict)
+
+
+def _opens_to_write(node: ast.Call, *, method: bool) -> str:
+    """`open(caminho, modo)` ou `caminho.open(modo)`; no método, o modo pode vir em segundo."""
+    named = [keyword.value for keyword in node.keywords if keyword.arg == 'mode']
+    candidates = named or (node.args[:2] if method else node.args[1:2])
+    for mode in candidates:
+        if isinstance(mode, ast.Constant):
+            if isinstance(mode.value, str) and _MODE.fullmatch(mode.value) and set(mode.value) & set('wax+'):
+                return 'grava arquivo com `open`'
+        elif named or not method:
+            return 'abre arquivo com `open` num modo que só se conhece ao rodar'
+    return ''
+
+
+CHECKS: dict[str, Callable[[Project], list[Finding]]] = {'configuracao': check_settings, 'gravacao': check_writes}
+
+
+def run_checks(root: Path, names: Sequence[str], code: str = 'src') -> list[Finding]:
     """Roda as checagens pedidas e devolve os achados em ordem de arquivo e linha."""
-    project = Project.load(root)
+    project = Project.load(root, code)
     return sorted({finding for name in names for finding in CHECKS[name](project)})
 
 
@@ -172,9 +265,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog='python -m datasus_gateway_core.checks', description=__doc__.split('\n')[0])
     parser.add_argument('checagens', nargs='+', choices=sorted(CHECKS), help='o que conferir')
     parser.add_argument('--raiz', type=Path, default=Path(), help='pasta do repositório; o padrão é a corrente')
+    parser.add_argument('--codigo', default='src', help='pasta do pacote, para a gravação; o padrão é src')
     args = parser.parse_args(argv)
     try:
-        findings = run_checks(args.raiz, args.checagens)
+        findings = run_checks(args.raiz, args.checagens, args.codigo)
     except CheckError as exc:
         print(exc, file=sys.stderr)
         return 2
