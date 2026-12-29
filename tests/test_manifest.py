@@ -141,9 +141,11 @@ def test_edition_changes_with_what_identifies_it(change):
     [
         bronze(),
         bronze('2.0'),
-        bronze('2.0', competencia='2025', eixo_temporal='diagnostico', uf='BR'),
+        bronze('2.0', competencia='2025', eixo_temporal='diagnostico', uf='BR', escopo='nacional'),
         bronze('2.0', competencia='2024', eixo_temporal='obito', situacao='definitivo'),
-        bronze('2.0', competencia='2026', eixo_temporal='obito', situacao='preliminar', periodo_parcial=True),
+        bronze(
+            '2.0', competencia='2026', eixo_temporal='obito', situacao='preliminar', periodo_parcial=True, escopo='uf'
+        ),
     ],
 )
 def test_valid_manifest_passes_and_is_not_changed(manifest):
@@ -223,6 +225,134 @@ def test_incoherent_manifest_passes_the_schema_and_is_refused(change, reason):
     change(manifest)
     BRONZE_MODELS['1.0'].model_validate(manifest)
     assert reason in refusal(manifest)
+
+
+# --- escopo do v2: lista fechada e coerente com a UF
+
+
+def _schema_accepts(manifest):
+    schema = json.loads(json_schema('bronze-manifest-v2.schema.json'))
+    return Draft202012Validator(schema, format_checker=FORMATS).is_valid(manifest)
+
+
+@pytest.mark.parametrize(
+    ('uf', 'extent'), [('PR', 'uf'), ('BR', 'nacional'), ('PR', 'municipio-4106902'), ('DF', 'municipio-5300108')]
+)
+def test_v2_accepts_the_three_extents(uf, extent):
+    manifest = bronze('2.0', uf=uf, escopo=extent)
+    validate_bronze_manifest(manifest)
+    assert _schema_accepts(manifest)
+
+
+@pytest.mark.parametrize(
+    ('uf', 'extent'),
+    [
+        ('BR', 'uf'),
+        ('PR', 'nacional'),
+        ('SP', 'municipio-4106902'),
+        ('BR', 'municipio-4106902'),
+        ('PR', 'municipio-3400000'),
+    ],
+)
+def test_v2_refuses_an_extent_that_does_not_match_the_state(uf, extent):
+    manifest = bronze('2.0', uf=uf, escopo=extent)
+    assert 'recorte.escopo' in refusal(manifest)
+    assert not _schema_accepts(manifest)
+
+
+@pytest.mark.parametrize(
+    'extent',
+    [
+        'residencia',
+        'definitivo',
+        'UF',
+        'municipio',
+        'municipio-410690',
+        'municipio-41069021',
+        'municipio-9999999',
+        'municipio-4106902\n',
+        'uf\n',
+    ],
+)
+def test_v2_refuses_any_other_extent(extent):
+    manifest = bronze('2.0', escopo=extent)
+    assert 'recorte.escopo' in refusal(manifest)
+    assert not _schema_accepts(manifest)
+
+
+@pytest.mark.parametrize('uf', ['XX', 'ZZ', 'pr', 'PR\n', 'P', 'PRR', ''])
+def test_v2_refuses_what_is_not_a_state(uf):
+    manifest = bronze('2.0', uf=uf, escopo='uf')
+    assert 'recorte.uf' in refusal(manifest)
+    assert not _schema_accepts(manifest)
+
+
+def test_v2_accepts_one_state_per_municipality_code():
+    """Cada UF aceita `uf` e um prefixo de município; `BR` aceita só `nacional`. O schema diz o mesmo."""
+    states = [
+        'RO',
+        'AC',
+        'AM',
+        'RR',
+        'PA',
+        'AP',
+        'TO',
+        'MA',
+        'PI',
+        'CE',
+        'RN',
+        'PB',
+        'PE',
+        'AL',
+        'SE',
+        'BA',
+        'MG',
+        'ES',
+        'RJ',
+        'SP',
+        'PR',
+        'SC',
+        'RS',
+        'MS',
+        'MT',
+        'GO',
+        'DF',
+    ]
+    extents = ['uf', 'nacional', *(f'municipio-{code}00000' for code in range(10, 60))]
+    schema = json.loads(json_schema('bronze-manifest-v2.schema.json'))
+    validator = Draft202012Validator(schema, format_checker=FORMATS)
+    accepted = {}
+    for uf in ('BR', *states):
+        for extent in extents:
+            manifest = bronze('2.0', uf=uf, escopo=extent)
+            try:
+                validate_bronze_manifest(manifest)
+                accepted.setdefault(uf, []).append(extent)
+            except ManifestError:
+                assert not validator.is_valid(manifest)
+            else:
+                assert validator.is_valid(manifest)
+    assert accepted.pop('BR') == ['nacional']
+    assert {uf: (len(found), found[0]) for uf, found in accepted.items()} == dict.fromkeys(states, (2, 'uf'))
+    assert accepted['PR'][1] == 'municipio-4100000' and accepted['DF'][1] == 'municipio-5300000'
+
+
+@pytest.mark.parametrize(
+    ('scope', 'recorded'),
+    [
+        ({'escopo': 'uf'}, '216ed598a1e85a90505741145b8a863a398bff14ef2729bae84aec4bc56398ea'),
+        (
+            {'fonte': 'SIM', 'familia': 'DO', 'escopo': 'final', 'eixo_temporal': 'referencia'},
+            '268392cf798ca63216b9dc5b7182ef590055ae9e00f3f8b33613e7601b852f20',
+        ),
+        ({'uf': 'SP'}, '1afa776f1b0cc1505661d2ac7339bed1941e60a8d983cc22f27f3d197daf5865'),
+    ],
+)
+def test_v1_keeps_accepting_what_was_recorded_with_the_same_edition(scope, recorded):
+    """O v1 não ganha a lista: os valores foram calculados antes da regra e não podem mudar."""
+    manifest = bronze(**scope)
+    validate_bronze_manifest(manifest)
+    assert manifest['edicao'] == recorded
 
 
 # --- limite do módulo: só contrato
