@@ -1,0 +1,252 @@
+"""Contrato do manifesto Bronze, que cada especialista monta e entrega à central (#44).
+
+O core guarda só o contrato: os modelos, o JSON Schema gerado deles, a identidade da edição e
+a conferência do manifesto pronto. A montagem fica no especialista, que conhece o recorte, o
+leiaute e a cobertura da fonte. A ingestão e a publicação ficam na central, que também decide
+as mudanças do contrato.
+
+Há duas versões válidas ao mesmo tempo, e o manifesto diz qual usa: a v1, só com mês, e a v2,
+com mês ou ano. A versão do contrato não é a do pacote.
+
+Os modelos só validam. O que entra na identidade é o dicionário recebido: nenhum valor é
+convertido nem preenchido por padrão.
+"""
+
+import json
+import re
+import sys
+from collections.abc import Mapping
+from datetime import datetime
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic.json_schema import GenerateJsonSchema
+
+from datasus_gateway_core.errors import ManifestError
+from datasus_gateway_core.schema import SchemaModel
+from datasus_gateway_core.storage import canonical, sha256_bytes
+
+_TIMESTAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})')
+
+
+def _instant(value: str) -> str:
+    if not _TIMESTAMP.fullmatch(value) or datetime.fromisoformat(value).tzinfo is None:
+        raise ValueError('instante sem fuso ou fora do formato ISO 8601')
+    return value
+
+
+def _unique[T](items: list[T]) -> list[T]:
+    if any(item in items[:position] for position, item in enumerate(items)):
+        raise ValueError('itens repetidos')
+    return items
+
+
+def _whole(value: object) -> object:
+    """Aceita `1.0` como inteiro, como manda o JSON Schema; o resto segue estrito."""
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+_UNIQUE = AfterValidator(_unique)
+_UNIQUE_SCHEMA = {'uniqueItems': True}
+
+type Token = Annotated[str, Field(min_length=1, pattern=r'^[A-Za-z0-9_-][A-Za-z0-9._-]*$')]
+type Sha256 = Annotated[str, Field(min_length=64, max_length=64, pattern=r'^[0-9a-f]{64}$')]
+type Period = Annotated[str, Field(min_length=6, max_length=6, pattern=r'^[0-9]{4}(0[1-9]|1[0-2])$')]
+type Text = Annotated[str, Field(min_length=1)]
+type Year = Annotated[str, Field(min_length=4, max_length=4, pattern=r'^[0-9]{4}$')]
+
+
+class ContractModel(SchemaModel):
+    """Base dos contratos: a do core, mais o modo estrito."""
+
+    model_config = ConfigDict(strict=True)
+
+
+class Scope(ContractModel):
+    """Recorte: a fatia da fonte que a edição cobre."""
+
+    fonte: Token
+    familia: Token
+    uf: Annotated[str, Field(pattern=r'^[A-Z]{2}$')]
+    escopo: Token
+    eixo_temporal: Literal['referencia', 'processamento', 'atendimento']
+    competencia: Period
+
+
+class ScopeV2(ContractModel):
+    """Recorte v2: o período é um mês (`AAAAMM`) ou um ano (`AAAA`), conforme o arquivo da fonte.
+
+    `uf` é a abrangência do arquivo; `BR` é o arquivo nacional, que não se soma com os das UFs.
+    `periodo_parcial` marca o período que a fonte ainda não fechou, como o ano corrente.
+    `situacao` só existe para a fonte que publica a mesma edição como preliminar e depois definitiva (SIM).
+    """
+
+    fonte: Token
+    familia: Token
+    uf: Annotated[str, Field(pattern=r'^[A-Z]{2}$')]
+    escopo: Token
+    eixo_temporal: Literal['referencia', 'processamento', 'atendimento', 'diagnostico', 'obito']
+    competencia: Period | Year
+    periodo_parcial: bool
+    # Pode faltar, mas não pode ser `null`: o padrão só existe para a ausência e não é validado.
+    situacao: Literal['preliminar', 'definitivo'] = None  # type: ignore[assignment]
+
+
+class Coverage(ContractModel):
+    """Inventário esperado, segundo a autoridade e a revisão declaradas."""
+
+    autoridade: Text
+    revisao: Text
+    esperados: Annotated[list[Token], Field(min_length=1, json_schema_extra=_UNIQUE_SCHEMA), _UNIQUE]
+
+
+class Original(ContractModel):
+    """Uma parte original, identificada pelos bytes."""
+
+    parte: Token
+    revisao_verificada: Text
+    sha256: Sha256
+    bytes: Annotated[int, Field(ge=0), BeforeValidator(_whole)]
+
+
+class Derivative(ContractModel):
+    """Arquivo derivado e as partes de que saiu."""
+
+    nome: Token
+    sha256: Sha256
+    originais: Annotated[list[Token], Field(min_length=1, json_schema_extra=_UNIQUE_SCHEMA), _UNIQUE]
+
+
+class Specialist(ContractModel):
+    """Repositório, commit e artefato que fizeram a aquisição."""
+
+    repositorio: Text
+    commit: Annotated[str, Field(pattern=r'^[0-9a-f]{40}$')]
+    artefato_sha256: Sha256
+
+
+class Provenance(ContractModel):
+    """De onde e quando os bytes foram observados."""
+
+    origem: Text
+    observado_em: Annotated[str, Field(json_schema_extra={'format': 'date-time'}), AfterValidator(_instant)]
+    sintetico: bool
+    especialista: Specialist
+
+
+class BronzeManifest(ContractModel):
+    """Manifesto candidato Bronze v1."""
+
+    contract_version: Literal['1.0']
+    recorte: Scope
+    layout_version: Token
+    edicao: Sha256
+    # As duas listas opcionais têm padrão só para poderem faltar; `null` é recusado.
+    atendimentos_observados: Annotated[list[Period], Field(json_schema_extra=_UNIQUE_SCHEMA), _UNIQUE] = Field(
+        default_factory=list
+    )
+    cobertura: Coverage
+    originais: Annotated[list[Original], Field(min_length=1)]
+    derivados: list[Derivative] = Field(default_factory=list)
+    proveniencia: Provenance
+
+
+class BronzeManifestV2(ContractModel):
+    """Manifesto candidato Bronze v2: igual ao v1, com o recorte v2."""
+
+    contract_version: Literal['2.0']
+    recorte: ScopeV2
+    layout_version: Token
+    edicao: Sha256
+    atendimentos_observados: Annotated[list[Period], Field(json_schema_extra=_UNIQUE_SCHEMA), _UNIQUE] = Field(
+        default_factory=list
+    )
+    cobertura: Coverage
+    originais: Annotated[list[Original], Field(min_length=1)]
+    derivados: list[Derivative] = Field(default_factory=list)
+    proveniencia: Provenance
+
+
+BRONZE_MODELS: dict[str, type[BaseModel]] = {'1.0': BronzeManifest, '2.0': BronzeManifestV2}
+
+SCHEMAS: dict[str, tuple[type[BaseModel], str]] = {
+    'bronze-manifest-v1.schema.json': (BronzeManifest, 'Manifesto candidato Bronze v1'),
+    'bronze-manifest-v2.schema.json': (BronzeManifestV2, 'Manifesto candidato Bronze v2'),
+}
+
+
+def edition_id(manifest: Mapping[str, Any]) -> str:
+    """Identidade da edição: muda com o contrato, o recorte, o leiaute ou os bytes dos originais.
+
+    Não depende da ordem das partes, da tentativa nem de quando ou de onde o arquivo veio. O
+    especialista chama antes de preencher `edicao`; os outros campos já precisam estar lá.
+    """
+    parts = sorted((part['parte'], part['sha256'], part['bytes']) for part in manifest['originais'])
+    identity = {
+        'contract_version': manifest['contract_version'],
+        'recorte': manifest['recorte'],
+        'layout_version': manifest['layout_version'],
+        'originais': parts,
+    }
+    # O contrato usa o JSON canônico sem a quebra final que o core acrescenta.
+    return sha256_bytes(canonical(identity).removesuffix(b'\n'))
+
+
+def validate_bronze_manifest(manifest: object) -> None:
+    """Recusa manifesto fora do formato ou incoerente, sem alterá-lo.
+
+    O formato é o do modelo da versão declarada. A coerência é o que o JSON Schema não diz.
+
+    Raises:
+        ManifestError: Diz o campo ou a regra que falhou, sem repetir o valor.
+    """
+    if not isinstance(manifest, dict):
+        raise ManifestError('O manifesto precisa ser um objeto JSON.')
+    version = manifest.get('contract_version')
+    model = BRONZE_MODELS.get(version) if isinstance(version, str) else None
+    if model is None:
+        raise ManifestError(f'contract_version precisa ser uma destas: {", ".join(BRONZE_MODELS)}.')
+    try:
+        model.model_validate(manifest)
+    except ValidationError as exc:
+        field = '.'.join(map(str, exc.errors()[0]['loc'])) or 'manifesto'
+        # Sem encadear: a mensagem do pydantic traz o valor recebido.
+        raise ManifestError(f'Manifesto inválido em {field}.') from None
+    _check_coherence(manifest)
+
+
+def _check_coherence(manifest: dict[str, Any]) -> None:
+    coverage, parts = manifest['cobertura'], manifest['originais']
+    names = {part['parte'] for part in parts}
+    if len(names) != len(parts) or names != set(coverage['esperados']):
+        raise ManifestError('Partes repetidas, ausentes ou fora do conjunto esperado.')
+    if any(part['revisao_verificada'] != coverage['revisao'] for part in parts):
+        raise ManifestError('Originais sem evidência declarada na mesma revisão.')
+    if manifest['edicao'] != edition_id(manifest):
+        raise ManifestError('A edição não corresponde aos originais.')
+    derivatives = manifest.get('derivados', [])
+    if len({item['nome'] for item in derivatives}) != len(derivatives):
+        raise ManifestError('Derivado repetido.')
+    if any(not set(item['originais']) <= names for item in derivatives):
+        raise ManifestError('Derivado aponta para parte fora da edição.')
+
+
+class _Generator(GenerateJsonSchema):
+    """Sem título automático por campo, que só repetiria o nome em outro formato."""
+
+    def field_title_should_be_set(self, schema: Any) -> bool:  # noqa: ANN401 — assinatura do pydantic
+        return False
+
+
+def json_schema(name: str) -> str:
+    """Texto do JSON Schema gerado do modelo, como fica versionado em `docs/contracts/bronze`."""
+    model, title = SCHEMAS[name]
+    body = model.model_json_schema(schema_generator=_Generator)
+    body['title'] = title
+    return json.dumps({'$schema': GenerateJsonSchema.schema_dialect, **body}, ensure_ascii=False, indent=2) + '\n'
+
+
+if __name__ == '__main__':
+    for schema_name in SCHEMAS:
+        Path(sys.argv[1], schema_name).write_text(json_schema(schema_name), encoding='utf-8')

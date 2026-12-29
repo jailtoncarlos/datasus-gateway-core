@@ -1,7 +1,7 @@
 """Aquisição comum dos dados públicos do DATASUS.
 
 Transporte FTP, leitura DBC/DBF, armazenamento por hash e proveniência, sem regras
-de nenhum sistema. Famílias, leiautes, DTOs e o manifesto F01 ficam em cada gateway.
+de nenhum sistema. Famílias, leiautes, DTOs e a montagem do manifesto ficam em cada gateway.
 """
 
 from datasus_gateway_core.dbc import (

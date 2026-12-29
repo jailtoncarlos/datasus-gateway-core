@@ -193,3 +193,57 @@ def test_only_the_package_folder_is_checked_for_writes(project, tmp_path):
     with pytest.raises(CheckError, match='--codigo'):
         run_checks(tmp_path, ['gravacao'], 'outra')
     assert main(['gravacao', '--raiz', str(tmp_path), '--codigo', 'scripts/']) == 1
+
+
+_BRONZE_SCHEMA = '{"properties": {"recorte": {}, "originais": {}, "edicao": {}, "cobertura": {}}}'
+
+
+@pytest.mark.parametrize(
+    ('name', 'text', 'reason'),
+    [
+        ('src/pacote/x.py', 'class Lote(Base):\n    recorte: R\n    originais: list\n    edicao: str\n', 'Lote'),
+        (
+            'src/pacote/x.py',
+            "h = {'contract_version': a, 'recorte': b, 'layout_version': c, 'originais': d}\n",
+            'edition_id',
+        ),
+        ('src/pacote/x.py', 'h = dict(contract_version=a, recorte=b, layout_version=c, originais=d)\n', 'edition_id'),
+        ('src/pacote/x.py', "f = ['contract_version', 'layout_version', 'originais', 'recorte']\n", 'edition_id'),
+        ('src/pacote/x.py', "f = ('recorte', 'originais', 'layout_version', 'contract_version')\n", 'edition_id'),
+        (
+            'src/pacote/x.py',
+            "f = frozenset({'contract_version', 'layout_version', 'originais', 'recorte'})\n",
+            'edition_id',
+        ),
+        (
+            'src/pacote/x.py',
+            "h = {k: m[k] for k in ('contract_version', 'recorte', 'layout_version')} | {'originais': p}\n",
+            'edition_id',
+        ),
+        ('tests/fixtures/copia.schema.json', _BRONZE_SCHEMA, 'schema'),
+        ('src/pacote/contrato.json', _BRONZE_SCHEMA, 'schema'),
+    ],
+)
+def test_own_bronze_contract_is_refused(project, name, text, reason):
+    (finding,) = project({name: text}, 'manifesto')
+    assert finding.startswith(f'{name}:1: ') and reason in finding
+
+
+@pytest.mark.parametrize(
+    ('name', 'text'),
+    [
+        ('src/pacote/x.py', 'from datasus_gateway_core.manifest import edition_id\n'),
+        (
+            'src/pacote/x.py',
+            "m = {'contract_version': a, 'recorte': b, 'layout_version': c, 'originais': d, 'cobertura': e}\n",
+        ),
+        ('src/pacote/x.py', "f = ['contract_version', 'recorte', 'layout_version', 'originais', 'cobertura']\n"),
+        ('src/pacote/x.py', "f = ('recorte', 'originais')\nvazia = []\ng = [recorte, originais, a, b]\n"),
+        ('src/pacote/x.py', 'class Manifest(TypedDict):\n    files: list\n    generation: str\n'),
+        ('tests/test_x.py', "h = {'contract_version': a, 'recorte': b, 'layout_version': c, 'originais': d}\n"),
+        ('docs/manifesto.json', '{"recorte": {}, "originais": [], "edicao": "x"}'),
+        ('tests/quebrado.json', '{"originais": '),
+    ],
+)
+def test_building_the_manifest_and_other_manifests_pass(project, name, text):
+    assert project({name: text}, 'manifesto') == []

@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Coverage": {
+      "additionalProperties": false,
+      "description": "Inventário esperado, segundo a autoridade e a revisão declaradas.",
+      "properties": {
+        "autoridade": {
+          "$ref": "#/$defs/Text"
+        },
+        "revisao": {
+          "$ref": "#/$defs/Text"
+        },
+        "esperados": {
+          "items": {
+            "$ref": "#/$defs/Token"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "autoridade",
+        "revisao",
+        "esperados"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "Derivative": {
+      "additionalProperties": false,
+      "description": "Arquivo derivado e as partes de que saiu.",
+      "properties": {
+        "nome": {
+          "$ref": "#/$defs/Token"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "originais": {
+          "items": {
+            "$ref": "#/$defs/Token"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "nome",
+        "sha256",
+        "originais"
+      ],
+      "title": "Derivative",
+      "type": "object"
+    },
+    "Original": {
+      "additionalProperties": false,
+      "description": "Uma parte original, identificada pelos bytes.",
+      "properties": {
+        "parte": {
+          "$ref": "#/$defs/Token"
+        },
+        "revisao_verificada": {
+          "$ref": "#/$defs/Text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "parte",
+        "revisao_verificada",
+        "sha256",
+        "bytes"
+      ],
+      "title": "Original",
+      "type": "object"
+    },
+    "Period": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^[0-9]{4}(0[1-9]|1[0-2])$",
+      "type": "string"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "De onde e quando os bytes foram observados.",
+      "properties": {
+        "origem": {
+          "$ref": "#/$defs/Text"
+        },
+        "observado_em": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "sintetico": {
+          "type": "boolean"
+        },
+        "especialista": {
+          "$ref": "#/$defs/Specialist"
+        }
+      },
+      "required": [
+        "origem",
+        "observado_em",
+        "sintetico",
+        "especialista"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "description": "Recorte: a fatia da fonte que a edição cobre.",
+      "properties": {
+        "fonte": {
+          "$ref": "#/$defs/Token"
+        },
+        "familia": {
+          "$ref": "#/$defs/Token"
+        },
+        "uf": {
+          "pattern": "^[A-Z]{2}$",
+          "type": "string"
+        },
+        "escopo": {
+          "$ref": "#/$defs/Token"
+        },
+        "eixo_temporal": {
+          "enum": [
+            "referencia",
+            "processamento",
+            "atendimento"
+          ],
+          "type": "string"
+        },
+        "competencia": {
+          "$ref": "#/$defs/Period"
+        }
+      },
+      "required": [
+        "fonte",
+        "familia",
+        "uf",
+        "escopo",
+        "eixo_temporal",
+        "competencia"
+      ],
+      "title": "Scope",
+      "type": "object"
+    },
+    "Sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "Specialist": {
+      "additionalProperties": false,
+      "description": "Repositório, commit e artefato que fizeram a aquisição.",
+      "properties": {
+        "repositorio": {
+          "$ref": "#/$defs/Text"
+        },
+        "commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "type": "string"
+        },
+        "artefato_sha256": {
+          "$ref": "#/$defs/Sha256"
+        }
+      },
+      "required": [
+        "repositorio",
+        "commit",
+        "artefato_sha256"
+      ],
+      "title": "Specialist",
+      "type": "object"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "Token": {
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Manifesto candidato Bronze v1.",
+  "properties": {
+    "contract_version": {
+      "const": "1.0",
+      "type": "string"
+    },
+    "recorte": {
+      "$ref": "#/$defs/Scope"
+    },
+    "layout_version": {
+      "$ref": "#/$defs/Token"
+    },
+    "edicao": {
+      "$ref": "#/$defs/Sha256"
+    },
+    "atendimentos_observados": {
+      "items": {
+        "$ref": "#/$defs/Period"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "cobertura": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "originais": {
+      "items": {
+        "$ref": "#/$defs/Original"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "derivados": {
+      "items": {
+        "$ref": "#/$defs/Derivative"
+      },
+      "type": "array"
+    },
+    "proveniencia": {
+      "$ref": "#/$defs/Provenance"
+    }
+  },
+  "required": [
+    "contract_version",
+    "recorte",
+    "layout_version",
+    "edicao",
+    "cobertura",
+    "originais",
+    "proveniencia"
+  ],
+  "title": "Manifesto candidato Bronze v1",
+  "type": "object"
+}

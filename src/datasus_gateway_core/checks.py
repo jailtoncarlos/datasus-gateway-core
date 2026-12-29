@@ -1,6 +1,6 @@
 """Checagens das decisões de arquitetura que cada repositório roda na própria CI.
 
-    python -m datasus_gateway_core.checks configuracao gravacao
+    python -m datasus_gateway_core.checks configuracao gravacao manifesto
 
 Sai com 0 se nada foi achado, 1 se há achado e 2 se não havia o que conferir ou o pedido é
 inválido. Um repositório vazio, ou uma pasta errada, nunca passa em silêncio.
@@ -10,6 +10,7 @@ A checagem lê o texto dos arquivos e não importa nem executa o projeto conferi
 
 import argparse
 import ast
+import json
 import re
 import subprocess
 import sys
@@ -251,7 +252,74 @@ def _opens_to_write(node: ast.Call, *, method: bool) -> str:
     return ''
 
 
-CHECKS: dict[str, Callable[[Project], list[Finding]]] = {'configuracao': check_settings, 'gravacao': check_writes}
+_MANIFEST_FIELDS = frozenset({'edicao', 'originais', 'recorte'})
+_EDITION_FIELDS = frozenset({'contract_version', 'layout_version', 'originais', 'recorte'})
+# Quem monta o dicionário a partir de uma lista pode deixar `originais` de fora, para ordenar as partes.
+_EDITION_LISTS = (_EDITION_FIELDS, _EDITION_FIELDS - {'originais'})
+
+
+def check_manifest(project: Project) -> list[Finding]:
+    """O contrato do manifesto Bronze é um só, o do core (#44).
+
+    Acusa cópia do JSON Schema em qualquer pasta e, fora dos testes, classe com os campos do
+    manifesto e cálculo próprio da identidade da edição. Montar o manifesto é do especialista
+    e passa. Reconhece pelos campos, não pelo nome: outro tipo de manifesto não é acusado.
+    """
+    found = []
+    for name in project.files:
+        if name.endswith('.json') and _is_manifest_schema(project.root / name):
+            found.append(Finding(name, 1, 'cópia do schema do manifesto Bronze; use `manifest` do core'))
+    for name, tree in project.modules():
+        if 'tests' in name.split('/'):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and _annotated(node) >= _MANIFEST_FIELDS:
+                found.append(
+                    Finding(name, node.lineno, f'modelo próprio do manifesto Bronze: {node.name}; use o do core')
+                )
+            elif isinstance(node, ast.expr) and _lists_edition(node):
+                found.append(
+                    Finding(name, node.lineno, 'cálculo próprio da identidade da edição; use `edition_id` do core')
+                )
+    return found
+
+
+def _is_manifest_schema(path: Path) -> bool:
+    try:
+        text = path.read_bytes()
+        content = json.loads(text) if b'"originais"' in text else None
+    except (OSError, ValueError):
+        return False
+    fields = content.get('properties') if isinstance(content, dict) else None
+    return isinstance(fields, dict) and fields.keys() >= _MANIFEST_FIELDS
+
+
+def _annotated(node: ast.ClassDef) -> set[str]:
+    return {
+        item.target.id for item in node.body if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+    }
+
+
+def _lists_edition(node: ast.expr) -> bool:
+    if isinstance(node, ast.List | ast.Tuple | ast.Set):
+        return {item.value if isinstance(item, ast.Constant) else None for item in node.elts} in _EDITION_LISTS
+    return _literal_keys(node) == _EDITION_FIELDS
+
+
+def _literal_keys(node: ast.expr) -> set[object]:
+    """Chaves de um dicionário escrito no código, com `{...}` ou `dict(...)`."""
+    if isinstance(node, ast.Dict):
+        return {key.value if isinstance(key, ast.Constant) else None for key in node.keys}
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'dict' and not node.args:
+        return {keyword.arg for keyword in node.keywords}
+    return set()
+
+
+CHECKS: dict[str, Callable[[Project], list[Finding]]] = {
+    'configuracao': check_settings,
+    'gravacao': check_writes,
+    'manifesto': check_manifest,
+}
 
 
 def run_checks(root: Path, names: Sequence[str], code: str = 'src') -> list[Finding]:

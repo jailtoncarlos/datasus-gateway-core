@@ -27,3 +27,7 @@ class StorageError(GatewayError):
 
 class ObjectNotFoundError(StorageError, FileNotFoundError):
     """Não há objeto com essa chave no armazenamento."""
+
+
+class ManifestError(GatewayError, ValueError):
+    """O manifesto não segue o contrato e não deve ser entregue nem publicado."""
