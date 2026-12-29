@@ -165,6 +165,7 @@ def _imports(node: ast.AST, *packages: str) -> int:
 
 _CLIENTS = ('boto3', 'botocore', 'aioboto3', 's3fs')
 _SHUTIL_WRITES = frozenset({'copy', 'copy2', 'copyfile', 'copyfileobj', 'copytree', 'move'})
+_PARQUET_WRITES = frozenset({'ParquetWriter', 'sink_parquet', 'to_parquet', 'write_table', 'write_to_dataset'})
 _MODE = re.compile(r'[rwaxbt+U]{1,4}')
 _WAIVER = re.compile(r'#\s*fora-do-destino:\s*\S')
 
@@ -173,7 +174,8 @@ def check_writes(project: Project) -> list[Finding]:
     """O pacote só grava a camada publicada pela interface de armazenamento do core (#43).
 
     Acusa, no código do pacote, cliente S3 direto, cópia com `shutil`, `open` para gravar,
-    `write_text`, `write_bytes`, a troca de nome que põe um temporário no lugar final e o uso
+    `write_text`, `write_bytes`, a troca de nome que põe um temporário no lugar final, Parquet
+    gravado por outra biblioteca (#46) e o uso
     de `atomic_write` e `atomic_json` do core, que só servem ao cache de originais. A leitura do código não sabe para onde o caminho aponta:
     gravação que não é da camada, como temporário ou relatório, leva na linha o comentário
     `# fora-do-destino: <motivo>`, que o revisor lê.
@@ -224,6 +226,8 @@ def _direct_write(node: ast.Call, shutil: dict[str, str]) -> str:
     method = node.func.attr if isinstance(node.func, ast.Attribute) else ''
     if called in shutil:
         return f'copia arquivo com `shutil.{shutil[called]}`'
+    if method in _PARQUET_WRITES or called in _PARQUET_WRITES:
+        return 'grava Parquet sem o escritor fixado do core'
     if method in {'write_text', 'write_bytes'}:
         return f'grava arquivo com `{method}`'
     if called in {'os.replace', 'os.rename', 'os.renames', 'os.link'} or _renames_path(node, method):

@@ -1,5 +1,7 @@
 """Contrato do manifesto Bronze, que cada especialista monta e entrega à central (#44).
 
+Traz também a conferência das partes da Silver e da Gold (#46).
+
 O core guarda só o contrato: os modelos, o JSON Schema gerado deles, a identidade da edição e
 a conferência do manifesto pronto. A montagem fica no especialista, que conhece o recorte, o
 leiaute e a cobertura da fonte. A ingestão e a publicação ficam na central, que também decide
@@ -23,7 +25,8 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 from pydantic.json_schema import GenerateJsonSchema
 
-from datasus_gateway_core.errors import ManifestError
+from datasus_gateway_core.errors import ManifestError, StorageError
+from datasus_gateway_core.object_storage import check_key
 from datasus_gateway_core.schema import SchemaModel
 from datasus_gateway_core.storage import canonical, sha256_bytes
 
@@ -207,13 +210,17 @@ def validate_bronze_manifest(manifest: object) -> None:
     model = BRONZE_MODELS.get(version) if isinstance(version, str) else None
     if model is None:
         raise ManifestError(f'contract_version precisa ser uma destas: {", ".join(BRONZE_MODELS)}.')
+    _check_model(model, manifest)
+    _check_coherence(manifest)
+
+
+def _check_model(model: type[BaseModel], value: object, *prefix: str) -> None:
     try:
-        model.model_validate(manifest)
+        model.model_validate(value)
     except ValidationError as exc:
-        field = '.'.join(map(str, exc.errors()[0]['loc'])) or 'manifesto'
+        field = '.'.join(map(str, (*prefix, *exc.errors()[0]['loc'])))
         # Sem encadear: a mensagem do pydantic traz o valor recebido.
         raise ManifestError(f'Manifesto inválido em {field}.') from None
-    _check_coherence(manifest)
 
 
 def _check_coherence(manifest: dict[str, Any]) -> None:
@@ -230,6 +237,47 @@ def _check_coherence(manifest: dict[str, Any]) -> None:
         raise ManifestError('Derivado repetido.')
     if any(not set(item['originais']) <= names for item in derivatives):
         raise ManifestError('Derivado aponta para parte fora da edição.')
+
+
+def _object_key(value: str) -> str:
+    try:
+        check_key(value)
+    except StorageError:
+        raise ValueError('chave que o armazenamento recusa') from None
+    return value
+
+
+class TablePart(ContractModel):
+    """Parte de uma tabela da Silver ou da Gold no manifesto da camada (#46).
+
+    `sha256` prova os bytes do arquivo e `digest_logico` identifica as linhas; o `escritor`
+    explica por que os bytes mudam quando as linhas não mudam. A `chave` segue a regra do
+    armazenamento: relativa e sem `..`.
+    """
+
+    chave: Annotated[str, Field(pattern=r'\.parquet$'), AfterValidator(_object_key)]
+    sha256: Sha256
+    bytes: Annotated[int, Field(gt=0)]
+    linhas: Annotated[int, Field(ge=0)]
+    digest_logico: Sha256
+    escritor: Annotated[str, Field(pattern=r'^[a-z][a-z0-9_-]* [0-9]+(\.[0-9]+)+$')]
+
+
+def validate_table_parts(parts: object) -> None:
+    """Recusa a lista de partes da Silver ou da Gold que não prova o que foi gravado.
+
+    Cada parte precisa ser `.parquet` e trazer SHA-256, tamanho, linhas, digest lógico e a versão
+    do escritor. Tabela sem linhas tem uma parte com zero linhas, e não uma lista vazia.
+
+    Raises:
+        ManifestError: Diz a parte e o campo, sem repetir o valor.
+    """
+    if not isinstance(parts, list) or not parts:
+        raise ManifestError('A camada precisa de uma lista com pelo menos uma parte.')
+    for position, part in enumerate(parts):
+        _check_model(TablePart, part, f'partes.{position}')
+    if len({part['chave'] for part in parts}) != len(parts):
+        raise ManifestError('Parte repetida na camada.')
 
 
 class _Generator(GenerateJsonSchema):

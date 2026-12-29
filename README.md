@@ -26,7 +26,8 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
 | `object_storage` (depois da v0.1.0) | armazenamento das camadas em pasta local ou S3, com a mesma interface e as mesmas chaves | próprio do core |
-| `manifest` (depois da v0.1.0) | contrato do manifesto Bronze: modelos v1 e v2, JSON Schema, identidade da edição e conferência | `contracts.py` e `bronze.py` da central |
+| `manifest` (depois da v0.1.0) | contrato do manifesto Bronze: modelos v1 e v2, JSON Schema, identidade da edição e conferência; conferência das partes da Silver e da Gold | `contracts.py` e `bronze.py` da central |
+| `tabular` (depois da v0.1.0) | gravação em Parquet com o escritor fixado e digest lógico das linhas | próprio do core |
 | `settings` (depois da v0.1.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
 | `checks` (depois da v0.1.0) | checagens que cada repositório roda na própria CI | próprio do core |
 | `errors` | erros que separam falha de conexão, arquivo ausente, integridade e leiaute | próprio do core |
@@ -149,6 +150,34 @@ As duas versões valem ao mesmo tempo, e o manifesto diz qual usa. A conferênci
 manifesto. Depois de mudar um modelo, regrave os schemas com
 `uv run python -m datasus_gateway_core.manifest docs/contracts/bronze`.
 
+## Parquet e digest lógico (#46)
+
+A Silver e a Gold são Parquet. Os bytes do arquivo mudam com a versão do escritor, então cada
+parte leva dois números: o SHA-256 do arquivo, para a integridade, e o digest lógico, para a
+identidade. O digest só muda se as linhas mudarem.
+
+```python
+import pyarrow as pa
+from datasus_gateway_core.tabular import batches_from_rows, write_parquet
+
+schema = pa.schema([('cnes', pa.string()), ('quantidade', pa.int64())])
+key = layout.part('silver', 'pa', '1.0', 'PR/202607', 0)
+part = write_parquet(storage, key, schema, batches_from_rows(schema, rows))
+entry = part.manifest_entry()  # chave, sha256, bytes, linhas, digest_logico e escritor
+```
+
+Quem já tem lotes do Arrow, como a saída do DuckDB, passa os lotes direto. O módulo pede o
+extra `parquet`, com o pyarrow numa versão só. Trocar essa versão muda o SHA-256 de arquivos
+novos e não muda o digest lógico: os testes provam as duas coisas.
+
+Gravar de novo na mesma chave só é aceito com o mesmo SHA-256. As mesmas linhas em outra ordem dão
+outro arquivo e são recusadas, embora o digest lógico seja igual.
+
+A descrição do digest, no começo de `tabular.py`, basta para refazê-lo em outra linguagem.
+`validate_table_parts`, em `manifest`, recusa a parte de Silver ou Gold sem os dois números, sem o
+escritor ou fora de `.parquet`. O contrato do manifesto inteiro dessas camadas ainda não existe:
+aqui está só a lista de partes que ele vai ter.
+
 ## Checagens para a CI dos repositórios
 
 ```sh
@@ -158,7 +187,7 @@ uv run python -m datasus_gateway_core.checks configuracao gravacao manifesto
 | Checagem | O que reprova |
 |---|---|
 | `configuracao` | `settings.yaml` e equivalentes, módulo que lê configuração com YAML e segredo com valor em TOML versionado. No `pyproject.toml`, `ruff.toml` e `uv.toml`, conta só o segredo dentro do valor. Leitor próprio de TOML passa, e YAML para outro fim também. |
-| `gravacao` | gravação direta no código do pacote: `open` para gravar, `shutil`, `write_text`, `rename`, `boto3`. O que não é da camada leva `# fora-do-destino: <motivo>` na linha. |
+| `gravacao` | gravação direta no código do pacote: `open` para gravar, `shutil`, `write_text`, `rename`, `boto3` e Parquet por outra biblioteca. O que não é da camada leva `# fora-do-destino: <motivo>` na linha. |
 | `manifesto` | cópia do schema do manifesto Bronze, modelo próprio e cálculo próprio da identidade da edição. Reconhece pelos campos, então outro tipo de manifesto passa. |
 
 A checagem lê os arquivos que o Git versiona, sem importar o projeto. Sai com 1 se achar

@@ -15,7 +15,14 @@ from pydantic import ValidationError
 from datasus_gateway_core import GatewayError
 from datasus_gateway_core import manifest as contract
 from datasus_gateway_core.errors import ManifestError
-from datasus_gateway_core.manifest import BRONZE_MODELS, SCHEMAS, edition_id, json_schema, validate_bronze_manifest
+from datasus_gateway_core.manifest import (
+    BRONZE_MODELS,
+    SCHEMAS,
+    edition_id,
+    json_schema,
+    validate_bronze_manifest,
+    validate_table_parts,
+)
 
 CONTRACTS = Path(__file__).resolve().parents[1] / 'docs/contracts/bronze'
 FORMATS = FormatChecker()
@@ -308,3 +315,63 @@ def test_schema_and_model_give_the_same_verdict(version, bases):
     verdicts = [(accepts(case), validator.is_valid(case)) for base in bases for case in _mutations(base)]
     assert all(by_model == by_schema for by_model, by_schema in verdicts)
     assert len(verdicts) > 700 and {by_model for by_model, _ in verdicts} == {True, False}
+
+
+# --- partes da Silver e da Gold (#46)
+
+
+def part(**change):
+    return {
+        'chave': 'sia/silver/pa/schema=1.0/PR/202607/part-0.parquet',
+        'sha256': 'a' * 64,
+        'bytes': 120,
+        'linhas': 0,
+        'digest_logico': 'b' * 64,
+        'escritor': 'pyarrow 26.0.1',
+    } | change
+
+
+def test_table_part_with_both_hashes_and_the_writer_passes():
+    validate_table_parts([part(), part(chave='sia/gold/x/part-1.parquet', linhas=3)])
+
+
+@pytest.mark.parametrize('field', ['sha256', 'digest_logico', 'escritor', 'linhas', 'bytes', 'chave'])
+def test_table_part_without_a_required_field_is_refused(field):
+    incomplete = part()
+    del incomplete[field]
+    with pytest.raises(ManifestError, match=rf'partes\.1\.{field}'):
+        validate_table_parts([part(), incomplete])
+
+
+@pytest.mark.parametrize(
+    'change',
+    [
+        {'chave': 'sia/silver/pa/part-0.jsonl'},
+        {'chave': 'sia/silver/pa/part-0.parquet.tmp'},
+        {'chave': '/sia/part-0.parquet'},
+        {'chave': '../x.parquet'},
+        {'chave': 'a/../../b.parquet'},
+        {'chave': 'a/./b.parquet'},
+        {'chave': 'a//b.parquet'},
+        {'chave': 'a/b c.parquet'},
+        {'chave': 'a\\..\\b.parquet'},
+        {'sha256': 'A' * 64},
+        {'digest_logico': None},
+        {'digest_logico': ''},
+        {'escritor': 'pyarrow'},
+        {'linhas': -1},
+        {'linhas': '3'},
+        {'bytes': 0},
+        {'extra': 1},
+    ],
+)
+def test_wrong_table_part_is_refused(change):
+    (field,) = change
+    with pytest.raises(ManifestError, match=rf'partes\.0\.{field}'):
+        validate_table_parts([part(**change)])
+
+
+@pytest.mark.parametrize('parts', [None, [], {}, ['x'], [part(), part()]])
+def test_layer_without_parts_or_with_repeated_ones_is_refused(parts):
+    with pytest.raises(ManifestError):
+        validate_table_parts(parts)
