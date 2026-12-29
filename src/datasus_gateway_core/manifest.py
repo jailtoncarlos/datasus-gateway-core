@@ -22,7 +22,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+)
 from pydantic.json_schema import GenerateJsonSchema
 
 from datasus_gateway_core.errors import ManifestError, StorageError
@@ -58,6 +68,26 @@ type Sha256 = Annotated[str, Field(min_length=64, max_length=64, pattern=r'^[0-9
 type Period = Annotated[str, Field(min_length=6, max_length=6, pattern=r'^[0-9]{4}(0[1-9]|1[0-2])$')]
 type Text = Annotated[str, Field(min_length=1)]
 type Year = Annotated[str, Field(min_length=4, max_length=4, pattern=r'^[0-9]{4}$')]
+type Extent = Annotated[str, Field(pattern=r'^(uf|nacional|municipio-[0-9]{7})$')]
+
+# Os dois primeiros dígitos do código IBGE do município dizem a UF.
+_IBGE_UF = {
+    '11': 'RO', '12': 'AC', '13': 'AM', '14': 'RR', '15': 'PA', '16': 'AP', '17': 'TO',
+    '21': 'MA', '22': 'PI', '23': 'CE', '24': 'RN', '25': 'PB', '26': 'PE', '27': 'AL', '28': 'SE', '29': 'BA',
+    '31': 'MG', '32': 'ES', '33': 'RJ', '35': 'SP',
+    '41': 'PR', '42': 'SC', '43': 'RS',
+    '50': 'MS', '51': 'MT', '52': 'GO', '53': 'DF',
+}  # fmt: skip
+
+
+def _extents() -> list[JsonValue]:
+    """Pares de `uf` e `escopo` que o v2 aceita, para o JSON Schema dizer a mesma regra do modelo."""
+    pairs: dict[str, tuple[JsonValue, JsonValue]] = {
+        'BR': ({'const': 'BR'}, {'const': 'nacional'}),
+        'UF': ({'not': {'const': 'BR'}}, {'const': 'uf'}),
+    }
+    pairs |= {uf: ({'const': uf}, {'pattern': f'^municipio-{code}'}) for code, uf in _IBGE_UF.items()}
+    return [{'properties': {'uf': uf, 'escopo': extent}} for uf, extent in pairs.values()]
 
 
 class ContractModel(SchemaModel):
@@ -81,19 +111,34 @@ class ScopeV2(ContractModel):
     """Recorte v2: o período é um mês (`AAAAMM`) ou um ano (`AAAA`), conforme o arquivo da fonte.
 
     `uf` é a abrangência do arquivo; `BR` é o arquivo nacional, que não se soma com os das UFs.
+    `escopo` é a parte do arquivo que entrou: `uf` (inteiro de uma UF), `nacional` (inteiro do país,
+    com `uf` igual a `BR`) ou `municipio-<código IBGE de 7 dígitos>` (só um município da `uf`).
     `periodo_parcial` marca o período que a fonte ainda não fechou, como o ano corrente.
     `situacao` só existe para a fonte que publica a mesma edição como preliminar e depois definitiva (SIM).
     """
 
+    model_config = ConfigDict(json_schema_extra={'anyOf': _extents()})
+
     fonte: Token
     familia: Token
     uf: Annotated[str, Field(pattern=r'^[A-Z]{2}$')]
-    escopo: Token
+    escopo: Extent
     eixo_temporal: Literal['referencia', 'processamento', 'atendimento', 'diagnostico', 'obito']
     competencia: Period | Year
     periodo_parcial: bool
     # Pode faltar, mas não pode ser `null`: o padrão só existe para a ausência e não é validado.
     situacao: Literal['preliminar', 'definitivo'] = None  # type: ignore[assignment]
+
+    @field_validator('escopo')
+    @classmethod
+    def _matches_uf(cls, value: str, info: ValidationInfo) -> str:
+        uf = info.data.get('uf')
+        if uf is None:  # A `uf` já foi recusada, e o erro é o dela.
+            return value
+        municipality_uf = _IBGE_UF.get(value.removeprefix('municipio-')[:2])
+        if not (value == 'nacional' if uf == 'BR' else value == 'uf' or municipality_uf == uf):
+            raise ValueError('escopo não corresponde à UF')
+        return value
 
 
 class Coverage(ContractModel):

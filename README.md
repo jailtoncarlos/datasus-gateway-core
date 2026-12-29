@@ -146,6 +146,11 @@ validate_bronze_manifest(manifest)  # ManifestError diz o campo ou a regra
 | identidade da edição | gravação, leitura fixada, ingestão e publicação, na central |
 | conferência do que o schema não diz: partes, revisão, edição e derivados | mudança do contrato, decidida na central |
 
+No v2, `escopo` tem três valores: `uf` (o arquivo inteiro de uma UF), `nacional` (o arquivo do país,
+com `uf` igual a `BR`) e `municipio-<código IBGE de 7 dígitos>` (só um município, da mesma `uf`). O
+modelo e o schema recusam outro valor ou um que não combine com a `uf`. O v1 não tem essa lista, para
+as edições já gravadas continuarem válidas.
+
 As duas versões valem ao mesmo tempo, e o manifesto diz qual usa. A conferência não altera o
 manifesto. Depois de mudar um modelo, regrave os schemas com
 `uv run python -m datasus_gateway_core.manifest docs/contracts/bronze`.
