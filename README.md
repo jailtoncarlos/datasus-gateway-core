@@ -13,7 +13,7 @@ O pacote oferece o que é comum aos sistemas do DATASUS:
 
 Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, regras de negócio e projeções. O pacote não calcula indicadores.
 
-## Módulos (v0.1.0)
+## Módulos
 
 | Módulo | O que entrega | Origem |
 |---|---|---|
@@ -21,13 +21,18 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `dbc` | `read_dbc` e `read_dbf` com teto explícito do DBF expandido e checagem de truncamento; `read_dbf_fields` entrega nome, tipo e tamanho dos campos de DBF/DBC sem ler registros; `read_dbf_field_descriptors` inclui também as casas decimais observadas | `reader.py` do sia-sus-datasource (na época sia-sus-gateway) |
 | `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-datasource (na época sia-sus-gateway); `store.py` do cnes-datasource (na época cnes-gateway) |
 | `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-datasource (na época cnes-gateway) |
-| `provenance` | `SourceFile`, `Listing` e `Batch`: o que um adaptador F01 precisa, sem o F01 | `Provenance` do sia-sus-datasource (na época sia-sus-gateway) |
+| `provenance` | `SourceFile`, `Listing` e `Batch`: o que o adaptador de cada gateway precisa para montar o manifesto | `Provenance` do sia-sus-datasource (na época sia-sus-gateway) |
 | `https`, `sources`, `confirm` | origem provisória por HTTPS quando o FTP oficial cai, e a confirmação posterior contra o FTP | próprio do core |
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
+| `object_storage` (v0.2.0) | armazenamento das camadas em pasta local ou S3, com a mesma interface e as mesmas chaves | próprio do core |
+| `manifest` (v0.2.0) | contrato do manifesto Bronze: modelos v1 e v2, JSON Schema, identidade da edição e conferência; conferência das partes da Silver e da Gold | `contracts.py` e `bronze.py` da central |
+| `tabular` (v0.2.0) | gravação em Parquet com o escritor fixado e digest lógico das linhas | próprio do core |
+| `settings` (v0.2.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
+| `checks` (v0.2.0) | checagens que cada repositório roda na própria CI | próprio do core |
 | `errors` | erros que separam falha de conexão, arquivo ausente, integridade e leiaute | próprio do core |
 
-O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
+O pacote define o contrato do manifesto Bronze e não monta nenhum: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
 
 ### Cache de original e objeto derivado
 
@@ -73,10 +78,120 @@ aceitos são stored e deflate, sem ZIP64.
 Por tag, sem índice de pacotes:
 
 ```toml
-dependencies = ["datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0"]
+dependencies = ["datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.2.0"]
 ```
 
 Versão em SemVer. Uma tag publicada nunca é movida.
+
+## Configuração em TOML (#45)
+
+Cada especialista declara os campos que aceita e lê todos pela mesma função:
+
+```python
+from datasus_gateway_core.settings import Option, load_settings, local_directory
+
+settings = load_settings(
+    'cnes',
+    [Option('datasets_dir', default=local_directory('cnes-datasource'), path=True)],
+    parameters={'datasets_dir': None},  # o que veio da linha de comando
+)
+settings['datasets_dir'].value   # caminho absoluto
+settings['datasets_dir'].origin  # parametro, ambiente, arquivo ou padrao
+```
+
+Cada campo é decidido sozinho, do mais forte ao mais fraco:
+
+1. **Parâmetro** de quem chama.
+2. **Variável de ambiente**, com o nome da tabela e do campo: `CNES_DATASETS_DIR`.
+3. **Arquivo**: a tabela `[cnes]` do `settings.toml` da pasta corrente, ou do arquivo pedido.
+4. **Padrão**: a pasta local.
+
+Caminho relativo no arquivo vale a partir da pasta do arquivo. Campo desconhecido,
+valor vazio e arquivo pedido que não existe são erros. O arquivo não guarda segredo:
+campo de senha, token ou chave com valor é recusado na leitura e na checagem da CI.
+
+## Armazenamento das camadas (#43)
+
+`object_storage` grava e lê raw, Silver e Gold em pasta local ou num servidor S3. O padrão
+é a pasta local, e o S3 entra só pela configuração:
+
+```python
+from datasus_gateway_core.object_storage import LayerLayout, open_storage, storage_options
+from datasus_gateway_core.settings import load_settings
+
+storage = open_storage(load_settings('sia', storage_options('sia-sus-datasource')))
+layout = LayerLayout('sia')
+storage.create(layout.original(sha256, 'dbc'), path)      # grava uma vez, nunca sobrescreve
+storage.replace(layout.current('raw', 'PR/202607'), data) # troca o ponteiro inteiro
+```
+
+O endereço do servidor S3 não leva caminho: `https://servidor/s3`, como o de um proxy, é recusado.
+
+Chaves, credencial por prefixo e como provar um servidor: [docs/armazenamento.md](docs/armazenamento.md).
+
+## Contrato do manifesto Bronze (#44)
+
+O especialista monta o manifesto, pede a identidade da edição e confere antes de entregar:
+
+```python
+from datasus_gateway_core.manifest import edition_id, validate_bronze_manifest
+
+manifest['edicao'] = edition_id(manifest)
+validate_bronze_manifest(manifest)  # ManifestError diz o campo ou a regra
+```
+
+| Fica no core | Fica fora |
+|---|---|
+| modelos v1 (mês) e v2 (mês ou ano) e o [JSON Schema](docs/contracts/bronze) gerado deles | montagem: recorte, leiaute e cobertura, no especialista |
+| identidade da edição | gravação, leitura fixada, ingestão e publicação, na central |
+| conferência do que o schema não diz: partes, revisão, edição e derivados | mudança do contrato, decidida na central |
+
+As duas versões valem ao mesmo tempo, e o manifesto diz qual usa. A conferência não altera o
+manifesto. Depois de mudar um modelo, regrave os schemas com
+`uv run python -m datasus_gateway_core.manifest docs/contracts/bronze`.
+
+## Parquet e digest lógico (#46)
+
+A Silver e a Gold são Parquet. Os bytes do arquivo mudam com a versão do escritor, então cada
+parte leva dois números: o SHA-256 do arquivo, para a integridade, e o digest lógico, para a
+identidade. O digest só muda se as linhas mudarem.
+
+```python
+import pyarrow as pa
+from datasus_gateway_core.tabular import batches_from_rows, write_parquet
+
+schema = pa.schema([('cnes', pa.string()), ('quantidade', pa.int64())])
+key = layout.part('silver', 'pa', '1.0', 'PR/202607', 0)
+part = write_parquet(storage, key, schema, batches_from_rows(schema, rows))
+entry = part.manifest_entry()  # chave, sha256, bytes, linhas, digest_logico e escritor
+```
+
+Quem já tem lotes do Arrow, como a saída do DuckDB, passa os lotes direto. O módulo pede o
+extra `parquet`, com o pyarrow numa versão só. Trocar essa versão muda o SHA-256 de arquivos
+novos e não muda o digest lógico: os testes provam as duas coisas.
+
+Gravar de novo na mesma chave só é aceito com o mesmo SHA-256. As mesmas linhas em outra ordem dão
+outro arquivo e são recusadas, embora o digest lógico seja igual.
+
+A descrição do digest, no começo de `tabular.py`, basta para refazê-lo em outra linguagem.
+`validate_table_parts`, em `manifest`, recusa a parte de Silver ou Gold sem os dois números, sem o
+escritor ou fora de `.parquet`. O contrato do manifesto inteiro dessas camadas ainda não existe:
+aqui está só a lista de partes que ele vai ter.
+
+## Checagens para a CI dos repositórios
+
+```sh
+uv run python -m datasus_gateway_core.checks configuracao gravacao manifesto
+```
+
+| Checagem | O que reprova |
+|---|---|
+| `configuracao` | `settings.yaml` e equivalentes, módulo que lê configuração com YAML e segredo com valor em TOML versionado. No `pyproject.toml`, `ruff.toml` e `uv.toml`, conta só o segredo dentro do valor. Leitor próprio de TOML passa, e YAML para outro fim também. |
+| `gravacao` | gravação direta no código do pacote: `open` para gravar, `shutil`, `write_text`, `rename`, `boto3` e Parquet por outra biblioteca. O que não é da camada leva `# fora-do-destino: <motivo>` na linha. |
+| `manifesto` | cópia do schema do manifesto Bronze, modelo próprio e cálculo próprio da identidade da edição. Reconhece pelos campos, então outro tipo de manifesto passa. |
+
+A checagem lê os arquivos que o Git versiona, sem importar o projeto. Sai com 1 se achar
+desvio e com 2 se não houver o que conferir, para uma pasta errada não passar em silêncio.
 
 ## Modelo de projeto (#10)
 
@@ -92,7 +207,7 @@ ecossistema (#39).
 ## Testes
 
 ```sh
-uv run pytest            # sem rede
+uv run pytest            # sem rede; o S3 é um servidor de ensaio local
 uv run pytest -m network # consulta o FTP real do DATASUS
 ```
 
@@ -105,7 +220,7 @@ O que falta está em issues:
 - #34: arquivo DBC real nos testes e leitura do ST do CNES sem o byte final.
 - #35: auditoria comparativa com arquivos reais e decisão do parecer.
 - #36: medir no FTP oficial o download longo e a busca de membro do ZIP.
-- #37: montar o manifesto F01 fora do core, só com a proveniência.
+- #37: montar o manifesto Bronze fora do core, só com a proveniência.
 - #38: schema de um conjunto real e matriz de todos os especialistas.
 - #39: fixar o modelo de projeto na tag e aplicá-lo a um repositório.
 - #40: tabelas oficiais de domínio, glossário real e uso na Silver.

@@ -1,7 +1,7 @@
 """Aquisição comum dos dados públicos do DATASUS.
 
 Transporte FTP, leitura DBC/DBF, armazenamento por hash e proveniência, sem regras
-de nenhum sistema. Famílias, leiautes, DTOs e o manifesto F01 ficam em cada gateway.
+de nenhum sistema. Famílias, leiautes, DTOs e a montagem do manifesto ficam em cada gateway.
 """
 
 from datasus_gateway_core.dbc import (
@@ -51,7 +51,7 @@ from datasus_gateway_core.zipremote import (
     plan_members,
 )
 
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 
 __all__ = [
     'DEFAULT_MAX_DBF_BYTES',

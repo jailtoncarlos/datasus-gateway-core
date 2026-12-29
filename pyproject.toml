@@ -1,6 +1,6 @@
 [project]
 name = "datasus-gateway-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Aquisição comum dos dados públicos do DATASUS: transporte FTP, leitura DBC/DBF, armazenamento por hash e proveniência."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -11,6 +11,12 @@ dependencies = [
     "urllib3>=2.6,<3",
 ]
 
+[project.optional-dependencies]
+# Só quem grava num servidor S3 instala; a pasta local não pede nada.
+s3 = ["boto3>=1.36,<2"]
+# Só quem grava ou lê Parquet instala. A versão é uma só: mudar o escritor muda os bytes do arquivo.
+parquet = ["pyarrow==26.0.1"]
+
 [build-system]
 requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
@@ -19,7 +25,18 @@ build-backend = "hatchling.build"
 packages = ["src/datasus_gateway_core"]
 
 [dependency-groups]
-dev = ["mypy>=1.13,<2", "pytest>=8,<10", "ruff>=0.12,<1", "jsonschema>=4.23,<5"]
+dev = [
+    "boto3>=1.36,<2",
+    "jsonschema>=4.23,<5",
+    # O servidor S3 de ensaio dos testes: o moto com o Flask, sem os simuladores de outros serviços.
+    "flask>=3,<4",
+    "flask-cors>=5",
+    "moto[s3]>=5.1,<6",
+    "mypy>=1.13,<2",
+    "pyarrow==26.0.1",
+    "pytest>=8,<10",
+    "ruff>=0.12,<1",
+]
 
 [tool.ruff]
 target-version = "py312"
