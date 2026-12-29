@@ -1,0 +1,127 @@
+"""Checagens que os outros repositórios rodam na CI."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from datasus_gateway_core.checks import CheckError, Project, main, run_checks
+
+
+@pytest.fixture
+def project(tmp_path):
+    """Escreve arquivos num repositório de mentira e devolve quem roda a checagem nele."""
+
+    def build(files, *names):
+        for name, text in {'src/pacote/__init__.py': '', **files}.items():
+            path = tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        return [str(finding) for finding in run_checks(tmp_path, names)]
+
+    return build
+
+
+def test_toml_settings_without_secret_pass(project):
+    files = {
+        'settings.toml': '[sia]\ndatasets_dir = "x"\nsenha = ""\n',
+        'src/pacote/config.py': 'from datasus_gateway_core.settings import load_settings\n',
+        '.github/workflows/config.yml': 'on: push\n',
+        '.pre-commit-config.yaml': 'repos: []\n',
+    }
+    assert project(files, 'configuracao') == []
+
+
+@pytest.mark.parametrize(
+    'name', ['settings.yaml', 'conf/settings.yml', 'config.yaml', 'settings.local.yaml', 'config/tabnet.example.yaml']
+)
+def test_yaml_settings_file_is_refused(project, name):
+    (finding,) = project({name: 'datasets_dir: x\n'}, 'configuracao')
+    assert finding.startswith(f'{name}:1: ') and 'TOML' in finding
+
+
+@pytest.mark.parametrize(
+    'name', ['settings.toml', 'settings.example.toml', 'config/config.toml', 'tabnet.toml', 'config/tabnet.toml']
+)
+def test_versioned_secret_is_refused_without_showing_it(project, name):
+    (finding,) = project({name: '[sia]\ntoken = "abc123"\n'}, 'configuracao')
+    assert 'sia.token' in finding and 'abc123' not in finding
+
+
+@pytest.mark.parametrize(
+    ('name', 'text'),
+    [
+        ('src/pacote/config.py', 'import os\nimport yaml\n'),
+        ('src/pacote/settings.py', 'from yaml import safe_load\n'),
+        ('src/pacote/cli.py', 'from ruamel.yaml import YAML\nPATH = "conf/settings.yaml"\n'),
+        ('src/pacote/cli.py', 'import yaml\nPATH = "config/tabnet.yaml"\n'),
+    ],
+)
+def test_reading_settings_with_yaml_is_refused(project, name, text):
+    (finding,) = project({name: text}, 'configuracao')
+    assert finding.startswith(name) and 'load_settings' in finding
+
+
+@pytest.mark.parametrize('name', ['pyproject.toml', 'uv.toml', 'pacotes/x/ruff.toml'])
+def test_secret_inside_a_value_of_a_tool_file_is_refused(project, name):
+    (finding,) = project({name: '[[tool.uv.index]]\nurl = "https://usuario:abc123@servidor/simple"\n'}, 'configuracao')
+    assert finding.startswith(f'{name}:1: ') and 'tool.uv.index.url' in finding and 'abc123' not in finding
+
+
+def test_own_toml_reader_and_yaml_that_is_not_settings_pass(project):
+    """Um repositório pode ler o próprio TOML e, à parte, usar YAML num catálogo que não é configuração."""
+    files = {
+        'tabnet.toml': '[http]\ntimeout = 30\n',
+        'pyproject.toml': '[tool.pacote]\ntoken = "abc123"\npacote = "git+ssh://git@github.com/x/y.git@v1"\n',
+        'tests/dados/quebrado.toml': '[',
+        'docs/evidencia.yaml': 'relatorios: []\n',
+        'src/pacote/config.py': 'import tomllib\nDEFAULT_CONFIG_PATH = "tabnet.toml"\n',
+        'src/pacote/evidence.py': 'import json\nimport yaml\nSUFFIXES = (".yaml", ".yml")\n',
+    }
+    assert project(files, 'configuracao') == []
+
+
+def test_yaml_for_something_else_passes(project):
+    """Os ativos do Superset são YAML por formato do próprio Superset."""
+    files = {
+        'src/pacote/publish.py': 'import yaml\nyaml.safe_load(open("assets/databases/Gold.yaml"))\n',
+        'assets/databases/Gold.yaml': 'password: x\n',
+    }
+    assert project(files, 'configuracao') == []
+
+
+def test_nothing_to_check_is_an_error_and_not_a_pass(tmp_path, capsys):
+    with pytest.raises(CheckError, match='nada foi conferido'):
+        Project.load(tmp_path)
+    assert main(['configuracao', '--raiz', str(tmp_path / 'falta')]) == 2
+    (tmp_path / 'quebrado.py').write_text('def (')
+    assert main(['configuracao', '--raiz', str(tmp_path)]) == 2
+    (tmp_path / 'quebrado.py').write_text('')
+    (tmp_path / 'settings.toml').write_text('[sia')
+    assert main(['configuracao', '--raiz', str(tmp_path)]) == 2
+    assert 'não foi possível ler o módulo' in capsys.readouterr().err
+
+
+def test_ignored_files_are_outside_the_check_and_new_ones_are_inside(tmp_path):
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / '.gitignore').write_text('settings.yaml\n')
+    (tmp_path / 'settings.yaml').write_text('a: 1\n')
+    (tmp_path / 'modulo.py').write_text('')
+    assert run_checks(tmp_path, ['configuracao']) == []
+    (tmp_path / 'settings.yml').write_text('a: 1\n')
+    assert [finding.path for finding in run_checks(tmp_path, ['configuracao'])] == ['settings.yml']
+
+
+def test_command_line_reports_and_exits_with_one(tmp_path):
+    (tmp_path / 'modulo.py').write_text('')
+    command = [sys.executable, '-m', 'datasus_gateway_core.checks', 'configuracao', '--raiz', str(tmp_path)]
+    assert subprocess.run(command, capture_output=True).returncode == 0
+    (tmp_path / 'settings.yaml').write_text('a: 1\n')
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert result.stdout.startswith('settings.yaml:1: ')
+
+
+def test_the_core_passes_its_own_settings_check():
+    assert run_checks(Path(__file__).resolve().parents[1], ['configuracao']) == []

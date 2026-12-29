@@ -13,7 +13,7 @@ O pacote oferece o que é comum aos sistemas do DATASUS:
 
 Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, regras de negócio e projeções. O pacote não calcula indicadores.
 
-## Módulos (v0.1.0)
+## Módulos
 
 | Módulo | O que entrega | Origem |
 |---|---|---|
@@ -25,6 +25,8 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `https`, `sources`, `confirm` | origem provisória por HTTPS quando o FTP oficial cai, e a confirmação posterior contra o FTP | próprio do core |
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
+| `settings` (depois da v0.1.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
+| `checks` (depois da v0.1.0) | checagens que cada repositório roda na própria CI | próprio do core |
 | `errors` | erros que separam falha de conexão, arquivo ausente, integridade e leiaute | próprio do core |
 
 O pacote não monta o manifesto F01: cada gateway tem um adaptador fino que faz isso com o que o core entrega.
@@ -77,6 +79,46 @@ dependencies = ["datasus-gateway-core @ git+https://github.com/jailtoncarlos/dat
 ```
 
 Versão em SemVer. Uma tag publicada nunca é movida.
+
+## Configuração em TOML (#45)
+
+Cada especialista declara os campos que aceita e lê todos pela mesma função:
+
+```python
+from datasus_gateway_core.settings import Option, load_settings, local_directory
+
+settings = load_settings(
+    'cnes',
+    [Option('datasets_dir', default=local_directory('cnes-datasource'), path=True)],
+    parameters={'datasets_dir': None},  # o que veio da linha de comando
+)
+settings['datasets_dir'].value   # caminho absoluto
+settings['datasets_dir'].origin  # parametro, ambiente, arquivo ou padrao
+```
+
+Cada campo é decidido sozinho, do mais forte ao mais fraco:
+
+1. **Parâmetro** de quem chama.
+2. **Variável de ambiente**, com o nome da tabela e do campo: `CNES_DATASETS_DIR`.
+3. **Arquivo**: a tabela `[cnes]` do `settings.toml` da pasta corrente, ou do arquivo pedido.
+4. **Padrão**: a pasta local.
+
+Caminho relativo no arquivo vale a partir da pasta do arquivo. Campo desconhecido,
+valor vazio e arquivo pedido que não existe são erros. O arquivo não guarda segredo:
+campo de senha, token ou chave com valor é recusado na leitura e na checagem da CI.
+
+## Checagens para a CI dos repositórios
+
+```sh
+uv run python -m datasus_gateway_core.checks configuracao
+```
+
+| Checagem | O que reprova |
+|---|---|
+| `configuracao` | `settings.yaml` e equivalentes, módulo que lê configuração com YAML e segredo com valor em TOML versionado. No `pyproject.toml`, `ruff.toml` e `uv.toml`, conta só o segredo dentro do valor. Leitor próprio de TOML passa, e YAML para outro fim também. |
+
+A checagem lê os arquivos que o Git versiona, sem importar o projeto. Sai com 1 se achar
+desvio e com 2 se não houver o que conferir, para uma pasta errada não passar em silêncio.
 
 ## Modelo de projeto (#10)
 
