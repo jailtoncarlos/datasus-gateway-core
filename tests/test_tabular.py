@@ -307,3 +307,47 @@ def test_same_rows_in_another_order_do_not_replace_the_part(tmp_path):
     assert other.logical_digest == first.logical_digest and other.sha256 != first.sha256
     with pytest.raises(SourceIntegrityError):
         write_parquet(storage, key, SCHEMA, batches_from_rows(SCHEMA, ROWS[::-1]))
+
+
+@pytest.mark.parametrize('name', SCHEMA.names)
+def test_dictionary_encoded_column_has_the_same_digest(name, tmp_path):
+    """Todos os tipos aceitos, com ausente e com -0.0, codificados ou não."""
+    (batch,) = batches_from_rows(SCHEMA, ROWS)
+    position = SCHEMA.get_field_index(name)
+    encoded = batch.set_column(position, name, batch.column(position).dictionary_encode())
+    assert pa.types.is_dictionary(encoded.schema.field(name).type)
+    plain, other = LogicalDigest(SCHEMA), LogicalDigest(encoded.schema)
+    plain.update(batch)
+    other.update(encoded)
+    assert other.hexdigest() == plain.hexdigest()
+    storage, key = LocalStorage(tmp_path), 'sia/silver/pa/part-0.parquet'
+    part = write_parquet(storage, key, encoded.schema, [encoded])
+    assert part == write_parquet(storage, key, SCHEMA, [batch])
+    foreign = io.BytesIO()
+    pq.write_table(pa.Table.from_batches([encoded]), foreign)
+    assert parquet_digest(foreign) == part.logical_digest == plain.hexdigest()
+
+
+def test_each_batch_may_bring_its_own_dictionary_and_a_null_inside_it(tmp_path):
+    """Lotes de uma coluna em pedaços: índices iguais apontam para valores diferentes."""
+
+    def encoded(indices, values):
+        dictionary = pa.array(values, pa.decimal128(9, 2))
+        return pa.DictionaryArray.from_arrays(pa.array(indices, pa.int32()), dictionary)
+
+    one, two = Decimal('1.50'), Decimal('2.00')
+    chunked = pa.chunked_array([encoded([0, 1, None], [one, two]), encoded([0, 1, 0], [two, None])])
+    batches = pa.table({'valor': chunked}).to_batches()
+    assert len(batches) == 2
+    plain = pa.record_batch([pa.array([one, two, None, two, None, two], pa.decimal128(9, 2))], names=['valor'])
+    storage = LocalStorage(tmp_path)
+    part = write_parquet(storage, 'a/part-0.parquet', batches[0].schema, batches)
+    assert part == write_parquet(storage, 'a/part-0.parquet', plain.schema, [plain])
+    assert part.rows == 6
+
+
+def test_nan_in_a_dictionary_encoded_column_is_refused():
+    column = pa.array([float('nan')]).dictionary_encode()
+    batch = pa.record_batch([column], names=['taxa'])
+    with pytest.raises(LayoutError, match='NaN'):
+        LogicalDigest(batch.schema).update(batch)

@@ -12,7 +12,8 @@ O digest lógico `linhas-v1` pode ser refeito por outra implementação:
 3. O digest é o SHA-256 do cabeçalho, de uma quebra de linha e dos SHA-256 das linhas, em
    bytes e em ordem crescente. Linha repetida conta quantas vezes aparece.
 
-A ordem das linhas e das colunas, a compressão e a largura do inteiro não mudam o digest.
+A ordem das linhas e das colunas, a compressão, a codificação em dicionário e a largura do inteiro
+não mudam o digest.
 
 Este módulo pede o extra `parquet` do pacote.
 """
@@ -116,7 +117,8 @@ def write_parquet(
     """Grava uma parte em Parquet pela interface de armazenamento e devolve o que a identifica.
 
     O arquivo é montado num temporário e só vai para o destino inteiro. Repetir a mesma
-    gravação devolve a mesma parte; outro conteúdo na mesma chave é recusado.
+    gravação devolve a mesma parte; outro conteúdo na mesma chave é recusado. Coluna codificada
+    em dicionário vai com o tipo do valor: os bytes não dependem de como o lote chegou.
 
     Args:
         storage: Destino.
@@ -132,14 +134,15 @@ def write_parquet(
         raise LayoutError(f'A parte precisa terminar em .parquet: {key}.')
     if pa.__version__ != WRITER_VERSION:
         raise LayoutError(f'O escritor fixado é o pyarrow {WRITER_VERSION}; o instalado é o {pa.__version__}.')
-    digest = LogicalDigest(schema)
+    plain = _decoded_schema(schema)
+    digest = LogicalDigest(plain)
     with tempfile.TemporaryDirectory(prefix='parquet-') as folder:
         path = Path(folder, 'parte.parquet')
         # Tudo que muda os bytes fica escrito aqui, e não no padrão da biblioteca.
         with pq.ParquetWriter(
-            path, schema, version='2.6', data_page_version='1.0', compression='zstd', compression_level=3
+            path, plain, version='2.6', data_page_version='1.0', compression='zstd', compression_level=3
         ) as writer:
-            for group in _row_groups(schema, batches):
+            for group in _row_groups(schema, plain, batches):
                 digest.update(group)
                 writer.write_batch(group, row_group_size=ROW_GROUP_ROWS)
         part = ParquetPart(
@@ -200,13 +203,26 @@ def _stored_sha256(storage: ObjectStorage, key: str) -> str:
     return received.hexdigest()
 
 
-def _row_groups(schema: pa.Schema, batches: Iterable[pa.RecordBatch]) -> Iterator[pa.RecordBatch]:
+def _decoded(column: pa.Array) -> pa.Array:
+    return column.dictionary_decode() if pa.types.is_dictionary(column.type) else column
+
+
+def _decoded_schema(schema: pa.Schema) -> pa.Schema:
+    fields = [
+        field.with_type(field.type.value_type) if pa.types.is_dictionary(field.type) else field for field in schema
+    ]
+    return pa.schema(fields, metadata=schema.metadata)
+
+
+def _row_groups(schema: pa.Schema, plain: pa.Schema, batches: Iterable[pa.RecordBatch]) -> Iterator[pa.RecordBatch]:
     """Lotes do mesmo tamanho, para o arquivo não depender de como as linhas chegaram."""
     pending: list[pa.RecordBatch] = []
     rows = 0
     for batch in batches:
         if not batch.schema.equals(schema):
             raise LayoutError('O lote tem schema diferente do declarado.')
+        # Antes de juntar: o Arrow não une dicionários diferentes quando um deles guarda nulo.
+        batch = pa.record_batch([_decoded(column) for column in batch.columns], schema=plain)
         while batch.num_rows:
             taken = batch.slice(0, ROW_GROUP_ROWS - rows)
             pending.append(taken)
@@ -240,6 +256,8 @@ def _kind(field: pa.Field) -> str:
 
 
 def _values(column: pa.Array, name: str) -> list[object]:
+    # A codificação não conta: as conversões abaixo olham o tipo do valor.
+    column = _decoded(column)
     kind = column.type
     try:
         if pa.types.is_timestamp(kind):
