@@ -396,29 +396,8 @@ class IncrementalAcquirer:
             and unquote(original.url) == unquote(observation.item.url)
         )
 
-    def _official_index(self, scope: str) -> dict[str, str]:
-        """Última observação oficial por item/URL; reconstitui histórico de recibos anteriores ao índice."""
-        base = self._base(scope)
-        key = f'{base}/official.json'
-        try:
-            index = json.loads(self.storage.read(key))
-        except ObjectNotFoundError:
-            latest: dict[str, tuple[datetime, str]] = {}
-            for stored in self.storage.list_objects(f'{base}/receipts/'):
-                digest = Path(stored.key).stem
-                receipt = self._load_receipt(scope, digest)
-                for result in receipt.results:
-                    observation = result.observation
-                    if observation is None or not self._is_official(observation):
-                        continue
-                    identity = self._official_key(observation.item)
-                    observed = aware(observation.observed_at)
-                    if identity not in latest or observed > latest[identity][0]:
-                        latest[identity] = observed, digest
-            index = {identity: value[1] for identity, value in latest.items()}
-            self.storage.replace(key, canonical(index))
-        except (ValueError, TypeError) as exc:
-            raise SourceIntegrityError('Índice de observações oficiais inválido.') from exc
+    @staticmethod
+    def _validate_official_index(index: object) -> dict[str, str]:
         if not isinstance(index, dict) or any(
             not isinstance(identity, str)
             or not _SHA.fullmatch(identity)
@@ -429,14 +408,114 @@ class IncrementalAcquirer:
             raise SourceIntegrityError('Índice de observações oficiais inválido.')
         return index
 
-    def _official_observation(self, scope: str, item: AcquisitionItem, digest: str) -> Observation:
+    def _write_official_index(self, scope: str, index: dict[str, str]) -> None:
+        self.storage.replace(f'{self._base(scope)}/official.json', canonical({'version': 1, 'items': index}))
+
+    @staticmethod
+    def _official_modified(observation: Observation) -> tuple[str, str] | None:
+        validators = observation.original.validators
+        modified = validators.modified if validators else None
+        match = re.fullmatch(r'([0-9]{14})(?:\.([0-9]+))?', modified or '')
+        if match is None:
+            return None
+        try:
+            datetime.strptime(match.group(1), '%Y%m%d%H%M%S')
+        except ValueError:
+            return None
+        return match.group(1), (match.group(2) or '').rstrip('0')
+
+    def _rebuild_official_index(self, scope: str, excluded: set[str]) -> dict[str, str]:
+        """Migra índices antigos, incluindo recibos preservados antes de falha na publicação do índice."""
+        latest: dict[str, tuple[datetime, dict[tuple[str, str | None], tuple[Observation, str]]]] = {}
+        for stored in self.storage.list_objects(f'{self._base(scope)}/receipts/'):
+            digest = Path(stored.key).stem
+            receipt = self._load_receipt(scope, digest)
+            for result in receipt.results:
+                observation = result.observation
+                if observation is None or not self._is_official(observation):
+                    continue
+                identity = self._official_key(observation.item)
+                if identity in excluded:
+                    continue
+                observed = aware(observation.observed_at)
+                previous = latest.get(identity)
+                if previous is None or observed > previous[0]:
+                    latest[identity] = observed, {}
+                if observed == latest[identity][0]:
+                    original = observation.original
+                    modified = original.validators.modified if original.validators else None
+                    latest[identity][1][(original.sha256, modified)] = observation, digest
+        index = {}
+        for identity, (_, candidates) in latest.items():
+            # O relógio injetável pode coincidir. Só MDTM válidos de observações
+            # oficiais ordenam conteúdos distintos nesse caso; empate permanece ambíguo.
+            entries = list(candidates.values())
+            ordered = [(self._official_modified(observation), observation, digest) for observation, digest in entries]
+            different = len({entry[0].original.sha256 for entry in entries}) > 1
+            if different and any(order is None for order, _, _ in ordered):
+                raise SourceIntegrityError('Histórico oficial legado com edições de ordem ambígua.')
+            highest = max((order or ('', '') for order, _, _ in ordered))
+            winners = [
+                (observation, digest) for order, observation, digest in ordered if (order or ('', '')) == highest
+            ]
+            if len({observation.original.sha256 for observation, _ in winners}) > 1:
+                raise SourceIntegrityError('Histórico oficial legado com edições de ordem ambígua.')
+            index[identity] = winners[0][1]
+        return index
+
+    def _official_index(self, scope: str) -> dict[str, str]:
+        """Recupera índice e transação oficial pendente antes de consultar qualquer origem."""
+        base = self._base(scope)
+        pending_key = f'{base}/official-pending.json'
+        try:
+            pending = json.loads(self.storage.read(pending_key))
+        except ObjectNotFoundError:
+            pending = None
+        except (ValueError, TypeError) as exc:
+            raise SourceIntegrityError('Registro oficial pendente inválido.') from exc
+        recovered: dict[str, str] = {}
+        if pending is not None:
+            entries = self._validate_official_index(pending)
+            if len(entries) != 1:
+                raise SourceIntegrityError('Registro oficial pendente deve identificar um único item.')
+            identity, digest = next(iter(entries.items()))
+            if self.storage.stat(f'{base}/receipts/{digest}.json') is not None:
+                self._official_observation(scope, identity, digest)
+                recovered[identity] = digest
+        try:
+            document = json.loads(self.storage.read(f'{base}/official.json'))
+        except ObjectNotFoundError:
+            document = None
+        except (ValueError, TypeError) as exc:
+            raise SourceIntegrityError('Índice de observações oficiais inválido.') from exc
+        versioned = (
+            isinstance(document, dict) and document.get('version') == 1 and set(document) == {'version', 'items'}
+        )
+        if versioned:
+            index = self._validate_official_index(document['items'])
+        else:
+            if document is not None:
+                self._validate_official_index(document)
+            # O marcador, quando presente, estabelece a ordem causal desse item
+            # inclusive se reconstruímos um índice ausente com relógio empatado.
+            index = self._rebuild_official_index(scope, set(recovered))
+        if not versioned or recovered:
+            index.update(recovered)
+            self._write_official_index(scope, index)
+        if pending is not None:
+            # Sem recibo, a operação foi interrompida antes de preservá-lo.
+            # Se o índice já foi atualizado, aplicar a mesma identidade é idempotente.
+            self.storage.replace(pending_key, canonical(None))
+        return index
+
+    def _official_observation(self, scope: str, identity: str, digest: str) -> Observation:
         receipt = self._load_receipt(scope, digest)
         for result in receipt.results:
             observation = result.observation
             if (
                 observation is not None
                 and self._is_official(observation)
-                and (self._official_key(observation.item) == self._official_key(item))
+                and self._official_key(observation.item) == identity
             ):
                 self._verify(observation)
                 return observation
@@ -454,12 +533,19 @@ class IncrementalAcquirer:
         digest = sha256_bytes(data)
         base = self._base(receipt.scope)
         key = f'{base}/receipts/{digest}.json'
+        official_identity = None
+        if official_index is not None and observation is not None and self._is_official(observation):
+            official_identity = self._official_key(observation.item)
+            # O marcador vem primeiro. Uma falha após criar o recibo será reconciliada
+            # mesmo quando o índice anterior existe e contém outras edições oficiais.
+            self.storage.replace(f'{base}/official-pending.json', canonical({official_identity: digest}))
         self.storage.create(key, data)
         if self.storage.read(key) != data:
             raise SourceIntegrityError('Recibo imutável diverge dos bytes publicados.')
-        if official_index is not None and observation is not None and self._is_official(observation):
-            official_index[self._official_key(observation.item)] = digest
-            self.storage.replace(f'{base}/official.json', canonical(official_index))
+        if official_index is not None and official_identity is not None:
+            official_index[official_identity] = digest
+            self._write_official_index(receipt.scope, official_index)
+            self.storage.replace(f'{base}/official-pending.json', canonical(None))
         self.storage.replace(f'{base}/{pointer}.json', canonical({'sha256': digest, 'edition_id': receipt.edition_id}))
         return digest
 
@@ -602,7 +688,7 @@ class IncrementalAcquirer:
                     original, path, proof = self._http(stage, item, old if fresh else None, metrics)
                 else:
                     official = (
-                        self._official_observation(scope, item, official_digest)
+                        self._official_observation(scope, self._official_key(item), official_digest)
                         if official_digest is not None
                         and isinstance(self.transport, AcquisitionSources)
                         and self.transport.mode != 'oficial'

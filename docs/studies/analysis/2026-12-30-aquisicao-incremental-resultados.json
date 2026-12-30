@@ -147,7 +147,7 @@
           "calls": 1,
           "http_requests": 0,
           "ftp_sessions": 3,
-          "seconds": 2.787,
+          "seconds": 38.353,
           "offline_replay": true
         },
         {
@@ -174,7 +174,7 @@
           "calls": 1,
           "http_requests": 0,
           "ftp_sessions": 3,
-          "seconds": 2.603,
+          "seconds": 2.774,
           "offline_replay": true
         }
       ],
@@ -206,7 +206,7 @@
           "calls": 1,
           "http_requests": 2,
           "ftp_sessions": 0,
-          "seconds": 1.431,
+          "seconds": 1.391,
           "offline_replay": true
         },
         {
@@ -233,7 +233,7 @@
           "calls": 1,
           "http_requests": 1,
           "ftp_sessions": 0,
-          "seconds": 0.142,
+          "seconds": 0.138,
           "offline_replay": true
         }
       ],
@@ -241,7 +241,7 @@
     },
     "complete": true,
     "cold_workdir": true,
-    "observed_at": "2026-12-30T17:15:22.217852+00:00"
+    "observed_at": "2026-12-30T17:21:50.198380+00:00"
   },
   "sidra": {
     "observations": [

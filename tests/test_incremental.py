@@ -1,6 +1,7 @@
 """Contrato incremental: frescor, identidade, retomada, falhas e lote."""
 
 import errno
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -507,3 +508,187 @@ def test_official_index_preserves_observation_when_checkpoint_publication_fails(
     assert mirror.calls['download'] == 0
     with pytest.raises(SourceUnavailableError):
         cold.replay('r')
+
+
+@pytest.mark.parametrize('seeded', [False, True])
+def test_official_index_replace_failure_recovers_pending_receipt_with_cold_workdir(tmp_path, seeded):
+    class FailingIndex(LocalStorage):
+        fail = False
+
+        def replace(self, key, content):
+            if self.fail and key.endswith('/official.json') and json.loads(content)['items']:
+                raise StorageError('official index unavailable')
+            return super().replace(key, content)
+
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    official = Remote('oficial', {'X.dbc': b'first'}, modified='20261228000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'older'}, modified='20261229000000')
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    storage = FailingIndex(tmp_path / 'objects')
+    first = IncrementalAcquirer(
+        storage,
+        tmp_path / 'work1',
+        'datasus',
+        AcquisitionSources(official, mirror, mode='oficial'),
+        now=lambda: now,
+    )
+    if seeded:
+        assert first.acquire('r', [item]).complete
+        before = first.replay('r')
+    official.modified = '20261230000000'
+    official.files['X.dbc'] = b'newer'
+    storage.fail = True
+    with pytest.raises(StorageError, match='official index unavailable'):
+        first.acquire('r', [item])
+    base = 'datasus/observations/r'
+    pending = json.loads(storage.read(f'{base}/official-pending.json'))
+    identity, digest = next(iter(pending.items()))
+    assert storage.stat(f'{base}/receipts/{digest}.json') is not None
+    index = json.loads(storage.read(f'{base}/official.json'))['items']
+    assert bool(index) == seeded and index.get(identity) != digest
+    storage.fail = False
+    cold = IncrementalAcquirer(
+        storage,
+        tmp_path / 'work2',
+        'datasus',
+        AcquisitionSources(official, mirror, mode='espelho'),
+        now=lambda: now,
+    )
+    assert not cold.acquire('r', [item]).complete
+    assert mirror.calls['download'] == 0
+    assert json.loads(storage.read(f'{base}/official.json'))['items'][identity] == digest
+    assert json.loads(storage.read(f'{base}/official-pending.json')) is None
+    if seeded:
+        assert cold.replay('r') == before
+    else:
+        with pytest.raises(SourceUnavailableError):
+            cold.replay('r')
+
+
+@pytest.mark.parametrize('legacy', [False, True])
+def test_reconstruct_official_history_uses_valid_mdtm_when_clock_is_frozen(tmp_path, legacy):
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    official = Remote('oficial', {'X.dbc': b'first'}, modified='20261228000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'older'}, modified='20261229000000')
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    first = _datasus_engine(tmp_path, 'work1', official, mirror, 'oficial', now=lambda: now)
+    assert first.acquire('r', [item]).complete
+    index = tmp_path / 'objects/datasus/observations/r/official.json'
+    older_index = json.loads(index.read_text())['items']
+    official.modified = '20261230000000'
+    official.files['X.dbc'] = b'newer'
+    assert first.acquire('r', [item]).complete
+    before = first.replay('r')
+    newer_index = json.loads(index.read_text())['items']
+    if legacy:
+        index.write_text(json.dumps(older_index))
+    else:
+        index.unlink()
+    cold = _datasus_engine(tmp_path, 'work2', official, mirror, 'espelho', now=lambda: now)
+    assert not cold.acquire('r', [item]).complete and not mirror.calls['download']
+    # O recibo reconstruído pertence à edição mais nova (determinada pelo MDTM).
+    assert json.loads(index.read_text())['items'] == newer_index
+    assert cold.replay('r') == before
+
+
+def test_reconstruct_refuses_distinct_official_bytes_with_ambiguous_order(tmp_path):
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    official = Remote('oficial', {'X.dbc': b'first'}, modified='20261230000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'first'}, modified=official.modified)
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    first = _datasus_engine(tmp_path, 'work1', official, mirror, 'oficial', now=lambda: now)
+    assert first.acquire('r', [item]).complete
+    official.files['X.dbc'] = b'later'
+    assert first.acquire('r', [item]).complete
+    before = first.replay('r')
+    (tmp_path / 'objects/datasus/observations/r/official.json').unlink()
+    cold = _datasus_engine(tmp_path, 'work2', official, mirror, 'espelho', now=lambda: now)
+    with pytest.raises(SourceIntegrityError, match='ordem ambígua'):
+        cold.acquire('r', [item])
+    assert not mirror.calls and cold.replay('r') == before
+
+
+def test_pending_marker_recovers_causal_order_even_when_index_is_absent(tmp_path):
+    class FailingIndex(LocalStorage):
+        fail = False
+
+        def replace(self, key, content):
+            if self.fail and key.endswith('/official.json'):
+                raise StorageError('official index unavailable')
+            return super().replace(key, content)
+
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    official = Remote('oficial', {'X.dbc': b'first'}, modified='20261230000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'later'}, modified=official.modified)
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    storage = FailingIndex(tmp_path / 'objects')
+    first = IncrementalAcquirer(
+        storage,
+        tmp_path / 'work1',
+        'datasus',
+        AcquisitionSources(official, mirror, mode='oficial'),
+        now=lambda: now,
+    )
+    assert first.acquire('r', [item]).complete
+    official.files['X.dbc'] = b'later'
+    storage.fail = True
+    with pytest.raises(StorageError):
+        first.acquire('r', [item])
+    (tmp_path / 'objects/datasus/observations/r/official.json').unlink()
+    storage.fail = False
+    cold = IncrementalAcquirer(
+        storage,
+        tmp_path / 'work2',
+        'datasus',
+        AcquisitionSources(official, mirror, mode='espelho'),
+        now=lambda: now,
+    )
+    receipt = cold.acquire('r', [item])
+    assert receipt.complete and receipt.results[0].observation.original.confirmation_valid
+    assert receipt.results[0].observation.original.sha256 == sha256_bytes(b'later')
+
+
+@pytest.mark.parametrize('failure', ['receipt', 'clear'])
+def test_pending_official_transaction_is_recoverable_at_other_publication_steps(tmp_path, failure):
+    class FailingStep(LocalStorage):
+        fail = True
+
+        def create(self, key, content):
+            if self.fail and failure == 'receipt' and '/receipts/' in key:
+                raise StorageError('receipt unavailable')
+            return super().create(key, content)
+
+        def replace(self, key, content):
+            if (
+                self.fail
+                and failure == 'clear'
+                and key.endswith('/official-pending.json')
+                and json.loads(content) is None
+            ):
+                raise StorageError('pending clear unavailable')
+            return super().replace(key, content)
+
+    official = Remote('oficial', {'X.dbc': b'newer'}, modified='20261230000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'older'}, modified='20261229000000')
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    storage = FailingStep(tmp_path / 'objects')
+    first = IncrementalAcquirer(
+        storage, tmp_path / 'work1', 'datasus', AcquisitionSources(official, mirror, mode='oficial')
+    )
+    with pytest.raises(StorageError):
+        first.acquire('r', [item])
+    base = 'datasus/observations/r'
+    assert json.loads(storage.read(f'{base}/official-pending.json')) is not None
+    storage.fail = False
+    cold = IncrementalAcquirer(
+        storage,
+        tmp_path / 'work2',
+        'datasus',
+        AcquisitionSources(official, mirror, mode='oficial' if failure == 'receipt' else 'espelho'),
+    )
+    receipt = cold.acquire('r', [item])
+    if failure == 'receipt':
+        assert receipt.complete and receipt.results[0].observation.original.confirmation_valid
+    else:
+        assert not receipt.complete and not mirror.calls['download']
+    assert json.loads(storage.read(f'{base}/official-pending.json')) is None
