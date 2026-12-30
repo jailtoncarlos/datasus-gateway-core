@@ -1,0 +1,2798 @@
+{
+  "controls": {
+    "E06_ST_header": {
+      "data_difference_count": 0,
+      "datasus_dbc_terminator": "00",
+      "dbc_terminator": "00",
+      "evidence": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/34#issuecomment-8225992597",
+      "expanded_bytes": 723753,
+      "file": "STRR2610.dbc",
+      "header_bytes": 6689,
+      "header_difference_count": 1,
+      "offset": 6688,
+      "pyreaddbc_terminator": "0d"
+    },
+    "E08": {
+      "file": "SPPR2310.dbc",
+      "mirror_confirmed": false,
+      "mirror_sha256": "72d7e8e80bc3831c5efb56307ed74a991b774f50c1ec68dab753a3d06b032a0b",
+      "official_sha256": "c5f6fcc47256120eeacd6cd77db5e735b5ae1d6d5149abf2e5133f89bae9177a",
+      "same_bytes": 20233607,
+      "source": "core#31",
+      "url": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/31#issuecomment-8220781609"
+    },
+    "E10": {
+      "local_core_resilience_tests": 75,
+      "long_ftp": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/36#issuecomment-8220921543",
+      "pysus_current_selected_upstream_tests": 132,
+      "real_control_timeout_reproduced": false
+    },
+    "E11": {
+      "core_downloads_total": 1,
+      "core_mutated_cache_refused": true,
+      "core_offline_replay": true,
+      "file": "LTRR2610.dbc",
+      "pysus_101_copy_removed_on_conversion": true,
+      "pysus_101_second_copy_removed": true,
+      "pysus_101_synthetic_same_size_mutation_reused_parquet": true
+    },
+    "E12": {
+      "controlled_real_parallel_throughput_measured": false,
+      "core_local_synthetic_tests": "test_e12_concurrent_writer_requires_explicit_caller_lock passed",
+      "pysus_selected_tests": "test_concurrent.py included in 132 passed"
+    },
+    "published_script_smoke_trials": [
+      {
+        "backend": "core",
+        "damage": "none",
+        "dbf_bytes": 15340,
+        "dbf_sha256": "53640372d4a3b8685e3f7796a4980df2890b9fb09ce9791a962b796678497528",
+        "declared_dbf_bytes": 15339,
+        "declared_rows": 131,
+        "declared_size_matches": true,
+        "decompress": {
+          "cpu_seconds": 0.00043180000000000995,
+          "wall_seconds": 0.00043309800093993545
+        },
+        "error": null,
+        "fields": [
+          "TP_LEITO",
+          "CODLEITO",
+          "QT_EXIST"
+        ],
+        "file": "LTRR2610.dbc",
+        "name": "LTRR2610.dbc",
+        "original_bytes": 2371,
+        "original_sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+        "process_peak_rss_kib": 27480,
+        "read_projection_digest": {
+          "cpu_seconds": 0.0022850999999999982,
+          "wall_seconds": 0.002284588001202792
+        },
+        "repeat": 1,
+        "result": {
+          "leading_zero_counts": {
+            "CODLEITO": 25,
+            "QT_EXIST": 0,
+            "TP_LEITO": 0
+          },
+          "multiset_sha256": "514dc8fa950e0cbf357c04d9ca91afc0bf76a403c582032a9110048a14865672",
+          "null_counts": {
+            "CODLEITO": 0,
+            "QT_EXIST": 0,
+            "TP_LEITO": 0
+          },
+          "order_sha256": "c0555ffc84e0d880ed41b020ce314c4fea704f8e1c23ca8e25adb3abddf55e91",
+          "rows": 131,
+          "types": {
+            "CODLEITO": [
+              "bytes"
+            ],
+            "QT_EXIST": [
+              "bytes"
+            ],
+            "TP_LEITO": [
+              "bytes"
+            ]
+          }
+        },
+        "seed": 35,
+        "temp_endpoint_bytes": 15340,
+        "temp_peak_lower_bound_bytes": 15340,
+        "version": "0.2.0"
+      },
+      {
+        "backend": "pysus-current",
+        "damage": "none",
+        "dbf_bytes": 15340,
+        "dbf_sha256": "53640372d4a3b8685e3f7796a4980df2890b9fb09ce9791a962b796678497528",
+        "declared_dbf_bytes": 15339,
+        "declared_rows": 131,
+        "declared_size_matches": true,
+        "decompress": {
+          "cpu_seconds": 8.809999999992435e-05,
+          "wall_seconds": 8.949999755714089e-05
+        },
+        "error": null,
+        "fields": [
+          "TP_LEITO",
+          "CODLEITO",
+          "QT_EXIST"
+        ],
+        "file": "LTRR2610.dbc",
+        "name": "LTRR2610.dbc",
+        "original_bytes": 2371,
+        "original_sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+        "process_peak_rss_kib": 196676,
+        "read_projection_digest": {
+          "cpu_seconds": 0.002518999999999938,
+          "wall_seconds": 0.0025180860102409497
+        },
+        "repeat": 1,
+        "result": {
+          "leading_zero_counts": {
+            "CODLEITO": 25,
+            "QT_EXIST": 0,
+            "TP_LEITO": 0
+          },
+          "multiset_sha256": "514dc8fa950e0cbf357c04d9ca91afc0bf76a403c582032a9110048a14865672",
+          "null_counts": {
+            "CODLEITO": 0,
+            "QT_EXIST": 0,
+            "TP_LEITO": 0
+          },
+          "order_sha256": "c0555ffc84e0d880ed41b020ce314c4fea704f8e1c23ca8e25adb3abddf55e91",
+          "rows": 131,
+          "types": {
+            "CODLEITO": [
+              "str"
+            ],
+            "QT_EXIST": [
+              "str"
+            ],
+            "TP_LEITO": [
+              "str"
+            ]
+          }
+        },
+        "seed": 35,
+        "temp_endpoint_bytes": 15340,
+        "temp_peak_lower_bound_bytes": 15340,
+        "version": "2.12.4"
+      },
+      {
+        "backend": "pysus-101",
+        "damage": "none",
+        "dbf_bytes": 15340,
+        "dbf_sha256": "53640372d4a3b8685e3f7796a4980df2890b9fb09ce9791a962b796678497528",
+        "declared_dbf_bytes": 15339,
+        "declared_rows": 131,
+        "declared_size_matches": true,
+        "decompress": {
+          "cpu_seconds": 0.00011609999999984133,
+          "wall_seconds": 0.00011719999019987881
+        },
+        "error": null,
+        "fields": [
+          "TP_LEITO",
+          "CODLEITO",
+          "QT_EXIST"
+        ],
+        "file": "LTRR2610.dbc",
+        "name": "LTRR2610.dbc",
+        "original_bytes": 2371,
+        "original_sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+        "process_peak_rss_kib": 139092,
+        "read_projection_digest": {
+          "cpu_seconds": 0.03804750000000001,
+          "wall_seconds": 0.03784729300241452
+        },
+        "repeat": 1,
+        "result": {
+          "leading_zero_counts": {
+            "CODLEITO": 25,
+            "QT_EXIST": 0,
+            "TP_LEITO": 0
+          },
+          "multiset_sha256": "514dc8fa950e0cbf357c04d9ca91afc0bf76a403c582032a9110048a14865672",
+          "null_counts": {
+            "CODLEITO": 0,
+            "QT_EXIST": 0,
+            "TP_LEITO": 0
+          },
+          "order_sha256": "c0555ffc84e0d880ed41b020ce314c4fea704f8e1c23ca8e25adb3abddf55e91",
+          "rows": 131,
+          "types": {
+            "CODLEITO": [
+              "str"
+            ],
+            "QT_EXIST": [
+              "str"
+            ],
+            "TP_LEITO": [
+              "str"
+            ]
+          }
+        },
+        "seed": 35,
+        "temp_endpoint_bytes": 16525,
+        "temp_peak_lower_bound_bytes": 16525,
+        "version": "1.0.1"
+      }
+    ]
+  },
+  "date": "2026-12-30",
+  "environment": {
+    "dependencies": "same historical PySUS dependency lists; core uv.lock at measured SHA",
+    "measurement": "wall/process CPU; RSS high-water including imports; temporary logical bytes only at stage endpoints; no cache reset or load isolation",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "python": "3.12.13",
+    "repetitions": "3 for SIM and PA b, 1 for other case/backend/damage; large PA a only Core and current PySUS",
+    "seed": 35
+  },
+  "reader_trials": [
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0753156,
+        "wall_seconds": 0.07531362099689431
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 27528,
+      "read_projection_digest": {
+        "cpu_seconds": 0.0767571,
+        "wall_seconds": 0.07675551599822938
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "bytes"
+          ],
+          "CODMUNRES": [
+            "bytes"
+          ],
+          "SEXO": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1625208,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.006162400000000012,
+        "wall_seconds": 0.006163077006931417
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 199212,
+      "read_projection_digest": {
+        "cpu_seconds": 0.021769200000000044,
+        "wall_seconds": 0.0217683200025931
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "str"
+          ],
+          "SEXO": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1625208,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.005931300000000084,
+        "wall_seconds": 0.005932177999056876
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 185652,
+      "read_projection_digest": {
+        "cpu_seconds": 0.3172183000000002,
+        "wall_seconds": 0.31700052801170386
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "int64"
+          ],
+          "SEXO": [
+            "int64"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 294930,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.006236099999999967,
+        "wall_seconds": 0.006237277004402131
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 185540,
+      "read_projection_digest": {
+        "cpu_seconds": 0.3279037,
+        "wall_seconds": 0.32772408799792174
+      },
+      "repeat": 2,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "int64"
+          ],
+          "SEXO": [
+            "int64"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 294930,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.006274600000000019,
+        "wall_seconds": 0.006275677005760372
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 199768,
+      "read_projection_digest": {
+        "cpu_seconds": 0.022096699999999858,
+        "wall_seconds": 0.022095218999311328
+      },
+      "repeat": 2,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "str"
+          ],
+          "SEXO": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1625208,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.07708259999999999,
+        "wall_seconds": 0.07708171500416938
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 27528,
+      "read_projection_digest": {
+        "cpu_seconds": 0.0869731,
+        "wall_seconds": 0.08697057899553329
+      },
+      "repeat": 2,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "bytes"
+          ],
+          "CODMUNRES": [
+            "bytes"
+          ],
+          "SEXO": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1625208,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0062846000000000846,
+        "wall_seconds": 0.006284777002292685
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 185748,
+      "read_projection_digest": {
+        "cpu_seconds": 0.3264445,
+        "wall_seconds": 0.32621639300487004
+      },
+      "repeat": 3,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "int64"
+          ],
+          "SEXO": [
+            "int64"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 294930,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.006611600000000051,
+        "wall_seconds": 0.006745275008142926
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 199460,
+      "read_projection_digest": {
+        "cpu_seconds": 0.021840799999999883,
+        "wall_seconds": 0.021839118999196216
+      },
+      "repeat": 3,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "str"
+          ],
+          "SEXO": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1625208,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0763004,
+        "wall_seconds": 0.07629851798992604
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 27376,
+      "read_projection_digest": {
+        "cpu_seconds": 0.07945829999999998,
+        "wall_seconds": 0.07945710700005293
+      },
+      "repeat": 3,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "bytes"
+          ],
+          "CODMUNRES": [
+            "bytes"
+          ],
+          "SEXO": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1625208,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 2934370,
+      "dbf_sha256": "d6d6cdc3fc35f2e3b4c2cad2ed7781fee40941e08c158b4e50f2eb7a03155e24",
+      "declared_dbf_bytes": 2934369,
+      "declared_rows": 13091,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.17133060000000003,
+        "wall_seconds": 0.17133826699864585
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "GESTACAO"
+      ],
+      "file": "DNRR2022.dbc",
+      "name": "DNRR2022.dbc",
+      "original_bytes": 641046,
+      "original_sha256": "55edaa6508cb58cc35e8ce7a74d5950198d91dd3c5c4c64d9e0c8199667601db",
+      "process_peak_rss_kib": 27236,
+      "read_projection_digest": {
+        "cpu_seconds": 0.23571740000000002,
+        "wall_seconds": 0.2357151280011749
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODMUNRES": 0,
+          "GESTACAO": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "c41a364121faddc8242e789f65c0b64b0c116633c0cb3ca966a72d8077c3700e",
+        "null_counts": {
+          "CODMUNRES": 0,
+          "GESTACAO": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "d332f1b210933e2e0ace21c2a879cbc221dc454d8d1d2c3e506ff8935e5f8c29",
+        "rows": 13091,
+        "types": {
+          "CODMUNRES": [
+            "bytes"
+          ],
+          "GESTACAO": [
+            "bytes"
+          ],
+          "SEXO": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 2934370,
+      "temp_peak_lower_bound_bytes": 2934370,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 2934370,
+      "dbf_sha256": "d6d6cdc3fc35f2e3b4c2cad2ed7781fee40941e08c158b4e50f2eb7a03155e24",
+      "declared_dbf_bytes": 2934369,
+      "declared_rows": 13091,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.01331709999999986,
+        "wall_seconds": 0.01331745000788942
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "GESTACAO"
+      ],
+      "file": "DNRR2022.dbc",
+      "name": "DNRR2022.dbc",
+      "original_bytes": 641046,
+      "original_sha256": "55edaa6508cb58cc35e8ce7a74d5950198d91dd3c5c4c64d9e0c8199667601db",
+      "process_peak_rss_kib": 266208,
+      "read_projection_digest": {
+        "cpu_seconds": 0.8249430999999998,
+        "wall_seconds": 0.8244273509917548
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODMUNRES": 0,
+          "GESTACAO": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "c41a364121faddc8242e789f65c0b64b0c116633c0cb3ca966a72d8077c3700e",
+        "null_counts": {
+          "CODMUNRES": 0,
+          "GESTACAO": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "d332f1b210933e2e0ace21c2a879cbc221dc454d8d1d2c3e506ff8935e5f8c29",
+        "rows": 13091,
+        "types": {
+          "CODMUNRES": [
+            "int64"
+          ],
+          "GESTACAO": [
+            "str"
+          ],
+          "SEXO": [
+            "int64"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 503141,
+      "temp_peak_lower_bound_bytes": 2934370,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 2934370,
+      "dbf_sha256": "d6d6cdc3fc35f2e3b4c2cad2ed7781fee40941e08c158b4e50f2eb7a03155e24",
+      "declared_dbf_bytes": 2934369,
+      "declared_rows": 13091,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.01334460000000015,
+        "wall_seconds": 0.013345250990823843
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "GESTACAO"
+      ],
+      "file": "DNRR2022.dbc",
+      "name": "DNRR2022.dbc",
+      "original_bytes": 641046,
+      "original_sha256": "55edaa6508cb58cc35e8ce7a74d5950198d91dd3c5c4c64d9e0c8199667601db",
+      "process_peak_rss_kib": 203476,
+      "read_projection_digest": {
+        "cpu_seconds": 0.07447670000000017,
+        "wall_seconds": 0.07447502200375311
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODMUNRES": 0,
+          "GESTACAO": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "c41a364121faddc8242e789f65c0b64b0c116633c0cb3ca966a72d8077c3700e",
+        "null_counts": {
+          "CODMUNRES": 0,
+          "GESTACAO": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "d332f1b210933e2e0ace21c2a879cbc221dc454d8d1d2c3e506ff8935e5f8c29",
+        "rows": 13091,
+        "types": {
+          "CODMUNRES": [
+            "str"
+          ],
+          "GESTACAO": [
+            "str"
+          ],
+          "SEXO": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 2934370,
+      "temp_peak_lower_bound_bytes": 2934370,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 12440996,
+      "dbf_sha256": "21488268389a0679934b0226cf47d0ad970e7166aab7c7952dc84779d67a7c38",
+      "declared_dbf_bytes": 12440995,
+      "declared_rows": 34842,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.05013579999999984,
+        "wall_seconds": 0.050149413000326604
+      },
+      "error": null,
+      "fields": [
+        "AP_CMP",
+        "AP_PRIPAL",
+        "AQ_ESTADI"
+      ],
+      "file": "AQPR2607.dbc",
+      "name": "AQPR2607.dbc",
+      "original_bytes": 2598877,
+      "original_sha256": "1c456f9e73d60e66818db4ce3862ba1345e91889096b29765cb680421163f5d4",
+      "process_peak_rss_kib": 226648,
+      "read_projection_digest": {
+        "cpu_seconds": 0.20458310000000002,
+        "wall_seconds": 0.2046025349991396
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "AP_CMP": 0,
+          "AP_PRIPAL": 34834,
+          "AQ_ESTADI": 0
+        },
+        "multiset_sha256": "4f4557da0508e8b1c9a3ca87bfbc69e6fd9ac864e518ce33a8fc52c6101a28f9",
+        "null_counts": {
+          "AP_CMP": 0,
+          "AP_PRIPAL": 0,
+          "AQ_ESTADI": 0
+        },
+        "order_sha256": "01eb115f9fdc17208fea14e9227567868b174ef39e1b7b474d4581e0c364a5e6",
+        "rows": 34842,
+        "types": {
+          "AP_CMP": [
+            "str"
+          ],
+          "AP_PRIPAL": [
+            "str"
+          ],
+          "AQ_ESTADI": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 12440996,
+      "temp_peak_lower_bound_bytes": 12440996,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 12440996,
+      "dbf_sha256": "21488268389a0679934b0226cf47d0ad970e7166aab7c7952dc84779d67a7c38",
+      "declared_dbf_bytes": 12440995,
+      "declared_rows": 34842,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.6762963,
+        "wall_seconds": 0.6763006709952606
+      },
+      "error": null,
+      "fields": [
+        "AP_CMP",
+        "AP_PRIPAL",
+        "AQ_ESTADI"
+      ],
+      "file": "AQPR2607.dbc",
+      "name": "AQPR2607.dbc",
+      "original_bytes": 2598877,
+      "original_sha256": "1c456f9e73d60e66818db4ce3862ba1345e91889096b29765cb680421163f5d4",
+      "process_peak_rss_kib": 27588,
+      "read_projection_digest": {
+        "cpu_seconds": 0.7103280999999999,
+        "wall_seconds": 0.7103294440021273
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "AP_CMP": 0,
+          "AP_PRIPAL": 34834,
+          "AQ_ESTADI": 0
+        },
+        "multiset_sha256": "4f4557da0508e8b1c9a3ca87bfbc69e6fd9ac864e518ce33a8fc52c6101a28f9",
+        "null_counts": {
+          "AP_CMP": 0,
+          "AP_PRIPAL": 0,
+          "AQ_ESTADI": 0
+        },
+        "order_sha256": "01eb115f9fdc17208fea14e9227567868b174ef39e1b7b474d4581e0c364a5e6",
+        "rows": 34842,
+        "types": {
+          "AP_CMP": [
+            "bytes"
+          ],
+          "AP_PRIPAL": [
+            "bytes"
+          ],
+          "AQ_ESTADI": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 12440996,
+      "temp_peak_lower_bound_bytes": 12440996,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 12440996,
+      "dbf_sha256": "21488268389a0679934b0226cf47d0ad970e7166aab7c7952dc84779d67a7c38",
+      "declared_dbf_bytes": 12440995,
+      "declared_rows": 34842,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.05440069999999997,
+        "wall_seconds": 0.05439979600487277
+      },
+      "error": null,
+      "fields": [
+        "AP_CMP",
+        "AP_PRIPAL",
+        "AQ_ESTADI"
+      ],
+      "file": "AQPR2607.dbc",
+      "name": "AQPR2607.dbc",
+      "original_bytes": 2598877,
+      "original_sha256": "1c456f9e73d60e66818db4ce3862ba1345e91889096b29765cb680421163f5d4",
+      "process_peak_rss_kib": 530988,
+      "read_projection_digest": {
+        "cpu_seconds": 2.7918151,
+        "wall_seconds": 2.7940049530006945
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "AP_CMP": 0,
+          "AP_PRIPAL": 34834,
+          "AQ_ESTADI": 0
+        },
+        "multiset_sha256": "4f4557da0508e8b1c9a3ca87bfbc69e6fd9ac864e518ce33a8fc52c6101a28f9",
+        "null_counts": {
+          "AP_CMP": 0,
+          "AP_PRIPAL": 0,
+          "AQ_ESTADI": 0
+        },
+        "order_sha256": "01eb115f9fdc17208fea14e9227567868b174ef39e1b7b474d4581e0c364a5e6",
+        "rows": 34842,
+        "types": {
+          "AP_CMP": [
+            "str"
+          ],
+          "AP_PRIPAL": [
+            "str"
+          ],
+          "AQ_ESTADI": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 1970366,
+      "temp_peak_lower_bound_bytes": 12440996,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 25592786,
+      "dbf_sha256": "ec49e7429f0949422ceda7a753a7caedf4440147a457189f214664599cf65804",
+      "declared_dbf_bytes": 25592785,
+      "declared_rows": 51180,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.8979118,
+        "wall_seconds": 0.9011965300014708
+      },
+      "error": null,
+      "fields": [
+        "MUNIC_RES",
+        "PROC_REA",
+        "DIAS_PERM"
+      ],
+      "file": "RDPR0801.dbc",
+      "name": "RDPR0801.dbc",
+      "original_bytes": 3206594,
+      "original_sha256": "be9aec235d3ffd2481cb482a832dd3fa71e8b156352f95fdcc64e9b5574cf825",
+      "process_peak_rss_kib": 32056,
+      "read_projection_digest": {
+        "cpu_seconds": 1.3254688000000001,
+        "wall_seconds": 1.3295479579974199
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "DIAS_PERM": 0,
+          "MUNIC_RES": 0,
+          "PROC_REA": 51180
+        },
+        "multiset_sha256": "b05afcd7e08a1755789f9ac687629e336b50e03bc224a781a8956fed608466d1",
+        "null_counts": {
+          "DIAS_PERM": 0,
+          "MUNIC_RES": 0,
+          "PROC_REA": 0
+        },
+        "order_sha256": "05a027396a023aa09077bc324aa6940af9d6ecf6cdd4271820674579ac53d5ad",
+        "rows": 51180,
+        "types": {
+          "DIAS_PERM": [
+            "bytes"
+          ],
+          "MUNIC_RES": [
+            "bytes"
+          ],
+          "PROC_REA": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 25592786,
+      "temp_peak_lower_bound_bytes": 25592786,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 25592786,
+      "dbf_sha256": "ec49e7429f0949422ceda7a753a7caedf4440147a457189f214664599cf65804",
+      "declared_dbf_bytes": 25592785,
+      "declared_rows": 51180,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.07641849999999994,
+        "wall_seconds": 0.07641671600867994
+      },
+      "error": null,
+      "fields": [
+        "MUNIC_RES",
+        "PROC_REA",
+        "DIAS_PERM"
+      ],
+      "file": "RDPR0801.dbc",
+      "name": "RDPR0801.dbc",
+      "original_bytes": 3206594,
+      "original_sha256": "be9aec235d3ffd2481cb482a832dd3fa71e8b156352f95fdcc64e9b5574cf825",
+      "process_peak_rss_kib": 256164,
+      "read_projection_digest": {
+        "cpu_seconds": 0.3827780999999999,
+        "wall_seconds": 0.38253357898793183
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "DIAS_PERM": 0,
+          "MUNIC_RES": 0,
+          "PROC_REA": 51180
+        },
+        "multiset_sha256": "b05afcd7e08a1755789f9ac687629e336b50e03bc224a781a8956fed608466d1",
+        "null_counts": {
+          "DIAS_PERM": 0,
+          "MUNIC_RES": 0,
+          "PROC_REA": 0
+        },
+        "order_sha256": "05a027396a023aa09077bc324aa6940af9d6ecf6cdd4271820674579ac53d5ad",
+        "rows": 51180,
+        "types": {
+          "DIAS_PERM": [
+            "str"
+          ],
+          "MUNIC_RES": [
+            "str"
+          ],
+          "PROC_REA": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 25592786,
+      "temp_peak_lower_bound_bytes": 25592786,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 25592786,
+      "dbf_sha256": "ec49e7429f0949422ceda7a753a7caedf4440147a457189f214664599cf65804",
+      "declared_dbf_bytes": 25592785,
+      "declared_rows": 51180,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.07378269999999998,
+        "wall_seconds": 0.07378192599571776
+      },
+      "error": null,
+      "fields": [
+        "MUNIC_RES",
+        "PROC_REA",
+        "DIAS_PERM"
+      ],
+      "file": "RDPR0801.dbc",
+      "name": "RDPR0801.dbc",
+      "original_bytes": 3206594,
+      "original_sha256": "be9aec235d3ffd2481cb482a832dd3fa71e8b156352f95fdcc64e9b5574cf825",
+      "process_peak_rss_kib": 782768,
+      "read_projection_digest": {
+        "cpu_seconds": 5.4340151,
+        "wall_seconds": 5.43950490799034
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "DIAS_PERM": 0,
+          "MUNIC_RES": 0,
+          "PROC_REA": 51180
+        },
+        "multiset_sha256": "b05afcd7e08a1755789f9ac687629e336b50e03bc224a781a8956fed608466d1",
+        "null_counts": {
+          "DIAS_PERM": 0,
+          "MUNIC_RES": 0,
+          "PROC_REA": 0
+        },
+        "order_sha256": "05a027396a023aa09077bc324aa6940af9d6ecf6cdd4271820674579ac53d5ad",
+        "rows": 51180,
+        "types": {
+          "DIAS_PERM": [
+            "str"
+          ],
+          "MUNIC_RES": [
+            "str"
+          ],
+          "PROC_REA": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 2487137,
+      "temp_peak_lower_bound_bytes": 25592786,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 7764494,
+      "dbf_sha256": "7f0f58764e330c41bc3fa95016d7d6101ac4fc2330ee4791ac170f4246f6c41c",
+      "declared_dbf_bytes": 7764493,
+      "declared_rows": 15996,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.21170609999999998,
+        "wall_seconds": 0.21172451799793635
+      },
+      "error": null,
+      "fields": [
+        "CODUFMUN",
+        "TP_UNID",
+        "VINC_SUS"
+      ],
+      "file": "STPR0801.dbc",
+      "name": "STPR0801.dbc",
+      "original_bytes": 728019,
+      "original_sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+      "process_peak_rss_kib": 27308,
+      "read_projection_digest": {
+        "cpu_seconds": 0.6788252,
+        "wall_seconds": 0.6788679930032231
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 3477,
+          "VINC_SUS": 0
+        },
+        "multiset_sha256": "f5475d3be05a813d294287d4567dda8d0408a86d720944a79162a360a5c90f02",
+        "null_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 0,
+          "VINC_SUS": 0
+        },
+        "order_sha256": "7e0e458f777af4e3a9b5ca4d9db01c4930c294c140325b2bdc335649ba8634c8",
+        "rows": 15996,
+        "types": {
+          "CODUFMUN": [
+            "bytes"
+          ],
+          "TP_UNID": [
+            "bytes"
+          ],
+          "VINC_SUS": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 7764494,
+      "temp_peak_lower_bound_bytes": 7764494,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 7764494,
+      "dbf_sha256": "7f0f58764e330c41bc3fa95016d7d6101ac4fc2330ee4791ac170f4246f6c41c",
+      "declared_dbf_bytes": 7764493,
+      "declared_rows": 15996,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.016688499999999884,
+        "wall_seconds": 0.01668823898944538
+      },
+      "error": null,
+      "fields": [
+        "CODUFMUN",
+        "TP_UNID",
+        "VINC_SUS"
+      ],
+      "file": "STPR0801.dbc",
+      "name": "STPR0801.dbc",
+      "original_bytes": 728019,
+      "original_sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+      "process_peak_rss_kib": 214040,
+      "read_projection_digest": {
+        "cpu_seconds": 0.0975598000000002,
+        "wall_seconds": 0.09757383899705019
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 3477,
+          "VINC_SUS": 0
+        },
+        "multiset_sha256": "f5475d3be05a813d294287d4567dda8d0408a86d720944a79162a360a5c90f02",
+        "null_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 0,
+          "VINC_SUS": 0
+        },
+        "order_sha256": "7e0e458f777af4e3a9b5ca4d9db01c4930c294c140325b2bdc335649ba8634c8",
+        "rows": 15996,
+        "types": {
+          "CODUFMUN": [
+            "str"
+          ],
+          "TP_UNID": [
+            "str"
+          ],
+          "VINC_SUS": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 7764494,
+      "temp_peak_lower_bound_bytes": 7764494,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 7764494,
+      "dbf_sha256": "7f0f58764e330c41bc3fa95016d7d6101ac4fc2330ee4791ac170f4246f6c41c",
+      "declared_dbf_bytes": 7764493,
+      "declared_rows": 15996,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0163894,
+        "wall_seconds": 0.016389138996601105
+      },
+      "error": null,
+      "fields": [
+        "CODUFMUN",
+        "TP_UNID",
+        "VINC_SUS"
+      ],
+      "file": "STPR0801.dbc",
+      "name": "STPR0801.dbc",
+      "original_bytes": 728019,
+      "original_sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+      "process_peak_rss_kib": 627760,
+      "read_projection_digest": {
+        "cpu_seconds": 2.9720516999999997,
+        "wall_seconds": 2.9720750270062126
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 3477,
+          "VINC_SUS": 0
+        },
+        "multiset_sha256": "f5475d3be05a813d294287d4567dda8d0408a86d720944a79162a360a5c90f02",
+        "null_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 0,
+          "VINC_SUS": 0
+        },
+        "order_sha256": "7e0e458f777af4e3a9b5ca4d9db01c4930c294c140325b2bdc335649ba8634c8",
+        "rows": 15996,
+        "types": {
+          "CODUFMUN": [
+            "str"
+          ],
+          "TP_UNID": [
+            "str"
+          ],
+          "VINC_SUS": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 824972,
+      "temp_peak_lower_bound_bytes": 7764494,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 723753,
+      "dbf_sha256": "6f54d929dbf949c8b88a0d4faa79908156cbec70a3efbd544dc007aa13fe3ea1",
+      "declared_dbf_bytes": 723752,
+      "declared_rows": 1437,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0014587999999999823,
+        "wall_seconds": 0.0014580940041923895
+      },
+      "error": null,
+      "fields": [
+        "CODUFMUN",
+        "TP_UNID",
+        "VINC_SUS"
+      ],
+      "file": "STRR2610.dbc",
+      "name": "STRR2610.dbc",
+      "original_bytes": 60290,
+      "original_sha256": "2572226a43a79368585f58ea0e6a1ff51d9231a9c424b5b1a5046b94d1136aac",
+      "process_peak_rss_kib": 198272,
+      "read_projection_digest": {
+        "cpu_seconds": 0.010666500000000134,
+        "wall_seconds": 0.010665459994925186
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 175,
+          "VINC_SUS": 0
+        },
+        "multiset_sha256": "8ffd56e588721308382311fcd53c8e46c7c633a013f1b94b14c76a40702328f9",
+        "null_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 0,
+          "VINC_SUS": 0
+        },
+        "order_sha256": "7526a0dfb7bc1b395af4e41c7d776dfb47f385884b3b29f348e6fa460e65498b",
+        "rows": 1437,
+        "types": {
+          "CODUFMUN": [
+            "str"
+          ],
+          "TP_UNID": [
+            "str"
+          ],
+          "VINC_SUS": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 723753,
+      "temp_peak_lower_bound_bytes": 723753,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 723753,
+      "dbf_sha256": "8c400b233ccfdbd844aedf3348a7024dff253abb87e0e4bf85fbb1e1b4a2c198",
+      "declared_dbf_bytes": 723752,
+      "declared_rows": 1437,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.015136799999999992,
+        "wall_seconds": 0.015136443995288573
+      },
+      "error": "SourceIntegrityError",
+      "failed_stage": "read_projection_digest",
+      "fields": [
+        "CODUFMUN",
+        "TP_UNID",
+        "VINC_SUS"
+      ],
+      "file": "STRR2610.dbc",
+      "name": "STRR2610.dbc",
+      "original_bytes": 60290,
+      "original_sha256": "2572226a43a79368585f58ea0e6a1ff51d9231a9c424b5b1a5046b94d1136aac",
+      "process_peak_rss_kib": 27048,
+      "repeat": 1,
+      "seed": 35,
+      "temp_endpoint_bytes": 723753,
+      "temp_peak_lower_bound_bytes": 723753,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 723753,
+      "dbf_sha256": "6f54d929dbf949c8b88a0d4faa79908156cbec70a3efbd544dc007aa13fe3ea1",
+      "declared_dbf_bytes": 723752,
+      "declared_rows": 1437,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0013704999999999412,
+        "wall_seconds": 0.001371295002172701
+      },
+      "error": null,
+      "fields": [
+        "CODUFMUN",
+        "TP_UNID",
+        "VINC_SUS"
+      ],
+      "file": "STRR2610.dbc",
+      "name": "STRR2610.dbc",
+      "original_bytes": 60290,
+      "original_sha256": "2572226a43a79368585f58ea0e6a1ff51d9231a9c424b5b1a5046b94d1136aac",
+      "process_peak_rss_kib": 175068,
+      "read_projection_digest": {
+        "cpu_seconds": 0.36200639999999984,
+        "wall_seconds": 0.36174756399123
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 175,
+          "VINC_SUS": 0
+        },
+        "multiset_sha256": "8ffd56e588721308382311fcd53c8e46c7c633a013f1b94b14c76a40702328f9",
+        "null_counts": {
+          "CODUFMUN": 0,
+          "TP_UNID": 0,
+          "VINC_SUS": 0
+        },
+        "order_sha256": "7526a0dfb7bc1b395af4e41c7d776dfb47f385884b3b29f348e6fa460e65498b",
+        "rows": 1437,
+        "types": {
+          "CODUFMUN": [
+            "str"
+          ],
+          "TP_UNID": [
+            "str"
+          ],
+          "VINC_SUS": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 156764,
+      "temp_peak_lower_bound_bytes": 723753,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 15340,
+      "dbf_sha256": "53640372d4a3b8685e3f7796a4980df2890b9fb09ce9791a962b796678497528",
+      "declared_dbf_bytes": 15339,
+      "declared_rows": 131,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.00011350000000009963,
+        "wall_seconds": 0.00011459900997579098
+      },
+      "error": null,
+      "fields": [
+        "TP_LEITO",
+        "CODLEITO",
+        "QT_EXIST"
+      ],
+      "file": "LTRR2610.dbc",
+      "name": "LTRR2610.dbc",
+      "original_bytes": 2371,
+      "original_sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+      "process_peak_rss_kib": 138960,
+      "read_projection_digest": {
+        "cpu_seconds": 0.04191429999999996,
+        "wall_seconds": 0.041729147007572465
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODLEITO": 25,
+          "QT_EXIST": 0,
+          "TP_LEITO": 0
+        },
+        "multiset_sha256": "514dc8fa950e0cbf357c04d9ca91afc0bf76a403c582032a9110048a14865672",
+        "null_counts": {
+          "CODLEITO": 0,
+          "QT_EXIST": 0,
+          "TP_LEITO": 0
+        },
+        "order_sha256": "c0555ffc84e0d880ed41b020ce314c4fea704f8e1c23ca8e25adb3abddf55e91",
+        "rows": 131,
+        "types": {
+          "CODLEITO": [
+            "str"
+          ],
+          "QT_EXIST": [
+            "str"
+          ],
+          "TP_LEITO": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 16525,
+      "temp_peak_lower_bound_bytes": 16525,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 15340,
+      "dbf_sha256": "53640372d4a3b8685e3f7796a4980df2890b9fb09ce9791a962b796678497528",
+      "declared_dbf_bytes": 15339,
+      "declared_rows": 131,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0005058000000000007,
+        "wall_seconds": 0.0005070980114396662
+      },
+      "error": null,
+      "fields": [
+        "TP_LEITO",
+        "CODLEITO",
+        "QT_EXIST"
+      ],
+      "file": "LTRR2610.dbc",
+      "name": "LTRR2610.dbc",
+      "original_bytes": 2371,
+      "original_sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+      "process_peak_rss_kib": 27372,
+      "read_projection_digest": {
+        "cpu_seconds": 0.002350900000000003,
+        "wall_seconds": 0.0023502920084865764
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODLEITO": 25,
+          "QT_EXIST": 0,
+          "TP_LEITO": 0
+        },
+        "multiset_sha256": "514dc8fa950e0cbf357c04d9ca91afc0bf76a403c582032a9110048a14865672",
+        "null_counts": {
+          "CODLEITO": 0,
+          "QT_EXIST": 0,
+          "TP_LEITO": 0
+        },
+        "order_sha256": "c0555ffc84e0d880ed41b020ce314c4fea704f8e1c23ca8e25adb3abddf55e91",
+        "rows": 131,
+        "types": {
+          "CODLEITO": [
+            "bytes"
+          ],
+          "QT_EXIST": [
+            "bytes"
+          ],
+          "TP_LEITO": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 15340,
+      "temp_peak_lower_bound_bytes": 15340,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 15340,
+      "dbf_sha256": "53640372d4a3b8685e3f7796a4980df2890b9fb09ce9791a962b796678497528",
+      "declared_dbf_bytes": 15339,
+      "declared_rows": 131,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.0001028000000000695,
+        "wall_seconds": 0.0001039990020217374
+      },
+      "error": null,
+      "fields": [
+        "TP_LEITO",
+        "CODLEITO",
+        "QT_EXIST"
+      ],
+      "file": "LTRR2610.dbc",
+      "name": "LTRR2610.dbc",
+      "original_bytes": 2371,
+      "original_sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+      "process_peak_rss_kib": 196628,
+      "read_projection_digest": {
+        "cpu_seconds": 0.0027090000000000725,
+        "wall_seconds": 0.0027075899997726083
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CODLEITO": 25,
+          "QT_EXIST": 0,
+          "TP_LEITO": 0
+        },
+        "multiset_sha256": "514dc8fa950e0cbf357c04d9ca91afc0bf76a403c582032a9110048a14865672",
+        "null_counts": {
+          "CODLEITO": 0,
+          "QT_EXIST": 0,
+          "TP_LEITO": 0
+        },
+        "order_sha256": "c0555ffc84e0d880ed41b020ce314c4fea704f8e1c23ca8e25adb3abddf55e91",
+        "rows": 131,
+        "types": {
+          "CODLEITO": [
+            "str"
+          ],
+          "QT_EXIST": [
+            "str"
+          ],
+          "TP_LEITO": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 15340,
+      "temp_peak_lower_bound_bytes": 15340,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "truncated",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.007050500000000071,
+        "wall_seconds": 0.007040875003440306
+      },
+      "error": "DBFFormatError",
+      "failed_stage": "read_projection_digest",
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 196040,
+      "repeat": 1,
+      "seed": 35,
+      "temp_endpoint_bytes": 1625200,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "truncated",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.07681150000000002,
+        "wall_seconds": 0.07681031999527477
+      },
+      "error": "SourceIntegrityError",
+      "failed_stage": "read_projection_digest",
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 27200,
+      "repeat": 1,
+      "seed": 35,
+      "temp_endpoint_bytes": 1625200,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "truncated",
+      "dbf_bytes": 1625208,
+      "dbf_sha256": "43cf972da5531b91c4b54476be517c0b365e079fedccc8588e613eaa9141bf66",
+      "declared_dbf_bytes": 1625207,
+      "declared_rows": 3311,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.006251099999999843,
+        "wall_seconds": 0.006252077000681311
+      },
+      "error": null,
+      "fields": [
+        "CODMUNRES",
+        "SEXO",
+        "CAUSABAS"
+      ],
+      "file": "DORR2023.dbc",
+      "name": "DORR2023.dbc",
+      "original_bytes": 288798,
+      "original_sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "process_peak_rss_kib": 185808,
+      "read_projection_digest": {
+        "cpu_seconds": 0.3402712000000001,
+        "wall_seconds": 0.3400792589964112
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "multiset_sha256": "1df22ee7b511b8ec70759018ff3374349c5ee7020a03bdc40e7416d0f2099ba8",
+        "null_counts": {
+          "CAUSABAS": 0,
+          "CODMUNRES": 0,
+          "SEXO": 0
+        },
+        "order_sha256": "5ba931ace8b1b16afea121256d1fd8cae4805c9b0d7cee541f1c41dfc414ff5f",
+        "rows": 3311,
+        "types": {
+          "CAUSABAS": [
+            "str"
+          ],
+          "CODMUNRES": [
+            "int64"
+          ],
+          "SEXO": [
+            "int64"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 294910,
+      "temp_peak_lower_bound_bytes": 1625208,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.15793520000000005,
+        "wall_seconds": 0.15793342399410903
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 705408,
+      "read_projection_digest": {
+        "cpu_seconds": 11.4372636,
+        "wall_seconds": 11.439780629996676
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "837d958f0dd11d2604426be5ae006b38a1e7d79ed1b30408d3ae281d58b24e5a",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 3062754,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.16131499999999988,
+        "wall_seconds": 0.16156510599830654
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 365436,
+      "read_projection_digest": {
+        "cpu_seconds": 1.1453446,
+        "wall_seconds": 1.1450290870125173
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "461c2e39f39236dac328a8782506316ebc087516065d68aebab29527011c1fc3",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 70538573,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 1.889291,
+        "wall_seconds": 1.8892897479963722
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 29968,
+      "read_projection_digest": {
+        "cpu_seconds": 3.3771701,
+        "wall_seconds": 3.3771784730051877
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "461c2e39f39236dac328a8782506316ebc087516065d68aebab29527011c1fc3",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "bytes"
+          ],
+          "PA_QTDAPR": [
+            "bytes"
+          ],
+          "PA_UFMUN": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 70538573,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.15660030000000003,
+        "wall_seconds": 0.15659902400511783
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 675476,
+      "read_projection_digest": {
+        "cpu_seconds": 11.128417899999999,
+        "wall_seconds": 11.139695454010507
+      },
+      "repeat": 2,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "c0c499af19b0f1f9a19de804759457c71db298d6e0174f89ad61b1f5bb2c3965",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 3062754,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 1.9704495,
+        "wall_seconds": 1.970549680001568
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 29784,
+      "read_projection_digest": {
+        "cpu_seconds": 3.2948273,
+        "wall_seconds": 3.2948541229998227
+      },
+      "repeat": 2,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "461c2e39f39236dac328a8782506316ebc087516065d68aebab29527011c1fc3",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "bytes"
+          ],
+          "PA_QTDAPR": [
+            "bytes"
+          ],
+          "PA_UFMUN": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 70538573,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.16219830000000002,
+        "wall_seconds": 0.16219700500369072
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 365900,
+      "read_projection_digest": {
+        "cpu_seconds": 1.1590025000000002,
+        "wall_seconds": 1.1587482479953906
+      },
+      "repeat": 2,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "461c2e39f39236dac328a8782506316ebc087516065d68aebab29527011c1fc3",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 70538573,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 1.8610405,
+        "wall_seconds": 1.8610583709960338
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 30048,
+      "read_projection_digest": {
+        "cpu_seconds": 3.416927,
+        "wall_seconds": 3.4170245559944306
+      },
+      "repeat": 3,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "461c2e39f39236dac328a8782506316ebc087516065d68aebab29527011c1fc3",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "bytes"
+          ],
+          "PA_QTDAPR": [
+            "bytes"
+          ],
+          "PA_UFMUN": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 70538573,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "0.2.0"
+    },
+    {
+      "backend": "pysus-101",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.16028399999999987,
+        "wall_seconds": 0.16028290599933825
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 678464,
+      "read_projection_digest": {
+        "cpu_seconds": 11.727122,
+        "wall_seconds": 11.740368837999995
+      },
+      "repeat": 3,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "05bbe0a6c63f4bb7de1086e174c12bcc13f5c65e50fd17ee729c2ab656ffd08b",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 3062754,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "1.0.1"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 70538573,
+      "dbf_sha256": "94d35bd789dc6d77b79a540b948e2edcf765fedf3e2030b9d3c7c280faf08e18",
+      "declared_dbf_bytes": 70538572,
+      "declared_rows": 168345,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 0.1625772000000001,
+        "wall_seconds": 0.16258089899201877
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607b.dbc",
+      "name": "PAPR2607b.dbc",
+      "original_bytes": 6765927,
+      "original_sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "process_peak_rss_kib": 365232,
+      "read_projection_digest": {
+        "cpu_seconds": 1.1747039,
+        "wall_seconds": 1.1744113589957124
+      },
+      "repeat": 3,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 168345,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "a1bfcc33f4f7ebbc24cefce077894d3ca1dfb9bb697d289241e1924e60395852",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "461c2e39f39236dac328a8782506316ebc087516065d68aebab29527011c1fc3",
+        "rows": 168345,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 70538573,
+      "temp_peak_lower_bound_bytes": 70538573,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "pysus-current",
+      "damage": "none",
+      "dbf_bytes": 2011088888,
+      "dbf_sha256": "967e2f4d2ce45b54ca4f8df59f3be2f1a2585532b5b7921bdca2c22ae1d34ad2",
+      "declared_dbf_bytes": 2011088887,
+      "declared_rows": 4799730,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 4.4972902,
+        "wall_seconds": 4.4971262059989385
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607a.dbc",
+      "name": "PAPR2607a.dbc",
+      "original_bytes": 175148807,
+      "original_sha256": "5267a881aa56dc4992b25de80fd6b76a2b1d77ff44aca301525936a0dc1269dd",
+      "process_peak_rss_kib": 5042248,
+      "read_projection_digest": {
+        "cpu_seconds": 34.398130599999995,
+        "wall_seconds": 34.4018173069926
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 4799730,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "e9d5e04b468134eb8584863789184bec64ff696fefd1ae9476d989040c713a19",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "c57ee89adfecf6930283b9ef4f0481353ff1cf6cf89642395a197b3643574f35",
+        "rows": 4799730,
+        "types": {
+          "PA_PROC_ID": [
+            "str"
+          ],
+          "PA_QTDAPR": [
+            "str"
+          ],
+          "PA_UFMUN": [
+            "str"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 2011088888,
+      "temp_peak_lower_bound_bytes": 2011088888,
+      "version": "2.12.4"
+    },
+    {
+      "backend": "core",
+      "damage": "none",
+      "dbf_bytes": 2011088888,
+      "dbf_sha256": "967e2f4d2ce45b54ca4f8df59f3be2f1a2585532b5b7921bdca2c22ae1d34ad2",
+      "declared_dbf_bytes": 2011088887,
+      "declared_rows": 4799730,
+      "declared_size_matches": true,
+      "decompress": {
+        "cpu_seconds": 50.1628314,
+        "wall_seconds": 50.21764135599369
+      },
+      "error": null,
+      "fields": [
+        "PA_UFMUN",
+        "PA_PROC_ID",
+        "PA_QTDAPR"
+      ],
+      "file": "PAPR2607a.dbc",
+      "name": "PAPR2607a.dbc",
+      "original_bytes": 175148807,
+      "original_sha256": "5267a881aa56dc4992b25de80fd6b76a2b1d77ff44aca301525936a0dc1269dd",
+      "process_peak_rss_kib": 47896,
+      "read_projection_digest": {
+        "cpu_seconds": 97.51878040000001,
+        "wall_seconds": 97.53841052901407
+      },
+      "repeat": 1,
+      "result": {
+        "leading_zero_counts": {
+          "PA_PROC_ID": 4799730,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "multiset_sha256": "e9d5e04b468134eb8584863789184bec64ff696fefd1ae9476d989040c713a19",
+        "null_counts": {
+          "PA_PROC_ID": 0,
+          "PA_QTDAPR": 0,
+          "PA_UFMUN": 0
+        },
+        "order_sha256": "c57ee89adfecf6930283b9ef4f0481353ff1cf6cf89642395a197b3643574f35",
+        "rows": 4799730,
+        "types": {
+          "PA_PROC_ID": [
+            "bytes"
+          ],
+          "PA_QTDAPR": [
+            "bytes"
+          ],
+          "PA_UFMUN": [
+            "bytes"
+          ]
+        }
+      },
+      "seed": 35,
+      "temp_endpoint_bytes": 2011088888,
+      "temp_peak_lower_bound_bytes": 2011088888,
+      "version": "0.2.0"
+    }
+  ],
+  "sources": [
+    {
+      "acquisition_date": "2026-12-23",
+      "case": "E03a",
+      "local_replay_seconds": 1.9246673549932893,
+      "modified": "20261221193840",
+      "name": "PAPR2607a.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados/PAPR2607a.dbc",
+      "sha256": "5267a881aa56dc4992b25de80fd6b76a2b1d77ff44aca301525936a0dc1269dd",
+      "size": 175148807,
+      "source": "replay de original oficial local",
+      "utc": "2026-12-30T15:34:29.925426+00:00"
+    },
+    {
+      "acquisition_date": "2026-12-23",
+      "case": "E03b",
+      "local_replay_seconds": 0.05975497800682206,
+      "modified": "20261221193840",
+      "name": "PAPR2607b.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados/PAPR2607b.dbc",
+      "sha256": "884acd9d2704f831a3448d270fe870489ef0303f063e3796f8664f69b1900cef",
+      "size": 6765927,
+      "source": "replay de original oficial local",
+      "utc": "2026-12-30T15:34:29.985279+00:00"
+    },
+    {
+      "acquisition_date": "2026-12-23",
+      "case": "E04",
+      "local_replay_seconds": 0.04398483700060751,
+      "modified": "20261221192820",
+      "name": "AQPR2607.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados/AQPR2607.dbc",
+      "sha256": "1c456f9e73d60e66818db4ce3862ba1345e91889096b29765cb680421163f5d4",
+      "size": 2598877,
+      "source": "replay de original oficial local",
+      "utc": "2026-12-30T15:34:30.029333+00:00"
+    },
+    {
+      "acquisition_date": "2026-12-23",
+      "case": "E07",
+      "local_replay_seconds": 0.07139693498902488,
+      "modified": "20261222173749",
+      "name": "TabelaUnificada_202607_v2612221837.zip",
+      "origin": "ftp://ftp2.datasus.gov.br/public/sistemas/tup/downloads/TabelaUnificada_202607_v2612221837.zip",
+      "sha256": "f8eaa0e19be037f0ed279a689bcee1269bfbbcdf33187ccc103e7ca1c0cbdb81",
+      "size": 2149726,
+      "source": "replay de original oficial local",
+      "utc": "2026-12-30T15:34:30.100797+00:00"
+    },
+    {
+      "case": "E01",
+      "metadata": {
+        "crc32": null,
+        "etag": null,
+        "integrity_method": null,
+        "modified": "20241219145625",
+        "size": 288798,
+        "version_id": null
+      },
+      "name": "DORR2023.dbc",
+      "utc": "2026-12-30T15:34:30.840981+00:00"
+    },
+    {
+      "case": "E01",
+      "download_seconds": 1.4004955010022968,
+      "mdtm": "20241219145625",
+      "name": "DORR2023.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/DORR2023.dbc",
+      "sha256": "15b5203507161b7c35f9c69a52c955bdac133629549099b85a88e03a9a45baf0",
+      "size": 288798,
+      "source": "FTP oficial real",
+      "stable": true,
+      "utc": "2026-12-30T15:34:32.820577+00:00"
+    },
+    {
+      "case": "E02",
+      "metadata": {
+        "crc32": null,
+        "etag": null,
+        "integrity_method": null,
+        "modified": null,
+        "size": null,
+        "version_id": null
+      },
+      "name": "DNRR2023.dbc",
+      "utc": "2026-12-30T15:34:33.396327+00:00"
+    },
+    {
+      "case": "E02",
+      "error": "RuntimeError",
+      "message": "Metadados insuficientes ou teto excedido",
+      "name": "DNRR2023.dbc",
+      "utc": "2026-12-30T15:34:33.396436+00:00"
+    },
+    {
+      "case": "E05",
+      "metadata": {
+        "crc32": null,
+        "etag": null,
+        "integrity_method": null,
+        "modified": "20131101144245",
+        "size": 3206594,
+        "version_id": null
+      },
+      "name": "RDPR0801.dbc",
+      "utc": "2026-12-30T15:34:33.972597+00:00"
+    },
+    {
+      "case": "E05",
+      "download_seconds": 2.715709534008056,
+      "mdtm": "20131101144245",
+      "name": "RDPR0801.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/RDPR0801.dbc",
+      "sha256": "be9aec235d3ffd2481cb482a832dd3fa71e8b156352f95fdcc64e9b5574cf825",
+      "size": 3206594,
+      "source": "FTP oficial real",
+      "stable": true,
+      "utc": "2026-12-30T15:34:37.268210+00:00"
+    },
+    {
+      "case": "E06",
+      "metadata": {
+        "crc32": null,
+        "etag": null,
+        "integrity_method": null,
+        "modified": "20140605123729",
+        "size": 728019,
+        "version_id": null
+      },
+      "name": "STPR0801.dbc",
+      "utc": "2026-12-30T15:34:37.836848+00:00"
+    },
+    {
+      "case": "E06",
+      "download_seconds": 1.597825509001268,
+      "mdtm": "20140605123729",
+      "name": "STPR0801.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/ST/STPR0801.dbc",
+      "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+      "size": 728019,
+      "source": "FTP oficial real",
+      "stable": true,
+      "utc": "2026-12-30T15:34:40.007314+00:00"
+    },
+    {
+      "case": "E06b",
+      "metadata": {
+        "crc32": null,
+        "etag": null,
+        "integrity_method": null,
+        "modified": "20261117175721",
+        "size": 60290,
+        "version_id": null
+      },
+      "name": "STRR2610.dbc",
+      "utc": "2026-12-30T15:34:40.574897+00:00"
+    },
+    {
+      "case": "E06b",
+      "download_seconds": 1.145368976998725,
+      "mdtm": "20261117175721",
+      "name": "STRR2610.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/ST/STRR2610.dbc",
+      "sha256": "2572226a43a79368585f58ea0e6a1ff51d9231a9c424b5b1a5046b94d1136aac",
+      "size": 60290,
+      "source": "FTP oficial real",
+      "stable": true,
+      "utc": "2026-12-30T15:34:42.301313+00:00"
+    },
+    {
+      "case": "E02",
+      "download_seconds": 2.1042533869913314,
+      "mdtm": "20231220194533",
+      "name": "DNRR2022.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/SINASC/NOV/DNRES/DNRR2022.dbc",
+      "sha256": "55edaa6508cb58cc35e8ce7a74d5950198d91dd3c5c4c64d9e0c8199667601db",
+      "size": 641046,
+      "source": "FTP oficial real",
+      "stable": true,
+      "utc": "2026-12-30T15:35:09.994266+00:00"
+    },
+    {
+      "acquisition_date": "2026-12-30",
+      "case": "E06c",
+      "evidence": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/34#issuecomment-8221000218",
+      "mdtm": "20261117175713",
+      "name": "LTRR2610.dbc",
+      "origin": "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/LT/LTRR2610.dbc",
+      "sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+      "size": 2371,
+      "source": "fixture pública oficial confirmada #34"
+    }
+  ],
+  "tested_revisions": {
+    "core": "46d1e9d5507da42b540920770610349098a8f94d",
+    "extractsus": "05288afbbb4722488cb9ef004c0ddbd2af19e5ac",
+    "pysus-101": "fda2a296651ebf2e5909af6d96771f14fc4cc1bd",
+    "pysus-current": "471fbed0ab6c847a352bd4a1eb6e60af59600ab6"
+  },
+  "zip_comparison": [
+    {
+      "core_local_seconds": 0.012867351993918419,
+      "crc32": "3857bb6f",
+      "entries": 87,
+      "member": "tb_procedimento.txt",
+      "member_size": 1688986,
+      "name": "TabelaUnificada_202607_v2612221837.zip",
+      "sha256": "81cd0882d6e5ef94c2e1963822f8867c6b4babc8cfbfa5ebf6477a45e5fa4cf9",
+      "stage": "local_real_archive",
+      "stdlib_seconds": 0.0059305780014256015,
+      "stdlib_sha256": "81cd0882d6e5ef94c2e1963822f8867c6b4babc8cfbfa5ebf6477a45e5fa4cf9",
+      "utc": "2026-12-30T15:37:43.884312+00:00",
+      "zip_bytes": 2149726
+    },
+    {
+      "mdtm": "20261222173749",
+      "size": 2149726,
+      "stage": "official_metadata",
+      "utc": "2026-12-30T15:37:44.694215+00:00"
+    },
+    {
+      "count": 1688986,
+      "crc32": "3857bb6f",
+      "index_seconds": 37.25977905599575,
+      "member_seconds": 1.319727034002426,
+      "sha256": "81cd0882d6e5ef94c2e1963822f8867c6b4babc8cfbfa5ebf6477a45e5fa4cf9",
+      "stable": true,
+      "stage": "official_member",
+      "utc": "2026-12-30T15:38:23.831163+00:00"
+    }
+  ]
+}
