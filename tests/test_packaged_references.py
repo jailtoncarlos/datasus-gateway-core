@@ -1,5 +1,7 @@
+import importlib.util
 from datetime import date
 from functools import cache
+from pathlib import Path
 
 import pytest
 
@@ -116,9 +118,24 @@ def test_unknown_edition_rejected():
         read_packaged_standard('../domains')
 
 
-def test_real_glossary_draft_csv_is_reproducible():
-    from pathlib import Path
+def test_official_reference_generator_reproduces_packaged_gzip(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    script = root / 'scripts/study/generate_official_domains.py'
+    spec = importlib.util.spec_from_file_location('generate_official_domains', script)
+    generator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(generator)
 
+    for edition in PACKAGED_EDITIONS:
+        standard = _standardizer(edition).standard
+        generator.write(tmp_path, edition, list(standard.tables))
+        name = f'{edition}.json.gz'
+        generated = (tmp_path / name).read_bytes()
+        committed = (root / 'src/datasus_gateway_core/references' / name).read_bytes()
+        assert generated[9] == 255
+        assert generated == committed
+
+
+def test_real_glossary_draft_csv_is_reproducible():
     from datasus_gateway_core.glossary import GlossarySpec, render_glossary_csv
 
     directory = Path(__file__).resolve().parents[1] / 'docs/study/2026-12-30-dominios-oficiais'
