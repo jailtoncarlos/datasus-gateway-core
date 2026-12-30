@@ -26,6 +26,7 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
 | `object_storage` (v0.2.0) | armazenamento das camadas em pasta local ou S3, com a mesma interface e as mesmas chaves | próprio do core |
+| `layer_manifest` | contrato do manifesto Silver/Gold, recorte e edição lógica | especialistas e central |
 | `manifest` (v0.2.0) | contrato do manifesto Bronze: modelos v1 e v2, JSON Schema, identidade da edição e conferência; conferência das partes da Silver e da Gold | `contracts.py` e `bronze.py` da central |
 | `tabular` (v0.2.0) | gravação em Parquet com o escritor fixado e digest lógico das linhas | próprio do core |
 | `settings` (v0.2.0) | configuração em TOML com a precedência parâmetro, ambiente, arquivo e pasta local | `config.py` do cnes-datasource |
@@ -116,13 +117,18 @@ campo de senha, token ou chave com valor é recusado na leitura e na checagem da
 é a pasta local, e o S3 entra só pela configuração:
 
 ```python
+from datasus_gateway_core.manifest import ScopeV2
 from datasus_gateway_core.object_storage import LayerLayout, open_storage, storage_options
 from datasus_gateway_core.settings import load_settings
 
 storage = open_storage(load_settings('sia', storage_options('sia-sus-datasource')))
 layout = LayerLayout('sia')
 storage.create(layout.original(sha256, 'dbc'), path)      # grava uma vez, nunca sobrescreve
-storage.replace(layout.current('raw', 'PR/202607'), data) # troca o ponteiro inteiro
+scope = ScopeV2(fonte='sia', familia='pa', uf='PR', escopo='uf',
+                eixo_temporal='referencia', competencia='202607', periodo_parcial=False)
+storage.replace(layout.current('raw', 'pa', scope), data)  # troca o ponteiro inteiro
+key = layout.part('silver', 'pa', '1.0', scope, 0, 'a' * 64)
+# sia/silver/pa/schema=1.0/uf=PR/escopo=uf/periodo=202607/edicao={edition_id}/part-0.parquet
 ```
 
 O endereço do servidor S3 não leva caminho: `https://servidor/s3`, como o de um proxy, é recusado.
@@ -154,6 +160,35 @@ as edições já gravadas continuarem válidas. A `uf` do v2 é uma das 27 UFs o
 As duas versões valem ao mesmo tempo, e o manifesto diz qual usa. A conferência não altera o
 manifesto. Depois de mudar um modelo, regrave os schemas com
 `uv run python -m datasus_gateway_core.manifest docs/contracts/bronze`.
+
+## Manifesto da Silver e Gold de uma fonte (#51)
+
+O `LayerManifest` descreve uma tabela de uma edição com recorte v2, versão do schema,
+partes Parquet, estado observado, pacote responsável e referência fixada da camada anterior.
+A Silver aponta ao Bronze; a Gold aponta à Silver. O modelo e o schema ficam no core.
+
+A edição lógica usa SHA-256 do JSON canônico da identidade, incluindo o recorte, a edição
+anterior e os digests lógicos por número de parte. O caminho final da parte contém essa
+edição; o especialista pode calcular a identidade com os nomes provisórios `part-0.parquet`,
+`part-1.parquet` e assim por diante, antes de gravar os objetos nas chaves finais. O SHA-256
+físico e o tamanho de cada arquivo ficam no manifesto para conferência de bytes. A ordem da
+lista de partes não muda a edição. A referência fixada usa a edição e o SHA-256 do manifesto
+canônico. Quando o escritor muda, preserve os objetos antigos e confira os digests antes de
+promover qualquer republicação.
+
+```python
+from datasus_gateway_core.layer_manifest import layer_edition_id, layer_manifest_bytes, layer_manifest_identity
+
+manifest['edicao'] = layer_edition_id(manifest)
+# Preencher as chaves definitivas com LayerLayout.part, antes da validação final.
+reference = layer_manifest_identity(manifest)
+content = layer_manifest_bytes(manifest)  # bytes que correspondem à referência
+```
+
+[Schema versionado](docs/contracts/layers/layer-manifest-v1.schema.json). Para atualizá-lo,
+rode `uv run python -c "from datasus_gateway_core.layer_manifest import json_schema; print(json_schema(), end='')"`
+e grave o resultado no arquivo do contrato. A montagem e gravação do manifesto são do
+especialista; a central decide quais referências entram na publicação.
 
 ## Parquet e digest lógico (#46)
 

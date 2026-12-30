@@ -9,14 +9,17 @@ As mesmas nos dois backends. `LayerLayout` monta cada uma.
 
 ```text
 <fonte>/raw/objects/<sha256>.<ext>                                       não muda
-<fonte>/<camada>/<tabela>/schema=<versão>/<recorte>/part-<n>.<ext>       não muda
+<fonte>/<camada>/<tabela>/schema=<versão>/<recorte>/edicao=<edition_id>/part-<n>.parquet  não muda
 <fonte>/manifests/<camada>/<edição>.json                                 não muda
-<fonte>/current/<camada>/<recorte>.json                                  ponteiro, trocado por último
+<fonte>/current/<camada>/<nome>/<recorte>.json                           ponteiro, trocado por último
 ```
 
+O recorte é `uf=<uf>/escopo=<escopo>/periodo=<AAAAMM ou AAAA>`, gerado de `ScopeV2`.
+O nome do ponteiro é a tabela de Silver/Gold ou a família do original.
+
 O que não muda é gravado com `create`, que nunca sobrescreve. O ponteiro é trocado com
-`replace`, inteiro. Uma edição nova do mesmo recorte pede outra chave de parte: se `part-0` já
-existe, `create` devolve `False`, e quem grava confere o hash do que está lá.
+`replace`, inteiro. Uma edição nova do mesmo recorte grava as partes em outra pasta `edicao=`. Se a chave
+final já existe, `create` devolve `False`, e quem grava confere o hash do que está lá.
 
 Para ler uma edição fixada, resolva o ponteiro uma vez e siga pelo manifesto. A troca do
 ponteiro no meio da leitura não muda o que já foi escolhido.

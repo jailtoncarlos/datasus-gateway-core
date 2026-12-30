@@ -225,6 +225,16 @@ _BRONZE_SCHEMA = '{"properties": {"recorte": {}, "originais": {}, "edicao": {}, 
         ),
         ('tests/fixtures/copia.schema.json', _BRONZE_SCHEMA, 'schema'),
         ('src/pacote/contrato.json', _BRONZE_SCHEMA, 'schema'),
+        (
+            'src/pacote/camada.py',
+            'class Camada(Base):\n    edicao: str\n    partes: list\n    recorte: R\n    camada: str\n    origem: Ref\n',
+            'Camada',
+        ),
+        (
+            'docs/layer.schema.json',
+            '{"properties": {"edicao":{},"partes":{},"recorte":{},"camada":{},"origem":{}}}',
+            'schema',
+        ),
     ],
 )
 def test_own_bronze_contract_is_refused(project, name, text, reason):

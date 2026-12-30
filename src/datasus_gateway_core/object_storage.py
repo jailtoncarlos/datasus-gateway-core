@@ -16,10 +16,13 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, BinaryIO, Literal
+from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
 from datasus_gateway_core.errors import ObjectNotFoundError, StorageError
 from datasus_gateway_core.settings import Option, Setting, local_directory
+
+if TYPE_CHECKING:
+    from datasus_gateway_core.manifest import ScopeV2
 
 Layer = Literal['raw', 'silver', 'gold']
 
@@ -457,7 +460,7 @@ class ScopedStorage(ObjectStorage):
 class LayerLayout:
     """Chaves das camadas de uma fonte, iguais nos dois backends.
 
-    `slice` é o recorte, em um ou mais segmentos, como `PR/202607`.
+    O recorte v2 é convertido para os segmentos UF, escopo e período.
     """
 
     source: str
@@ -466,17 +469,37 @@ class LayerLayout:
         """Arquivo original, pelo hash: `<fonte>/raw/objects/<sha256>.<ext>`."""
         return self._key('raw', 'objects', f'{sha256}.{extension}')
 
-    def part(self, layer: Layer, table: str, schema: str, slice_: str, number: int, extension: str = 'parquet') -> str:
-        """Parte de uma tabela: `<fonte>/<camada>/<tabela>/schema=<versão>/<recorte>/part-<n>.<ext>`."""
-        return self._key(layer, table, f'schema={schema}', slice_, f'part-{number}.{extension}')
+    def part(
+        self, layer: Literal['silver', 'gold'], table: str, schema: str, scope: 'ScopeV2', number: int, edition_id: str
+    ) -> str:
+        """Chave de uma parte Parquet imutável da edição de Silver ou Gold."""
+        from datasus_gateway_core.layer_manifest import scope_key
+
+        if layer not in ('silver', 'gold') or not re.fullmatch(r'[0-9a-f]{64}', edition_id):
+            raise StorageError('A parte deve pertencer a uma edição de Silver ou Gold.')
+        if type(number) is not int or number < 0:
+            raise StorageError('Número de parte inválido.')
+        if any(not re.fullmatch(_SEGMENT, segment) for segment in (self.source, table, schema)):
+            raise StorageError('Fonte, tabela ou versão inválida.')
+        recorte = scope_key(scope)
+        if scope.fonte != self.source:
+            raise StorageError('Recorte de outra fonte.')
+        return self._key(layer, table, f'schema={schema}', recorte, f'edicao={edition_id}', f'part-{number}.parquet')
 
     def manifest(self, layer: Layer, edition: str) -> str:
         """Manifesto, que não muda: `<fonte>/manifests/<camada>/<edição>.json`."""
         return self._key('manifests', layer, f'{edition}.json')
 
-    def current(self, layer: Layer, slice_: str) -> str:
-        """Ponteiro do recorte, trocado por último: `<fonte>/current/<camada>/<recorte>.json`."""
-        return self._key('current', layer, f'{slice_}.json')
+    def current(self, layer: Layer, name: str, scope: 'ScopeV2') -> str:
+        """Ponteiro da tabela ou família no recorte, trocado por último."""
+        from datasus_gateway_core.layer_manifest import scope_key
+
+        if layer not in ('raw', 'silver', 'gold') or not re.fullmatch(_SEGMENT, name):
+            raise StorageError('Camada ou nome inválido no ponteiro.')
+        recorte = scope_key(scope)
+        if scope.fonte != self.source:
+            raise StorageError('Recorte de outra fonte.')
+        return self._key('current', layer, name, f'{recorte}.json')
 
     def _key(self, *segments: str) -> str:
         return check_key('/'.join((self.source, *segments)))

@@ -257,13 +257,14 @@ def _opens_to_write(node: ast.Call, *, method: bool) -> str:
 
 
 _MANIFEST_FIELDS = frozenset({'edicao', 'originais', 'recorte'})
+_LAYER_MANIFEST_FIELDS = frozenset({'edicao', 'partes', 'recorte', 'camada', 'origem'})
 _EDITION_FIELDS = frozenset({'contract_version', 'layout_version', 'originais', 'recorte'})
 # Quem monta o dicionário a partir de uma lista pode deixar `originais` de fora, para ordenar as partes.
 _EDITION_LISTS = (_EDITION_FIELDS, _EDITION_FIELDS - {'originais'})
 
 
 def check_manifest(project: Project) -> list[Finding]:
-    """O contrato do manifesto Bronze é um só, o do core (#44).
+    """Os contratos Bronze e de camada são os do core (#44 e #51).
 
     Acusa cópia do JSON Schema em qualquer pasta e, fora dos testes, classe com os campos do
     manifesto e cálculo próprio da identidade da edição. Montar o manifesto é do especialista
@@ -271,16 +272,18 @@ def check_manifest(project: Project) -> list[Finding]:
     """
     found = []
     for name in project.files:
-        if name.endswith('.json') and _is_manifest_schema(project.root / name):
-            found.append(Finding(name, 1, 'cópia do schema do manifesto Bronze; use `manifest` do core'))
+        if name.endswith('.json') and (kind := _manifest_schema_kind(project.root / name)):
+            found.append(Finding(name, 1, f'cópia do schema do manifesto {kind}; use o do core'))
     for name, tree in project.modules():
         if 'tests' in name.split('/'):
             continue
         for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef) and _annotated(node) >= _MANIFEST_FIELDS:
-                found.append(
-                    Finding(name, node.lineno, f'modelo próprio do manifesto Bronze: {node.name}; use o do core')
-                )
+            if isinstance(node, ast.ClassDef):
+                kind = _manifest_kind(_annotated(node))
+                if kind:
+                    found.append(
+                        Finding(name, node.lineno, f'modelo próprio do manifesto {kind}: {node.name}; use o do core')
+                    )
             elif isinstance(node, ast.expr) and _lists_edition(node):
                 found.append(
                     Finding(name, node.lineno, 'cálculo próprio da identidade da edição; use `edition_id` do core')
@@ -288,14 +291,22 @@ def check_manifest(project: Project) -> list[Finding]:
     return found
 
 
-def _is_manifest_schema(path: Path) -> bool:
+def _manifest_kind(fields: set[str]) -> str | None:
+    if fields >= _MANIFEST_FIELDS:
+        return 'Bronze'
+    if fields >= _LAYER_MANIFEST_FIELDS:
+        return 'da camada'
+    return None
+
+
+def _manifest_schema_kind(path: Path) -> str | None:
     try:
         text = path.read_bytes()
-        content = json.loads(text) if b'"originais"' in text else None
+        content = json.loads(text) if b'"edicao"' in text else None
     except (OSError, ValueError):
-        return False
+        return None
     fields = content.get('properties') if isinstance(content, dict) else None
-    return isinstance(fields, dict) and fields.keys() >= _MANIFEST_FIELDS
+    return _manifest_kind(set(fields)) if isinstance(fields, dict) else None
 
 
 def _annotated(node: ast.ClassDef) -> set[str]:

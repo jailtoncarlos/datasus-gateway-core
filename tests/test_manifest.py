@@ -366,7 +366,12 @@ _OUTSIDE = re.compile(
 def test_module_does_not_build_store_nor_read_a_manifest():
     """Nenhuma função recebe lote, caminho ou armazenamento, e o módulo não traz esses tipos."""
     functions = {name: item for name, item in vars(contract).items() if inspect.isfunction(item)}
-    own = {name: item for name, item in functions.items() if item.__module__ == contract.__name__}
+    # Python 3.14 cria __annotate__ automaticamente (PEP 649).
+    own = {
+        name: item
+        for name, item in functions.items()
+        if item.__module__ == contract.__name__ and name != '__annotate__'
+    }
     parameters = [
         (name, parameter) for name, item in own.items() for parameter in inspect.signature(item).parameters.values()
     ]
