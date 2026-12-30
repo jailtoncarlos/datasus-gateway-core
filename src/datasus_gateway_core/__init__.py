@@ -19,6 +19,7 @@ from datasus_gateway_core.errors import (
     SourceIntegrityError,
     SourceUnavailableError,
 )
+from datasus_gateway_core.http import HttpClient, HttpDownload, HttpPolicy, HttpResponse, HttpStatusError
 from datasus_gateway_core.https import HttpsTransport
 from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource, datasus_sources
@@ -61,6 +62,11 @@ __all__ = [
     'FileCache',
     'FtpTransport',
     'GatewayError',
+    'HttpClient',
+    'HttpDownload',
+    'HttpPolicy',
+    'HttpResponse',
+    'HttpStatusError',
     'HttpsTransport',
     'LimitedReceiver',
     'LayoutError',
