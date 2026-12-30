@@ -1,0 +1,6 @@
+correction:
+  verification_commands:
+    - ["uv", "run", "--python", "3.12", "--frozen", "ruff", "check"]
+    - ["uv", "run", "--python", "3.12", "--frozen", "ruff", "format", "--check"]
+    - ["uv", "run", "--python", "3.12", "--frozen", "mypy"]
+    - ["uv", "run", "--python", "3.12", "--frozen", "pytest"]

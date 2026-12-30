@@ -70,11 +70,3 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = "-ra --strict-markers -m 'not network'"
 markers = ["network: consulta o FTP real do DATASUS; rode com -m network"]
-
-[tool.multi-llm-workflow.review-appraisal]
-verification_commands = [
-    ["uv", "run", "--python", "3.12", "--frozen", "ruff", "check"],
-    ["uv", "run", "--python", "3.12", "--frozen", "ruff", "format", "--check"],
-    ["uv", "run", "--python", "3.12", "--frozen", "mypy"],
-    ["uv", "run", "--python", "3.12", "--frozen", "pytest"],
-]
