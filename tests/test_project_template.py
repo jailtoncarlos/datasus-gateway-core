@@ -31,7 +31,7 @@ def test_template_has_core_tool_parity_and_immutable_tag_reference(tmp_path):
     assert output['tool']['hatch']['build']['targets']['wheel']['packages'] == ['src/example_datasource']
     # O core é público: instalar por HTTPS dispensa chave no CI do especialista.
     assert (
-        'datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.1.0'
+        'datasus-gateway-core @ git+https://github.com/jailtoncarlos/datasus-gateway-core.git@v0.2.0'
         in output['project']['dependencies']
     )
     assert (destination / '.github/workflows/verificacao.yml').read_bytes() == (
