@@ -1,5 +1,10 @@
 """Valida o contrato comum sem consultar a fonte nem carregar microdados."""
 
+import struct
+from pathlib import Path
+
+from datasus_gateway_core.dictionary import check_columns, check_dictionary, observe_dbf_columns
+
 from @PACKAGE@.schema import declared_schema
 
 
@@ -8,3 +13,24 @@ def test_schema_aliases_and_generated_contract():
     assert schema.model_dump(by_alias=True)['colunas'][0]['nome_original'] == 'CODE'
     assert schema.candidate_key == ('CODE',)
     assert 'colunas' in schema.model_json_schema(by_alias=True)['properties']
+
+
+def test_schema_dictionary_and_fixture_agree(tmp_path):
+    # Cabeçalho dBASE III independente do schema, com a coluna sintética CODE C(3).
+    # Uma mudança na declaração deve exigir também a revisão da fixture.
+    header = bytearray(32)
+    header[0] = 3
+    struct.pack_into('<IHH', header, 4, 1, 65, 4)
+    descriptor = bytearray(32)
+    descriptor[:4] = b'CODE'
+    descriptor[11] = ord('C')
+    descriptor[16] = 3
+    fixture = tmp_path / 'synthetic.dbf'
+    fixture.write_bytes(header + descriptor + b'\r 001\x1a')
+
+    schema = declared_schema()
+    root = Path(__file__).resolve().parents[1]
+    dictionary = (root / 'docs/dicionario.md').read_text(encoding='utf-8')
+    reference = 'src/@PACKAGE@/schema.py'
+    check_dictionary(schema, dictionary, reference)
+    check_columns(schema, observe_dbf_columns(fixture))

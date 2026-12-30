@@ -1,4 +1,4 @@
-"""Renderizador local determinístico; não consulta rede nem fabrica lock/tag."""
+"""Renderizador local determinístico; usa o lock da tag homologada."""
 
 import argparse
 import keyword
@@ -18,7 +18,8 @@ def render_project(
     """Cria somente uma pasta nova/vazia com nomes validados e tag explícita.
 
     Não altera projeto existente, configuração global, credenciais ou repositório
-    remoto. `uv.lock` depende da publicação real da tag e não é inventado.
+    remoto. O lock versionado corresponde à tag padrão. Outra tag exige
+    resolução explícita de suas dependências.
     """
     package = package or project.replace('-', '_')
     if (
@@ -38,6 +39,8 @@ def render_project(
     replacements = {'@PROJECT@': project, '@PACKAGE@': package, '@CORE_TAG@': core_tag}
     planned: list[tuple[Path, bytes]] = []
     for source in sorted(root.rglob('*.in')):
+        if source.name == 'uv.lock.in' and core_tag != CORE_TAG:
+            continue
         relative = str(source.relative_to(root))[:-3].replace('PACKAGE', package)
         text = source.read_text()
         for marker, value in replacements.items():
@@ -60,7 +63,7 @@ def main() -> None:
     parser.add_argument('--core-tag', default=CORE_TAG)
     args = parser.parse_args()
     render_project(args.destination, args.project, package=args.package, core_tag=args.core_tag)
-    print('Modelo renderizado; lock, instalação por tag e aceite continuam pendentes.')
+    print('Modelo renderizado. Siga o README para instalar, gerar o dicionário e verificar o projeto.')
 
 
 if __name__ == '__main__':

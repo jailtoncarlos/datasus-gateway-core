@@ -13,34 +13,39 @@ Python 3.12, uv, hatchling, layout `src/`, ruff, mypy estrito e pytest. O core �
 fixado por tag `@CORE_TAG@` e a tag nunca deve ser movida. Este modelo não cria
 nem publica tag ou release. Não confunda o exemplo sintético com leiaute real.
 
-O core é público e vem por `git+https`, sem chave nem token. Depois de o
-responsável publicar a tag:
+O core é público e vem por `git+https`, sem chave nem token. O modelo inclui o
+lock resolvido para a sua tag padrão. Ao escolher outra tag publicada, execute
+`uv lock` e confira o commit e os hashes antes de instalar. Para a tag padrão,
+verifique o lock entregue e gere o dicionário inicial:
 
 ```sh
-uv lock
+uv lock --check
 uv sync --frozen --group dev
+uv run --frozen python scripts/export_dictionary.py
 uv run --frozen ruff check
 uv run --frozen ruff format --check
 uv run --frozen mypy
 uv run --frozen pytest
 ```
 
-O lock não é fabricado pelo renderizador: deve ser resolvido contra a tag real,
-revisado e commitado antes de habilitar a CI com `--frozen`. O template não é um
-projeto pronto para merge enquanto isso faltar.
+Versione `uv.lock` e `docs/dicionario.md` antes de habilitar a CI com
+`--frozen`. Ao alterar o schema, regenere o dicionário e confira a fixture.
 
 O workflow é uma cópia do que o core usa, e um teste do core acusa qualquer
 diferença. Não troque a tag por uma branch: ela muda sem aviso.
 
 Schema e modelos vêm de pydantic 2 pelo core. `scripts/export_dictionary.py`
-exige uma tag contendo o gerador da core#9; caso contrário a importação falha de
-forma explícita. Gere o dicionário, versione-o e acrescente sua conferência com
-descritores reais/fixture sintética. Medição e tabela de referência têm origem e
-versão próprias; o modelo não escolhe regras clínicas.
+exige uma tag que contenha o gerador e o conferidor do dicionário. O pytest
+confere o dicionário versionado e os descritores de uma fixture DBF sintética
+contra a declaração. Ao adaptar o exemplo, use uma fixture independente do schema,
+sem dados pessoais. Medição e tabela de referência têm origem e versão próprias;
+o modelo não escolhe regras clínicas.
 
 Testes que consultam fonte real levam `network` e ficam fora da suíte padrão.
-Nulo não vira zero. O tratamento de contagens pequenas segue a regra vigente do
-public-data-analytics. Saída de estudo não é autorização para publicar.
+Nulo não vira zero. A publicação exige avaliação de risco e supressão de pequenas
+contagens e dos totais/marginais que permitam reconstruí-las. Para perfis
+estruturais, o core aplica supressão complementar conservadora quando há
+contagem de 1 a 4. Saída de estudo não é autorização para publicar.
 
 ## Rastreabilidade
 

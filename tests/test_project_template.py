@@ -1,7 +1,8 @@
-"""Modelo de projeto: paridade das ferramentas, sem fingir tag/lock publicados."""
+"""Modelo de projeto: ferramentas, lock da tag e referências locais."""
 
 import ast
 import importlib.util
+import re
 import tomllib
 from pathlib import Path
 
@@ -38,8 +39,34 @@ def test_template_has_core_tool_parity_and_immutable_tag_reference(tmp_path):
         ROOT / '.github/workflows/verificacao.yml'
     ).read_bytes()
     assert (destination / 'src/example_datasource/py.typed').exists()
-    assert not (destination / 'uv.lock').exists()  # Não fabricar prova de resolução de uma tag ausente.
-    assert 'lock não é fabricado' in (destination / 'README.md').read_text()
+    lock = tomllib.loads((destination / 'uv.lock').read_text())
+    assert lock['requires-python'] == output['project']['requires-python']
+    packages = {entry['name']: entry for entry in lock['package']}
+    assert packages['example-datasource']['source'] == {'editable': '.'}
+    assert packages['datasus-gateway-core']['source']['git'] == (
+        'https://github.com/jailtoncarlos/datasus-gateway-core.git?rev=v0.2.0#c2d17a903412a453508db459969e65826fedbb3d'
+    )
+    assert packages['pydantic']['version'].startswith('2.')
+    assert {'ruff', 'mypy', 'pytest'} <= packages.keys()
+
+
+def test_another_tag_requires_its_own_lock(tmp_path):
+    destination = tmp_path / 'new'
+    renderer.render_project(destination, 'example-datasource', core_tag='v0.1.0')
+    assert not (destination / 'uv.lock').exists()
+    assert 'git@v0.1.0' in (destination / 'pyproject.toml').read_text()
+
+
+def test_documentation_has_no_issues_from_other_repositories():
+    paths = [ROOT / 'README.md', ROOT / 'docs/adr/0002-modelo-projeto.md']
+    paths.extend((ROOT / 'modelo-projeto').rglob('*.md'))
+    paths.extend((ROOT / 'modelo-projeto').rglob('*.md.in'))
+    for path in paths:
+        text = path.read_text()
+        shorthand = re.findall(r'(?<![\w/-])([\w.-]+(?:/[\w.-]+)?)#\d+', text)
+        links = re.findall(r'github\.com/([\w.-]+/[\w.-]+)/(?:issues|pull)/\d+', text)
+        assert set(shorthand) <= {'datasus-gateway-core', 'jailtoncarlos/datasus-gateway-core'}, path
+        assert set(links) <= {'jailtoncarlos/datasus-gateway-core'}, path
 
 
 def test_rendered_python_parses_and_uses_shared_schema(tmp_path):
@@ -106,8 +133,10 @@ def test_rendered_project_passes_its_actual_lint_and_format_configuration(tmp_pa
     destination = tmp_path / 'new'
     renderer.render_project(destination, 'example-datasource', package=package)
     ruff = str(ROOT / '.venv/bin/ruff')
-    subprocess.run([ruff, 'check', '.'], cwd=destination, check=True, capture_output=True)
-    subprocess.run([ruff, 'format', '--check', '.'], cwd=destination, check=True, capture_output=True)
+    # O diretório temporário pode herdar um gitignore global; confira os arquivos gerados.
+    files = [str(path.relative_to(destination)) for path in destination.rglob('*.py')]
+    subprocess.run([ruff, 'check', *files], cwd=destination, check=True, capture_output=True)
+    subprocess.run([ruff, 'format', '--check', *files], cwd=destination, check=True, capture_output=True)
 
 
 def test_rendered_project_passes_its_actual_type_configuration(tmp_path):
