@@ -443,6 +443,55 @@ def test_terminal_failure_on_refresh_invalidates_previous_cache(make_client):
     assert len(pool.calls) == 3
 
 
+@pytest.mark.parametrize(
+    ('revalidation', 'error'),
+    [
+        ([Response(status=304, headers={'ETag': '"divergent"'})], 'ETag'),
+        ([Response(status=304, headers={'Content-Length': '100'})], 'Comprimento'),
+        (
+            [Response(status=302, headers={'Location': '/other'}), Response(status=304)],
+            'sem representação correspondente',
+        ),
+    ],
+)
+def test_invalid_304_evicts_observed_cache_entry(make_client, revalidation, error):
+    client, pool, _ = make_client(public(b'old'), *revalidation, public(b'new'), max_redirects=1)
+    assert client.get(URL, use_cache=True).body == b'old'
+    with pytest.raises(SourceIntegrityError, match=error):
+        client.get(URL, use_cache=True, refresh=True)
+    fresh = client.get(URL, use_cache=True)
+    assert fresh.body == b'new' and fresh.freshness == 'network'
+    assert len(pool.calls) == len(revalidation) + 2
+
+
+def test_invalid_304_keeps_newer_concurrent_cache_entry(make_client, monkeypatch):
+    client, pool, _ = make_client(public(b'old'), public(b'new'), Response(status=304, headers={'ETag': '"divergent"'}))
+    assert client.get(URL, use_cache=True).body == b'old'
+    started = threading.Event()
+    proceed = threading.Event()
+    original = client._small
+
+    def delay_first_revalidation(*args):
+        if not started.is_set():
+            started.set()
+            assert proceed.wait(5)
+        return original(*args)
+
+    monkeypatch.setattr(client, '_small', delay_first_revalidation)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        delayed = executor.submit(client.get, URL, use_cache=True, refresh=True)
+        try:
+            assert started.wait(5)
+            assert client.get(URL, use_cache=True, refresh=True).body == b'new'
+        finally:
+            proceed.set()
+        with pytest.raises(SourceIntegrityError, match='ETag'):
+            delayed.result(timeout=5)
+    fresh = client.get(URL, use_cache=True)
+    assert fresh.body == b'new' and fresh.freshness == 'cache'
+    assert len(pool.calls) == 3
+
+
 def test_redirected_resource_does_not_populate_cache_for_original(make_client):
     client, pool, _ = make_client(
         Response(status=302, headers={'Location': '/other'}),

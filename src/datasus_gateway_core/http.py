@@ -532,6 +532,30 @@ class HttpClient:
         revalidate = method in {'GET', 'HEAD'} and ('if-none-match' in values or 'if-modified-since' in values)
         try:
             response = self._retry(lambda: self._small(method, url, values, body, limit, revalidate))
+            if response.status == 304 and entry is not None:
+                if response.url != entry.response.url:
+                    raise SourceIntegrityError('Revalidação HTTP sem representação correspondente.')
+                original = entry.response
+                if (
+                    response.headers.get('etag')
+                    and original.headers.get('etag')
+                    and response.headers['etag'].removeprefix('W/') != original.headers['etag'].removeprefix('W/')
+                ):
+                    raise SourceIntegrityError('ETag diverge da representação revalidada.')
+                announced = _content_length(response.headers)
+                if method == 'GET' and announced is not None and announced != len(original.body):
+                    raise SourceIntegrityError('Comprimento diverge da representação revalidada.')
+                new_headers = dict(original.headers)
+                # Date/Age de uma resposta anterior não representam a revalidação.
+                new_headers.pop('date', None)
+                new_headers.pop('age', None)
+                new_headers.update(response.headers)
+                response = replace(
+                    original,
+                    headers=MappingProxyType(new_headers),
+                    validated_at=response.validated_at,
+                    freshness='revalidated',
+                )
         except SourceConnectionError:
             if entry and _now() < entry.stale_until and self.policy.stale_if_error:
                 return replace(entry.response, freshness='stale')
@@ -542,30 +566,6 @@ class HttpClient:
                     if self._cache.get(key) is entry:
                         self._cache.pop(key, None)
             raise
-        if response.status == 304 and entry is not None:
-            if response.url != entry.response.url:
-                raise SourceIntegrityError('Revalidação HTTP sem representação correspondente.')
-            original = entry.response
-            if (
-                response.headers.get('etag')
-                and original.headers.get('etag')
-                and response.headers['etag'].removeprefix('W/') != original.headers['etag'].removeprefix('W/')
-            ):
-                raise SourceIntegrityError('ETag diverge da representação revalidada.')
-            announced = _content_length(response.headers)
-            if method == 'GET' and announced is not None and announced != len(original.body):
-                raise SourceIntegrityError('Comprimento diverge da representação revalidada.')
-            new_headers = dict(original.headers)
-            # Date/Age de uma resposta anterior não representam a revalidação.
-            new_headers.pop('date', None)
-            new_headers.pop('age', None)
-            new_headers.update(response.headers)
-            response = replace(
-                original,
-                headers=MappingProxyType(new_headers),
-                validated_at=response.validated_at,
-                freshness='revalidated',
-            )
         if key is not None:
             updated = _cache_entry(response, self.policy) if response.url == url else None
             with self._cache_lock:

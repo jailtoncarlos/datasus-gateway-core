@@ -157,13 +157,31 @@ uv run --frozen pytest -m network -v -s tests/test_http_network.py
 ```
 
 Em Python 3.12.13, com o lock da Feature: ruff e formatação aprovados,
-mypy sem erros em 23 arquivos fonte; 1.102 testes passaram, um teste
+mypy sem erros em 23 arquivos fonte; 1.106 testes passaram, um teste
 preexistente de atomicidade S3 foi saltado por exigir servidor S3 real e
 12 testes de rede foram desmarcados pela configuração padrão.
 A execução anterior em Python 3.14 não era representativa do portão
 oficial (mudança de introspecção `__annotate__` e executáveis ausentes no
 ambiente parcial); a repetição na venv exclusiva de Python 3.12 eliminou
 essas quatro falhas de ambiente, sem alterações na infraestrutura.
+
+
+### Reteste da invalidação após 304
+
+A conferência independente de dev3 encontrou uma falha do cache no
+SHA `001b523a32a083776bb6904275fd2ff2c6b4f393`. Se a revalidação
+304 apresentasse URL, ETag ou comprimento divergentes, a exceção
+ocorria fora do bloco que invalida a entrada observada. A correção
+executa essas validações no mesmo bloco de tratamento e invalida
+somente a entrada lida sob lock, preservando uma resposta mais nova
+publicada por outra thread. Quatro regressões exercitam os três tipos
+de divergência e a concorrência. A suíte integral no Python 3.12.13
+passou novamente (1.106 testes). O caso real SIDRA também foi repetido
+em 30/12/2026 às 15:29:55 UTC: 234 bytes, SHA-256
+`9550df663694786faa9d126d88fd5d513614f5f397415e9b1019e2acb26537f6`,
+teto de 16 bytes recusado. As cinco homologações de aquisição que
+antecederam essa correção constam na tabela abaixo; a mudança atua
+somente na invalidação de respostas revalidadas em cache.
 
 ### Homologação real em 30/12/2026
 
