@@ -1,0 +1,427 @@
+{
+  "ans_ftp": {
+    "listing_sha256": "13cd45dae84a8de6d90ac0cc00480043303ae284844d9f12b7337f34f5993ecb",
+    "observations": [
+      {
+        "state": "new",
+        "edition_id": "34f14d239168e416a021904fb93ff069e4e683d23c314a5a91b1b674697f1da2",
+        "sha256": "20ced88fbbbc7ae1bc400f9c02a6450aacfed75373927d608ef7dd5c850c92d1",
+        "size": 344378,
+        "source": "ftp://ftp.dadosabertos.ans.gov.br/FTP/PDA/operadoras_de_plano_de_saude_ativas/Relatorio_cadop.csv",
+        "validators": {
+          "modified": "20261230093007",
+          "size": 344378,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "file-cache",
+          "remote-validation"
+        ],
+        "object_created": true,
+        "bytes": 344378,
+        "calls": 1,
+        "http_requests": 0,
+        "ftp_sessions": 3,
+        "seconds": 1.622,
+        "offline_replay": true
+      },
+      {
+        "state": "validated_reused",
+        "edition_id": "34f14d239168e416a021904fb93ff069e4e683d23c314a5a91b1b674697f1da2",
+        "sha256": "20ced88fbbbc7ae1bc400f9c02a6450aacfed75373927d608ef7dd5c850c92d1",
+        "size": 344378,
+        "source": "ftp://ftp.dadosabertos.ans.gov.br/FTP/PDA/operadoras_de_plano_de_saude_ativas/Relatorio_cadop.csv",
+        "validators": {
+          "modified": "20261230093007",
+          "size": 344378,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "file-cache",
+          "remote-validation"
+        ],
+        "object_created": false,
+        "bytes": 344378,
+        "calls": 1,
+        "http_requests": 0,
+        "ftp_sessions": 3,
+        "seconds": 1.63,
+        "offline_replay": true
+      }
+    ],
+    "complete": true
+  },
+  "ans_https": {
+    "listing_sha256": "75f2e1b60f16f87fa4b6c93fc5fb79759144d14d5caf48a28b0ba6434794a7a7",
+    "observations": [
+      {
+        "state": "new",
+        "edition_id": "affe8b0c3fdbb970f23a4cefcabcc95331a3d492b2c73c447cab82184ac6776e",
+        "sha256": "20ced88fbbbc7ae1bc400f9c02a6450aacfed75373927d608ef7dd5c850c92d1",
+        "size": 344378,
+        "source": "https://dadosabertos.ans.gov.br/FTP/PDA/operadoras_de_plano_de_saude_ativas/Relatorio_cadop.csv",
+        "validators": {
+          "modified": "Wed, 30 Dec 2026 09:30:07 GMT",
+          "size": 344378,
+          "etag": "\"5413a-663d68d74d838\"",
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "content-length",
+          "strong-etag"
+        ],
+        "object_created": true,
+        "bytes": 344378,
+        "calls": 2,
+        "http_requests": 3,
+        "ftp_sessions": 0,
+        "seconds": 0.351,
+        "offline_replay": true
+      },
+      {
+        "state": "validated_reused",
+        "edition_id": "affe8b0c3fdbb970f23a4cefcabcc95331a3d492b2c73c447cab82184ac6776e",
+        "sha256": "20ced88fbbbc7ae1bc400f9c02a6450aacfed75373927d608ef7dd5c850c92d1",
+        "size": 344378,
+        "source": "https://dadosabertos.ans.gov.br/FTP/PDA/operadoras_de_plano_de_saude_ativas/Relatorio_cadop.csv",
+        "validators": {
+          "modified": "Wed, 30 Dec 2026 09:30:07 GMT",
+          "size": 344378,
+          "etag": "\"5413a-663d68d74d838\"",
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256-local",
+          "strong-etag-304"
+        ],
+        "object_created": false,
+        "bytes": 0,
+        "calls": 1,
+        "http_requests": 1,
+        "ftp_sessions": 0,
+        "seconds": 0.051,
+        "offline_replay": true
+      }
+    ],
+    "complete": true
+  },
+  "datasus_ftp_mirror": {
+    "official": {
+      "observations": [
+        {
+          "state": "new",
+          "edition_id": "a947f561c47cda0918042104b30fad487b61e70ab92b687f298048ff0354bd4a",
+          "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+          "size": 728019,
+          "source": "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/ST/STPR0801.dbc",
+          "validators": {
+            "modified": "20140605123729",
+            "size": 728019,
+            "etag": null,
+            "version_id": null,
+            "integrity_method": null
+          },
+          "confirmed": true,
+          "verification": [
+            "sha256",
+            "file-cache",
+            "remote-validation"
+          ],
+          "object_created": true,
+          "bytes": 728019,
+          "calls": 1,
+          "http_requests": 0,
+          "ftp_sessions": 3,
+          "seconds": 2.815,
+          "offline_replay": true
+        },
+        {
+          "state": "validated_reused",
+          "edition_id": "a947f561c47cda0918042104b30fad487b61e70ab92b687f298048ff0354bd4a",
+          "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+          "size": 728019,
+          "source": "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/ST/STPR0801.dbc",
+          "validators": {
+            "modified": "20140605123729",
+            "size": 728019,
+            "etag": null,
+            "version_id": null,
+            "integrity_method": null
+          },
+          "confirmed": true,
+          "verification": [
+            "sha256",
+            "file-cache",
+            "remote-validation"
+          ],
+          "object_created": false,
+          "bytes": 728019,
+          "calls": 1,
+          "http_requests": 0,
+          "ftp_sessions": 3,
+          "seconds": 2.64,
+          "offline_replay": true
+        }
+      ],
+      "complete": true
+    },
+    "mirror": {
+      "observations": [
+        {
+          "state": "validated_reused",
+          "edition_id": "a947f561c47cda0918042104b30fad487b61e70ab92b687f298048ff0354bd4a",
+          "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+          "size": 728019,
+          "source": "https://datasus-ftp-mirror.nyc3.digitaloceanspaces.com/CNES/200508_/Dados/ST/STPR0801.dbc",
+          "validators": {
+            "modified": "20140605123729",
+            "size": 728019,
+            "etag": "\"354c45dad8b15f219969a3a85faf8f0c\"",
+            "version_id": null,
+            "integrity_method": "md5_etag"
+          },
+          "confirmed": true,
+          "verification": [
+            "sha256",
+            "file-cache",
+            "remote-validation"
+          ],
+          "object_created": false,
+          "bytes": 728019,
+          "calls": 1,
+          "http_requests": 2,
+          "ftp_sessions": 0,
+          "seconds": 1.294,
+          "offline_replay": true
+        },
+        {
+          "state": "validated_reused",
+          "edition_id": "a947f561c47cda0918042104b30fad487b61e70ab92b687f298048ff0354bd4a",
+          "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+          "size": 728019,
+          "source": "https://datasus-ftp-mirror.nyc3.digitaloceanspaces.com/CNES/200508_/Dados/ST/STPR0801.dbc",
+          "validators": {
+            "modified": "20140605123729",
+            "size": 728019,
+            "etag": "\"354c45dad8b15f219969a3a85faf8f0c\"",
+            "version_id": null,
+            "integrity_method": "md5_etag"
+          },
+          "confirmed": true,
+          "verification": [
+            "sha256",
+            "file-cache",
+            "remote-validation"
+          ],
+          "object_created": false,
+          "bytes": 0,
+          "calls": 1,
+          "http_requests": 1,
+          "ftp_sessions": 0,
+          "seconds": 0.135,
+          "offline_replay": true
+        }
+      ],
+      "complete": true
+    },
+    "complete": true
+  },
+  "sidra": {
+    "observations": [
+      {
+        "state": "new",
+        "edition_id": "51605c9c17a25d98584daaf77e4860f233ddac52d4cb97d45fe557ea04fd3c97",
+        "sha256": "9550df663694786faa9d126d88fd5d513614f5f397415e9b1019e2acb26537f6",
+        "size": 234,
+        "source": "https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/2024/variaveis/9324?localidades=N1%5Ball%5D",
+        "validators": {
+          "modified": null,
+          "size": 234,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "content-length"
+        ],
+        "object_created": true,
+        "bytes": 234,
+        "calls": 2,
+        "http_requests": 3,
+        "ftp_sessions": 0,
+        "seconds": 1.017,
+        "offline_replay": true
+      },
+      {
+        "state": "validated_reused",
+        "edition_id": "51605c9c17a25d98584daaf77e4860f233ddac52d4cb97d45fe557ea04fd3c97",
+        "sha256": "9550df663694786faa9d126d88fd5d513614f5f397415e9b1019e2acb26537f6",
+        "size": 234,
+        "source": "https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/2024/variaveis/9324?localidades=N1%5Ball%5D",
+        "validators": {
+          "modified": null,
+          "size": 234,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256"
+        ],
+        "object_created": false,
+        "bytes": 234,
+        "calls": 2,
+        "http_requests": 3,
+        "ftp_sessions": 0,
+        "seconds": 0.598,
+        "offline_replay": true
+      }
+    ],
+    "complete": true
+  },
+  "vigitel": {
+    "observations": [
+      {
+        "state": "new",
+        "edition_id": "1d598f7b9c17bb8d2e254a87fa655c5826f1b6069b5dca49a7bfa5e46da8dc49",
+        "sha256": "40139996d11deb2f52730c90f14e2df4bf5e53aba3cf1848fce391c93ff77993",
+        "size": 87121523,
+        "source": "https://svs.aids.gov.br/daent/cgdnt/vigitel/vigitel-2006-2024-peso-rake-csv.zip",
+        "validators": {
+          "modified": "Mon, 24 Aug 2026 11:55:33 GMT",
+          "size": 87121523,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "content-length"
+        ],
+        "object_created": true,
+        "bytes": 87121523,
+        "calls": 2,
+        "http_requests": 3,
+        "ftp_sessions": 0,
+        "seconds": 39.652,
+        "offline_replay": true
+      },
+      {
+        "state": "validated_reused",
+        "edition_id": "1d598f7b9c17bb8d2e254a87fa655c5826f1b6069b5dca49a7bfa5e46da8dc49",
+        "sha256": "40139996d11deb2f52730c90f14e2df4bf5e53aba3cf1848fce391c93ff77993",
+        "size": 87121523,
+        "source": "https://svs.aids.gov.br/daent/cgdnt/vigitel/vigitel-2006-2024-peso-rake-csv.zip",
+        "validators": {
+          "modified": "Mon, 24 Aug 2026 11:55:33 GMT",
+          "size": 87121523,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "content-length"
+        ],
+        "object_created": false,
+        "bytes": 87121523,
+        "calls": 2,
+        "http_requests": 3,
+        "ftp_sessions": 0,
+        "seconds": 42.406,
+        "offline_replay": true
+      }
+    ],
+    "complete": true
+  },
+  "observed_at": "2026-12-30T17:07:18.435399+00:00",
+  "zip_member": {
+    "observations": [
+      {
+        "state": "new",
+        "edition_id": "6d3b20578aa3a012014cefe43c2b9791efe8ac67165b2fcbb18eb885c31dc5fe",
+        "sha256": "81cd0882d6e5ef94c2e1963822f8867c6b4babc8cfbfa5ebf6477a45e5fa4cf9",
+        "size": 1688986,
+        "source": "ftp://ftp2.datasus.gov.br/public/sistemas/tup/downloads/TabelaUnificada_202607_v2612221837.zip",
+        "validators": {
+          "modified": "20261222173749",
+          "size": 1688986,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null,
+          "crc32": 945273711
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "zip-member-crc",
+          "zip-inventory-after"
+        ],
+        "object_created": true,
+        "bytes": 135007,
+        "calls": 5,
+        "seconds": 98.909,
+        "offline_replay": true
+      },
+      {
+        "state": "validated_reused",
+        "edition_id": "6d3b20578aa3a012014cefe43c2b9791efe8ac67165b2fcbb18eb885c31dc5fe",
+        "sha256": "81cd0882d6e5ef94c2e1963822f8867c6b4babc8cfbfa5ebf6477a45e5fa4cf9",
+        "size": 1688986,
+        "source": "ftp://ftp2.datasus.gov.br/public/sistemas/tup/downloads/TabelaUnificada_202607_v2612221837.zip",
+        "validators": {
+          "modified": "20261222173749",
+          "size": 1688986,
+          "etag": null,
+          "version_id": null,
+          "integrity_method": null,
+          "crc32": 945273711
+        },
+        "confirmed": false,
+        "verification": [
+          "sha256",
+          "zip-member-crc",
+          "zip-inventory-after"
+        ],
+        "object_created": false,
+        "bytes": 135007,
+        "calls": 5,
+        "seconds": 191.651,
+        "offline_replay": true
+      }
+    ],
+    "complete": true,
+    "observed_at": "2026-12-30T17:06:21.076110+00:00",
+    "first_attempt": {
+      "observations": [
+        {
+          "state": "failed",
+          "error": "connection",
+          "bytes": 0,
+          "calls": 1
+        }
+      ],
+      "complete": false
+    },
+    "first_attempt_observed_at": "2026-12-30T17:00:55.011335+00:00",
+    "network_counter": "not instrumented in this earlier ZIP run; logical operations measured"
+  }
+}

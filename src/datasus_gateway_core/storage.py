@@ -191,12 +191,22 @@ class FileCache:
         return self.root / directory
 
     def acquire(
-        self, filename: str, *, key: str | None = None, refresh: bool = True, min_bytes: int = 1
+        self,
+        filename: str,
+        *,
+        key: str | None = None,
+        refresh: bool = True,
+        min_bytes: int = 1,
+        force_transfer: bool = False,
+        require_current: bool = False,
     ) -> tuple[Path, SourceFile]:
         """Baixa a versão atual ou, com `refresh=False`, verifica a cópia local sem rede.
 
         Grava `<sha256><sufixo>` e só depois troca o ponteiro: uma falha não apaga a
         versão anterior. Versões anteriores ficam no diretório.
+
+        `force_transfer` exige os bytes mesmo se a edição forte do espelho já estiver no cache.
+        `require_current` recusa espelho anterior à última edição oficial, em vez de entregar a cópia antiga.
         """
         directory = self._directory(filename, key)
         if not refresh:
@@ -206,7 +216,14 @@ class FileCache:
             return result
 
         def operation(selected: SelectedSource) -> tuple[Path, SourceFile]:
-            return self._acquire_from(selected, filename, key=key, min_bytes=min_bytes)
+            return self._acquire_from(
+                selected,
+                filename,
+                key=key,
+                min_bytes=min_bytes,
+                keep_newer=not require_current,
+                reuse_mirror=not force_transfer,
+            )
 
         result = (
             self.sources.run(operation)
@@ -276,6 +293,7 @@ class FileCache:
         key: str | None = None,
         min_bytes: int = 1,
         keep_newer: bool = True,
+        reuse_mirror: bool = True,
     ) -> tuple[Path, SourceFile]:
         directory = self._directory(filename, key)
         transport = selected.transport
@@ -317,7 +335,7 @@ class FileCache:
                         'Espelho anterior à edição oficial local; lote não pode misturar origens.'
                     )
                 return self._verified(directory, latest), latest
-            if validators.etag:
+            if reuse_mirror and validators.etag:
                 version = self._read_record(directory, self._version_key(validators))
                 if (
                     version is not None

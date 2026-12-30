@@ -21,6 +21,14 @@ from datasus_gateway_core.errors import (
 )
 from datasus_gateway_core.http import HttpClient, HttpDownload, HttpPolicy, HttpResponse, HttpStatusError
 from datasus_gateway_core.https import HttpsTransport
+from datasus_gateway_core.incremental import (
+    AcquisitionItem,
+    IncrementalAcquirer,
+    IncrementalPolicy,
+    ObservationReceipt,
+    OfflineReplay,
+    inventory_items,
+)
 from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource, datasus_sources
 from datasus_gateway_core.storage import (
@@ -56,6 +64,7 @@ __version__ = '0.2.0'
 
 __all__ = [
     'DEFAULT_MAX_DBF_BYTES',
+    'AcquisitionItem',
     'AcquisitionSources',
     'Batch',
     'ConfirmationBasis',
@@ -68,12 +77,16 @@ __all__ = [
     'HttpResponse',
     'HttpStatusError',
     'HttpsTransport',
+    'IncrementalAcquirer',
+    'IncrementalPolicy',
     'LimitedReceiver',
     'LayoutError',
     'Listing',
     'LocalTransport',
     'Member',
     'MemberPlan',
+    'ObservationReceipt',
+    'OfflineReplay',
     'RemoteValidators',
     'RetryPolicy',
     'SelectedSource',
@@ -90,6 +103,7 @@ __all__ = [
     'extraction_lock',
     'fetch_member',
     'fetch_member_into',
+    'inventory_items',
     'list_members',
     'plan_members',
     'read_dbc',

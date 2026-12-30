@@ -23,6 +23,7 @@ from urllib.request import getproxies, parse_http_list, proxy_bypass
 
 import urllib3
 
+from datasus_gateway_core._network_metrics import record_network
 from datasus_gateway_core.errors import (
     GatewayError,
     SourceConnectionError,
@@ -407,6 +408,7 @@ class HttpClient:
     ) -> Iterator[tuple[urllib3.BaseHTTPResponse, str]]:
         for redirect in range(self.policy.max_redirects + 1):
             try:
+                record_network('http')
                 response = self._pools[_origin(url)].request(
                     method,
                     url,

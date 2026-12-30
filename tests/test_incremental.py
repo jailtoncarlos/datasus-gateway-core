@@ -1,0 +1,367 @@
+"""Contrato incremental: frescor, identidade, retomada, falhas e lote."""
+
+import errno
+from datetime import UTC, datetime, timedelta
+from zipfile import ZIP_DEFLATED, ZipFile
+
+import pytest
+import urllib3
+from test_http import ETAG, URL, Response
+from test_http import make_client as make_client
+
+from datasus_gateway_core import (
+    AcquisitionItem,
+    IncrementalAcquirer,
+    IncrementalPolicy,
+    LocalTransport,
+    SourceIntegrityError,
+    inventory_items,
+)
+from datasus_gateway_core.errors import GatewayError, SourceUnavailableError, StorageError
+from datasus_gateway_core.inventory import InventoryEntry, InventoryPage, ListingEvidence
+from datasus_gateway_core.object_storage import LocalStorage
+from datasus_gateway_core.storage import extraction_lock, sha256_bytes
+
+DATA = b'abcdefghijklmno'
+ITEM = AcquisitionItem(key='file', name='file.csv', url=URL)
+
+
+def head(data=DATA, etag=ETAG, *, ranges=False):
+    headers = {'Content-Length': str(len(data))}
+    if etag:
+        headers['ETag'] = etag
+    if ranges:
+        headers['Accept-Ranges'] = 'bytes'
+    return Response(headers=headers)
+
+
+def body(data=DATA, etag=ETAG):
+    headers = {'Content-Length': str(len(data))}
+    if etag:
+        headers['ETag'] = etag
+    return Response(data, headers=headers)
+
+
+def full(data=DATA, etag=ETAG):
+    # O planejador consulta HEAD; o transporte integral refixa a versão no HEAD.
+    return head(data, etag), head(data, etag), body(data, etag)
+
+
+def range_response(start, end, data=DATA, etag=ETAG):
+    chunk = data[start : end + 1]
+    return Response(
+        chunk,
+        status=206,
+        headers={'ETag': etag, 'Content-Range': f'bytes {start}-{end}/{len(data)}', 'Content-Length': str(len(chunk))},
+    )
+
+
+def engine(tmp_path, client, policy=None, **kwargs):
+    return IncrementalAcquirer(
+        LocalStorage(tmp_path / 'objects'),
+        tmp_path / 'work',
+        'fonte',
+        client,
+        policy=policy or IncrementalPolicy(),
+        **kwargs,
+    )
+
+
+def test_http_conditional_reuse_offline_and_changed_version(tmp_path, make_client):
+    changed = DATA[:-1] + b'z'
+    client, pool, _ = make_client(*full(), Response(status=304, headers={'ETag': ETAG}), *full(changed, '"new"'))
+    acq = engine(tmp_path, client)
+    assert acq.plan('recorte', [ITEM]) == {'file': 'new'}
+    first = acq.acquire('recorte', [ITEM])
+    assert first.complete
+    old = first.results[0].observation
+    assert old.object_created and old.transferred_bytes == len(DATA)
+    pinned = acq.replay('recorte')
+    assert pinned.freshness == 'offline'
+    assert len(pool.calls) == 3
+    second = acq.acquire('recorte', [ITEM])
+    assert second.complete and second.edition_id == first.edition_id
+    reused = second.results[0].observation
+    assert second.results[0].state == 'validated_reused' and reused.transferred_bytes == 0 and not reused.object_created
+    assert second.metrics['zero_transfer_reuses'] == 1 and second.metrics['transferred_bytes'] == 0
+    assert first.metrics['http_requests'] == 3
+    assert second.metrics['http_requests'] == 1
+    assert second.metrics['calls'] == 1 and second.metrics['objects_reused'] == 1
+    assert reused.original.sha256 == old.original.sha256 and reused.full_download_at == old.full_download_at
+    assert pool.calls[3][2]['headers']['if-none-match'] == ETAG
+    third = acq.acquire('recorte', [ITEM])
+    assert third.complete and third.results[0].state == 'version_changed'
+    assert third.edition_id != first.edition_id
+    assert acq.replay('recorte', receipt_sha256=pinned.receipt_sha256).receipt == first
+    assert acq.storage.read(old.object_key) == DATA
+    assert acq.storage.read(third.results[0].observation.object_key) == changed
+
+
+def test_no_weak_validator_reuse_and_catalog_revision_forces_download(tmp_path, make_client):
+    client, pool, _ = make_client(*full(etag='W/"weak"'), *full(etag='W/"weak"'), *full(etag='W/"weak"'))
+    acq = engine(tmp_path, client)
+    first = acq.acquire('recorte', [ITEM])
+    assert first.complete
+    second = acq.acquire('recorte', [ITEM])
+    assert second.complete
+    assert second.results[0].observation.transferred_bytes == len(DATA)
+    changed = ITEM.model_copy(update={'catalog_revision': '20261230', 'catalog_date': '2026-12-30'})
+    assert acq.plan('recorte', [changed])['file'] == 'version_changed'
+    third = acq.acquire('recorte', [changed])
+    assert third.complete
+    assert third.results[0].observation.item.catalog_date == '2026-12-30'
+    assert all('if-none-match' not in call[2]['headers'] for call in pool.calls)
+
+
+def test_periodic_full_revalidation_and_force(tmp_path, make_client):
+    now = [datetime(2026, 12, 30, tzinfo=UTC)]
+    client, pool, _ = make_client(*full(), *full(), *full())
+    acq = engine(tmp_path, client, IncrementalPolicy(full_refresh_after=timedelta(days=1)), now=lambda: now[0])
+    assert acq.acquire('recorte', [ITEM]).complete
+    now[0] += timedelta(days=2)
+    assert acq.acquire('recorte', [ITEM]).complete
+    assert acq.acquire('recorte', [ITEM], force_refresh=True).complete
+    assert len(pool.calls) == 9 and all('if-none-match' not in call[2]['headers'] for call in pool.calls)
+
+
+@pytest.mark.parametrize('headers', [{'ETag': '"changed"'}, {'Content-Length': '1'}])
+def test_bad_304_preserves_previous_current(tmp_path, make_client, headers):
+    client, _, _ = make_client(*full(), Response(status=304, headers=headers))
+    acq = engine(tmp_path, client)
+    assert acq.acquire('recorte', [ITEM]).complete
+    before = acq.replay('recorte')
+    failed = acq.acquire('recorte', [ITEM])
+    assert not failed.complete and failed.results[0].error == 'integrity'
+    assert acq.replay('recorte') == before
+
+
+def test_corrupt_cached_object_refused_on_304_and_replay(tmp_path, make_client):
+    client, _, _ = make_client(*full(), Response(status=304, headers={'ETag': ETAG}))
+    acq = engine(tmp_path, client)
+    first = acq.acquire('recorte', [ITEM])
+    assert first.complete
+    old = first.results[0].observation
+    (tmp_path / 'objects' / old.object_key).write_bytes(b'x' * len(DATA))
+    assert not acq.acquire('recorte', [ITEM]).complete
+    with pytest.raises(SourceIntegrityError):
+        acq.replay('recorte')
+
+
+def test_http_range_resume_after_exhaustion(tmp_path, make_client):
+    client, pool, _ = make_client(
+        head(ranges=True),
+        range_response(0, 4),
+        urllib3.exceptions.ProtocolError('interruption'),
+        head(ranges=True),
+        range_response(5, 9),
+        range_response(10, 14),
+        attempts=1,
+    )
+    acq = engine(tmp_path, client, IncrementalPolicy(range_bytes=5))
+    first = acq.acquire('recorte', [ITEM])
+    assert not first.complete
+    assert first.results[0].failed_bytes == 5
+    assert first.metrics['http_requests'] == 3
+    with pytest.raises(SourceUnavailableError):
+        acq.replay('recorte')
+    second = acq.acquire('recorte', [ITEM])
+    assert second.complete
+    observation = second.results[0].observation
+    assert observation.resumed_bytes == 5 and observation.transferred_bytes == 10
+    assert acq.storage.read(observation.object_key) == DATA
+    assert [c[2]['headers']['range'] for c in pool.calls if 'range' in c[2]['headers']] == [
+        'bytes=0-4',
+        'bytes=5-9',
+        'bytes=5-9',
+        'bytes=10-14',
+    ]
+
+
+def test_http_range_unsupported_restarts_full_and_force_reacquires(tmp_path, make_client):
+    client, _, _ = make_client(
+        head(ranges=True),
+        body(),
+        head(),
+        body(),
+        head(ranges=True),
+        range_response(0, 4),
+        range_response(5, 9),
+        range_response(10, 14),
+    )
+    acq = engine(tmp_path, client, IncrementalPolicy(range_bytes=5))
+    first = acq.acquire('recorte', [ITEM])
+    assert first.complete
+    second = acq.acquire('recorte', [ITEM], force_refresh=True)
+    assert second.complete
+    assert second.results[0].observation.transferred_bytes == len(DATA)
+    assert second.results[0].observation.resumed_bytes == 0
+
+
+def test_transport_reacquires_same_size_and_metadata(tmp_path):
+    root = tmp_path / 'source'
+    root.mkdir()
+    file = root / 'file.dat'
+    file.write_bytes(DATA)
+    transport = LocalTransport(root)
+    item = AcquisitionItem(key='local', name=file.name, url=transport.url(file.name))
+    acq = engine(tmp_path, transport)
+    first = acq.acquire('recorte', [item])
+    assert first.complete
+    stat = file.stat()
+    file.write_bytes(DATA[::-1])
+    import os
+
+    os.utime(file, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    second = acq.acquire('recorte', [item])
+    assert second.complete and second.results[0].state == 'version_changed'
+    assert acq.storage.read(second.results[0].observation.object_key) == DATA[::-1]
+
+
+def test_transport_trusted_digest_allows_ranges_and_member_selectivity(tmp_path):
+    root = tmp_path / 'source'
+    root.mkdir()
+    (root / 'file.dat').write_bytes(DATA)
+    with ZipFile(root / 'files.zip', 'w', ZIP_DEFLATED) as archive:
+        archive.writestr('one.csv', DATA)
+        archive.writestr('other.csv', b'second')
+    transport = LocalTransport(root)
+    item = AcquisitionItem(
+        key='range', name='file.dat', url=transport.url('file.dat'), expected_sha256=sha256_bytes(DATA)
+    )
+    member = AcquisitionItem(key='member', name='files.zip', url=transport.url('files.zip'), member='one.csv')
+    acq = engine(tmp_path, transport, IncrementalPolicy(range_bytes=5, workers=2))
+    receipt = acq.acquire('recorte', [item, member])
+    assert receipt.complete
+    assert 'ftp-range' in receipt.results[0].observation.verification
+    assert 'zip-member-crc' in receipt.results[1].observation.verification
+    assert all(acq.storage.read(r.observation.object_key) == DATA for r in receipt.results)
+
+
+def test_partial_collection_never_replaces_complete_current(tmp_path):
+    root = tmp_path / 'source'
+    root.mkdir()
+    (root / 'a.csv').write_bytes(DATA)
+    (root / 'b.csv').write_bytes(DATA[::-1])
+    transport = LocalTransport(root)
+    items = [AcquisitionItem(key=name, name=name, url=transport.url(name)) for name in ('a.csv', 'b.csv')]
+    acq = engine(tmp_path, transport, IncrementalPolicy(workers=2))
+    assert acq.acquire('recorte', items).complete
+    pinned = acq.replay('recorte')
+    (root / 'a.csv').write_bytes(DATA[::-1])
+    (root / 'b.csv').unlink()
+    failed = acq.acquire('recorte', items)
+    assert not failed.complete and failed.results[1].state == 'unavailable'
+    assert failed.metrics['unavailable'] == 1 and failed.metrics['observed'] == 1
+    assert acq.replay('recorte') == pinned
+    (root / 'b.csv').write_bytes(DATA)
+    resumed = acq.acquire('recorte', items)
+    assert resumed.complete
+    assert resumed.results[0].state == 'validated_reused' and not resumed.results[0].observation.object_created
+    assert acq.replay('recorte').receipt == resumed
+
+
+def test_pointer_failure_is_recoverable_without_duplicate_original(tmp_path):
+    class FailingStorage(LocalStorage):
+        refuse = False
+
+        def replace(self, key, content):
+            if self.refuse and key.endswith('/current.json'):
+                raise StorageError('write failed')
+            return super().replace(key, content)
+
+    root = tmp_path / 'source'
+    root.mkdir()
+    (root / 'a.csv').write_bytes(DATA)
+    transport = LocalTransport(root)
+    item = AcquisitionItem(key='a', name='a.csv', url=transport.url('a.csv'))
+    storage = FailingStorage(tmp_path / 'objects')
+    acq = IncrementalAcquirer(storage, tmp_path / 'work', 'fonte', transport)
+    first = acq.acquire('r', [item])
+    assert first.complete
+    pinned = acq.replay('r')
+    (root / 'a.csv').write_bytes(DATA[::-1])
+    storage.refuse = True
+    with pytest.raises(StorageError):
+        acq.acquire('r', [item])
+    assert acq.replay('r') == pinned
+    storage.refuse = False
+    retried = acq.acquire('r', [item])
+    assert retried.complete and not retried.results[0].observation.object_created
+
+
+def test_shared_workdir_serializes_same_collection(tmp_path):
+    root = tmp_path / 'source'
+    root.mkdir()
+    (root / 'a.csv').write_bytes(DATA)
+    transport = LocalTransport(root)
+    item = AcquisitionItem(key='a', name='a.csv', url=transport.url('a.csv'))
+    acq = engine(tmp_path, transport)
+    with extraction_lock(tmp_path / 'work/fonte/observations/r'), pytest.raises(GatewayError):
+        acq.acquire('r', [item])
+    assert acq.acquire('r', [item]).complete
+
+
+def test_unavailable_and_selection_bound_without_network(tmp_path, make_client):
+    client, pool, _ = make_client()
+    acq = engine(tmp_path, client, IncrementalPolicy(max_items=1))
+    missing = ITEM.model_copy(update={'available': False})
+    assert acq.plan('r', [missing]) == {'file': 'unavailable'}
+    receipt = acq.acquire('r', [missing])
+    assert not receipt.complete and receipt.results[0].state == 'unavailable'
+    with pytest.raises(ValueError):
+        acq.acquire('r', [ITEM, ITEM.model_copy(update={'key': 'other'})])
+    with pytest.raises(ValueError):
+        acq.acquire('r/current.json', [ITEM])
+    assert pool.calls == []
+
+
+def test_inventory_selects_only_exact_files_and_preserves_evidence():
+    evidence = ListingEvidence('https://example.test/files/', 'GET', b'directory')
+    page = InventoryPage(
+        (InventoryEntry('file', 'a b.csv', '/files/a b.csv', 'https://example.test/files/a%20b.csv'),),
+        (evidence,),
+    )
+    (item,) = inventory_items(page, ['a b.csv'], catalog_revision='2026-12')
+    assert item.name == 'a b.csv' and item.url.endswith('/a%20b.csv')
+    assert item.inventory_sha256 == (evidence.sha256,) and item.catalog_revision == '2026-12'
+    with pytest.raises(ValueError):
+        inventory_items(page, ['a b.csv', 'a b.csv'])
+    with pytest.raises(ValueError):
+        inventory_items(page, ['b.csv'])
+
+
+def test_disk_full_preserves_current_and_retries(tmp_path):
+    class FullStorage(LocalStorage):
+        full = False
+
+        def create(self, key, content):
+            if self.full and '/raw/objects/' in key:
+                raise OSError(errno.ENOSPC, 'disk full')
+            return super().create(key, content)
+
+    root = tmp_path / 'source'
+    root.mkdir()
+    file = root / 'a.csv'
+    file.write_bytes(DATA)
+    transport = LocalTransport(root)
+    item = AcquisitionItem(key='a', name=file.name, url=transport.url(file.name))
+    storage = FullStorage(tmp_path / 'objects')
+    acq = IncrementalAcquirer(storage, tmp_path / 'work', 'fonte', transport)
+    assert acq.acquire('r', [item]).complete
+    before = acq.replay('r')
+    file.write_bytes(DATA[::-1])
+    storage.full = True
+    failed = acq.acquire('r', [item])
+    assert not failed.complete and failed.results[0].error == 'acquisition'
+    assert acq.replay('r') == before
+    storage.full = False
+    assert acq.acquire('r', [item]).complete
+    assert acq.replay('r').receipt.edition_id != before.receipt.edition_id
+
+
+def test_network_counter_includes_retry_before_success(tmp_path, make_client):
+    client, pool, _ = make_client(urllib3.exceptions.ProtocolError('retry'), *full(), attempts=2)
+    acq = engine(tmp_path, client)
+    receipt = acq.acquire('r', [ITEM])
+    assert receipt.complete and receipt.metrics['http_requests'] == len(pool.calls) == 4
+    assert receipt.metrics['calls'] == 2
