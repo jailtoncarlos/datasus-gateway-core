@@ -16,8 +16,10 @@ from contextlib import contextmanager, suppress
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import BinaryIO
 
 from datasus_gateway_core.errors import GatewayError, SourceIntegrityError, SourceUnavailableError
+from datasus_gateway_core.http import _strong_etag
 from datasus_gateway_core.provenance import Batch, ConfirmationBasis, Listing, SourceFile, is_official_url
 from datasus_gateway_core.sources import AcquisitionSources, SelectedSource
 from datasus_gateway_core.transport import FtpTransport, LimitedReceiver, RemoteValidators, Transport
@@ -199,6 +201,7 @@ class FileCache:
         min_bytes: int = 1,
         force_transfer: bool = False,
         require_current: bool = False,
+        observe_transfer: Callable[[int], None] | None = None,
     ) -> tuple[Path, SourceFile]:
         """Baixa a versão atual ou, com `refresh=False`, verifica a cópia local sem rede.
 
@@ -206,7 +209,8 @@ class FileCache:
         versão anterior. Versões anteriores ficam no diretório.
 
         `force_transfer` exige os bytes mesmo se a edição forte do espelho já estiver no cache.
-        `require_current` recusa espelho anterior à última edição oficial, em vez de entregar a cópia antiga.
+        `require_current` recusa espelho anterior à última edição oficial e só revalida cache por ETag forte.
+        `observe_transfer` recebe o tamanho de uma transferência concluída, inclusive zero bytes; reuso não chama o observador.
         """
         directory = self._directory(filename, key)
         if not refresh:
@@ -223,6 +227,8 @@ class FileCache:
                 min_bytes=min_bytes,
                 keep_newer=not require_current,
                 reuse_mirror=not force_transfer,
+                require_strong_mirror=require_current,
+                observe_transfer=observe_transfer,
             )
 
         result = (
@@ -285,6 +291,47 @@ class FileCache:
         elif source.validators and source.validators.etag:
             self._write_record(directory, self._version_key(source.validators), source)
 
+    def restore_official(self, source: SourceFile, open_original: Callable[[], BinaryIO]) -> None:
+        """Reconstitui a base oficial do cache com bytes e proveniência já preservados.
+
+        A cópia é conferida integralmente antes do ponteiro local; não faz consulta
+        à origem nem muda a edição corrente do cache.
+        """
+        if (
+            source.origin != 'oficial'
+            or not source.confirmation_valid
+            or not self._matches_configuration(source)
+            or source.byte_size > self.max_bytes
+        ):
+            raise SourceIntegrityError('Base oficial preservada incompatível com o cache.')
+        directory = self._directory(source.filename, None)
+        if self._read_record(directory, 'official-latest.json') == source:
+            return
+        directory.mkdir(parents=True, exist_ok=True)
+        temporary: Path | None = None
+        try:
+            with open_original() as original, tempfile.NamedTemporaryFile(dir=directory, delete=False) as stream:
+                temporary = Path(stream.name)
+                digest = hashlib.sha256()
+                total = 0
+                while block := original.read(1024**2):
+                    total += len(block)
+                    if total > source.byte_size:
+                        raise SourceIntegrityError('Base oficial preservada excede o tamanho observado.')
+                    digest.update(block)
+                    stream.write(block)
+                if total != source.byte_size or digest.hexdigest() != source.sha256:
+                    raise SourceIntegrityError('Base oficial preservada diverge de tamanho ou SHA-256.')
+                stream.flush()
+                os.fsync(stream.fileno())
+            _verify_crc32(temporary, source.validators.crc32 if source.validators else None)
+            temporary.replace(directory / f'{source.sha256}{Path(source.filename).suffix}')
+            temporary = None
+            self._write_record(directory, 'official-latest.json', source)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
     def _acquire_from(
         self,
         selected: SelectedSource,
@@ -294,6 +341,8 @@ class FileCache:
         min_bytes: int = 1,
         keep_newer: bool = True,
         reuse_mirror: bool = True,
+        require_strong_mirror: bool = False,
+        observe_transfer: Callable[[int], None] | None = None,
     ) -> tuple[Path, SourceFile]:
         directory = self._directory(filename, key)
         transport = selected.transport
@@ -335,7 +384,7 @@ class FileCache:
                         'Espelho anterior à edição oficial local; lote não pode misturar origens.'
                     )
                 return self._verified(directory, latest), latest
-            if reuse_mirror and validators.etag:
+            if reuse_mirror and validators.etag and (not require_strong_mirror or _strong_etag(validators.etag)):
                 version = self._read_record(directory, self._version_key(validators))
                 if (
                     version is not None
@@ -389,6 +438,8 @@ class FileCache:
                     stream.write(block)
 
                 transport.download(filename, LimitedReceiver(receive, self.max_bytes))
+                if observe_transfer is not None:
+                    observe_transfer(total)
                 stream.flush()
                 os.fsync(stream.fileno())
             if total < min_bytes:

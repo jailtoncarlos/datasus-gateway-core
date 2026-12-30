@@ -107,9 +107,9 @@ def main() -> None:
         root = Path(directory)
         storage = LocalStorage(root / 'objects')
 
-        def engine(source: str, transport: Any, limit: int) -> IncrementalAcquirer:  # noqa: ANN401 — união de transportes
+        def engine(source: str, transport: Any, limit: int, *, work: str = 'work') -> IncrementalAcquirer:  # noqa: ANN401
             return IncrementalAcquirer(
-                storage, root / 'work', source, transport, policy=IncrementalPolicy(max_bytes=limit)
+                storage, root / work, source, transport, policy=IncrementalPolicy(max_bytes=limit)
             )
 
         def ans_ftp() -> dict[str, Any]:
@@ -136,8 +136,13 @@ def main() -> None:
             item = AcquisitionItem(key=CNES_NAME, name=CNES_NAME, url=official.official.url(CNES_NAME))
             first = run(engine('datasus-cnes', official, 2 * 1024**2), item)
             mirror = datasus_sources('ftp.datasus.gov.br', CNES_DIR, mode='espelho', timeout=45, retry=RETRY)
-            second = run(engine('datasus-cnes', mirror, 2 * 1024**2), item)
-            return {'official': first, 'mirror': second, 'complete': first['complete'] and second['complete']}
+            second = run(engine('datasus-cnes', mirror, 2 * 1024**2, work='work-cold-mirror'), item)
+            return {
+                'official': first,
+                'mirror': second,
+                'cold_workdir': True,
+                'complete': first['complete'] and second['complete'],
+            }
 
         def zip_member() -> dict[str, Any]:
             ftp = FtpTransport(

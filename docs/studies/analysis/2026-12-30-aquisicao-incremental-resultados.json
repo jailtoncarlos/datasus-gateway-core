@@ -26,7 +26,7 @@
         "calls": 1,
         "http_requests": 0,
         "ftp_sessions": 3,
-        "seconds": 1.622,
+        "seconds": 1.662,
         "offline_replay": true
       },
       {
@@ -53,11 +53,12 @@
         "calls": 1,
         "http_requests": 0,
         "ftp_sessions": 3,
-        "seconds": 1.63,
+        "seconds": 1.657,
         "offline_replay": true
       }
     ],
-    "complete": true
+    "complete": true,
+    "observed_at": "2026-12-30T17:15:22.217852+00:00"
   },
   "ans_https": {
     "listing_sha256": "75f2e1b60f16f87fa4b6c93fc5fb79759144d14d5caf48a28b0ba6434794a7a7",
@@ -86,7 +87,7 @@
         "calls": 2,
         "http_requests": 3,
         "ftp_sessions": 0,
-        "seconds": 0.351,
+        "seconds": 0.352,
         "offline_replay": true
       },
       {
@@ -116,7 +117,8 @@
         "offline_replay": true
       }
     ],
-    "complete": true
+    "complete": true,
+    "observed_at": "2026-12-30T17:15:22.217852+00:00"
   },
   "datasus_ftp_mirror": {
     "official": {
@@ -145,7 +147,7 @@
           "calls": 1,
           "http_requests": 0,
           "ftp_sessions": 3,
-          "seconds": 2.815,
+          "seconds": 2.787,
           "offline_replay": true
         },
         {
@@ -172,7 +174,7 @@
           "calls": 1,
           "http_requests": 0,
           "ftp_sessions": 3,
-          "seconds": 2.64,
+          "seconds": 2.603,
           "offline_replay": true
         }
       ],
@@ -204,7 +206,7 @@
           "calls": 1,
           "http_requests": 2,
           "ftp_sessions": 0,
-          "seconds": 1.294,
+          "seconds": 1.431,
           "offline_replay": true
         },
         {
@@ -231,13 +233,15 @@
           "calls": 1,
           "http_requests": 1,
           "ftp_sessions": 0,
-          "seconds": 0.135,
+          "seconds": 0.142,
           "offline_replay": true
         }
       ],
       "complete": true
     },
-    "complete": true
+    "complete": true,
+    "cold_workdir": true,
+    "observed_at": "2026-12-30T17:15:22.217852+00:00"
   },
   "sidra": {
     "observations": [

@@ -1,16 +1,19 @@
 """Contrato incremental: frescor, identidade, retomada, falhas e lote."""
 
 import errno
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 import urllib3
+from test_fallback import Remote
 from test_http import ETAG, URL, Response
 from test_http import make_client as make_client
 
 from datasus_gateway_core import (
     AcquisitionItem,
+    AcquisitionSources,
     IncrementalAcquirer,
     IncrementalPolicy,
     LocalTransport,
@@ -20,7 +23,7 @@ from datasus_gateway_core import (
 from datasus_gateway_core.errors import GatewayError, SourceUnavailableError, StorageError
 from datasus_gateway_core.inventory import InventoryEntry, InventoryPage, ListingEvidence
 from datasus_gateway_core.object_storage import LocalStorage
-from datasus_gateway_core.storage import extraction_lock, sha256_bytes
+from datasus_gateway_core.storage import FileCache, extraction_lock, sha256_bytes
 
 DATA = b'abcdefghijklmno'
 ITEM = AcquisitionItem(key='file', name='file.csv', url=URL)
@@ -365,3 +368,142 @@ def test_network_counter_includes_retry_before_success(tmp_path, make_client):
     receipt = acq.acquire('r', [ITEM])
     assert receipt.complete and receipt.metrics['http_requests'] == len(pool.calls) == 4
     assert receipt.metrics['calls'] == 2
+
+
+class QuotedMirror(Remote):
+    def metadata(self, name):
+        validators = super().metadata(name)
+        return replace(validators, etag=f'"{validators.etag}"')
+
+
+class WeakMirror(Remote):
+    def metadata(self, name):
+        return replace(super().metadata(name), etag='W/"fixed"')
+
+
+class NoEtagMirror(Remote):
+    def metadata(self, name):
+        return replace(super().metadata(name), etag=None)
+
+
+def _datasus_engine(tmp_path, work, official, mirror, mode, **kwargs):
+    return IncrementalAcquirer(
+        LocalStorage(tmp_path / 'objects'),
+        tmp_path / work,
+        'datasus',
+        AcquisitionSources(official, mirror, mode=mode),
+        **kwargs,
+    )
+
+
+def test_official_history_protects_cold_workdir_and_survives_newer_mirror(tmp_path):
+    official = Remote('oficial', {'X.dbc': b'newer'}, modified='20261230000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'older'}, modified='20261229000000')
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    first = _datasus_engine(tmp_path, 'work1', official, mirror, 'oficial')
+    assert first.acquire('r', [item]).complete
+    pinned = first.replay('r')
+    assert pinned.receipt.results[0].observation.original.confirmation_valid
+    cold = _datasus_engine(tmp_path, 'work2', official, mirror, 'espelho')
+    rejected = cold.acquire('r', [item])
+    assert not rejected.complete and not mirror.calls['download']
+    assert cold.replay('r') == pinned
+    # Uma edição do espelho mais nova pode ser observada, mas não apaga a base oficial.
+    mirror.modified = '20261231000000'
+    mirror.files['X.dbc'] = b'latest'
+    revised = cold.acquire('r', [item])
+    assert revised.complete and not revised.results[0].observation.original.confirmation_valid
+    revised_pin = cold.replay('r')
+    mirror.modified = '20261229000000'
+    mirror.files['X.dbc'] = b'older'
+    next_cold = _datasus_engine(tmp_path, 'work3', official, mirror, 'espelho')
+    assert not next_cold.acquire('r', [item]).complete
+    assert mirror.calls['download'] == 1
+    assert next_cold.replay('r') == revised_pin
+
+
+def test_cold_workdir_rebuilds_legacy_history_and_confirms_same_official_edition(tmp_path):
+    official = Remote('oficial', {'X.dbc': b'first'}, modified='20261230000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'first'}, modified=official.modified)
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    first = _datasus_engine(tmp_path, 'work1', official, mirror, 'oficial')
+    assert first.acquire('r', [item]).complete
+    cold = _datasus_engine(tmp_path, 'work2', official, mirror, 'espelho')
+    confirmed = cold.acquire('r', [item])
+    assert confirmed.complete and confirmed.results[0].observation.original.confirmation_valid
+    mirror.modified = '20261231000000'
+    mirror.files['X.dbc'] = b'later'
+    assert cold.acquire('r', [item]).complete
+    # Simula a persistência dos recibos anteriores à introdução do índice oficial.
+    (tmp_path / 'objects/datasus/observations/r/official.json').unlink()
+    mirror.modified = '20261229000000'
+    mirror.files['X.dbc'] = b'older'
+    next_cold = _datasus_engine(tmp_path, 'work3', official, mirror, 'espelho')
+    assert not next_cold.acquire('r', [item]).complete
+    assert next_cold.replay('r').receipt.results[0].observation.original.sha256 == sha256_bytes(b'later')
+
+
+@pytest.mark.parametrize('mirror_type', [WeakMirror, NoEtagMirror])
+def test_unstable_mirror_etag_forces_complete_transfer_with_frozen_clock(tmp_path, mirror_type):
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    official = Remote('oficial', {'X.dbc': b'first'})
+    mirror = mirror_type('espelho', {'X.dbc': b'first'})
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    acq = _datasus_engine(tmp_path, 'work', official, mirror, 'espelho', now=lambda: now)
+    first = acq.acquire('r', [item])
+    assert first.complete and first.metrics['transferred_bytes'] == 5
+    mirror.files['X.dbc'] = b'later'
+    second = acq.acquire('r', [item])
+    assert second.complete and second.results[0].state == 'version_changed'
+    assert second.metrics['transferred_bytes'] == 5 and mirror.calls['download'] == 2
+    assert acq.replay('r').receipt.results[0].observation.original.sha256 == sha256_bytes(b'later')
+    if mirror_type is WeakMirror:
+        # O contrato preexistente do FileCache não muda sem require_current.
+        cache = FileCache(tmp_path / 'legacy', AcquisitionSources(official, mirror, mode='espelho'), now=lambda: now)
+        _, previous = cache.acquire('X.dbc')
+        mirror.files['X.dbc'] = b'first'
+        _, reused = cache.acquire('X.dbc')
+        assert previous.sha256 == reused.sha256 == sha256_bytes(b'later')
+
+
+def test_strong_mirror_reuse_metrics_do_not_depend_on_clock(tmp_path):
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    official = Remote('oficial', {'X.dbc': b'first'})
+    mirror = QuotedMirror('espelho', {'X.dbc': b'first'})
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    acq = _datasus_engine(tmp_path, 'work', official, mirror, 'espelho', now=lambda: now)
+    first = acq.acquire('r', [item])
+    second = acq.acquire('r', [item])
+    assert first.complete and second.complete and mirror.calls['download'] == 1
+    assert first.metrics['transferred_bytes'] == 5 and second.metrics['transferred_bytes'] == 0
+    assert second.metrics['zero_transfer_reuses'] == 1
+
+
+def test_official_index_preserves_observation_when_checkpoint_publication_fails(tmp_path):
+    class FailingCheckpoint(LocalStorage):
+        fail = True
+
+        def replace(self, key, content):
+            if self.fail and key.endswith('/checkpoint.json'):
+                raise StorageError('checkpoint unavailable')
+            return super().replace(key, content)
+
+    official = Remote('oficial', {'X.dbc': b'newer'}, modified='20261230000000')
+    mirror = QuotedMirror('espelho', {'X.dbc': b'older'}, modified='20261229000000')
+    item = AcquisitionItem(key='file', name='X.dbc', url=official.url('X.dbc'))
+    storage = FailingCheckpoint(tmp_path / 'objects')
+    first = IncrementalAcquirer(
+        storage, tmp_path / 'work1', 'datasus', AcquisitionSources(official, mirror, mode='oficial')
+    )
+    with pytest.raises(StorageError):
+        first.acquire('r', [item])
+    with pytest.raises(SourceUnavailableError):
+        first.replay('r')
+    storage.fail = False
+    cold = IncrementalAcquirer(
+        storage, tmp_path / 'work2', 'datasus', AcquisitionSources(official, mirror, mode='espelho')
+    )
+    assert not cold.acquire('r', [item]).complete
+    assert mirror.calls['download'] == 0
+    with pytest.raises(SourceUnavailableError):
+        cold.replay('r')

@@ -24,7 +24,7 @@ from datasus_gateway_core.errors import (
     SourceUnavailableError,
     StorageError,
 )
-from datasus_gateway_core.http import HttpClient, HttpStatusError
+from datasus_gateway_core.http import HttpClient, HttpStatusError, _strong_etag
 from datasus_gateway_core.inventory import InventoryPage
 from datasus_gateway_core.object_storage import LayerLayout, ObjectStorage, check_key
 from datasus_gateway_core.provenance import SourceFile, aware, is_official_url
@@ -35,12 +35,7 @@ from datasus_gateway_core.zipremote import fetch_member_into, list_members
 
 State = Literal['new', 'version_changed', 'validated_reused', 'requery_required', 'unavailable', 'failed']
 _SHA = re.compile(r'[0-9a-f]{64}')
-_ETAG = re.compile(r'"[\x21\x23-\x7e\x80-\xff]*"')
 _SECRET = re.compile(r'token|secret|password|passwd|credential|signature|api.?key|auth|session|cookie', re.I)
-
-
-def _strong(tag: str | None) -> bool:
-    return tag is not None and _ETAG.fullmatch(tag) is not None
 
 
 def _safe_url(value: str) -> None:
@@ -355,6 +350,20 @@ class IncrementalAcquirer:
         if count != observation.original.byte_size or digest.hexdigest() != observation.original.sha256:
             raise SourceIntegrityError('SHA-256 ou tamanho do original preservado diverge.')
 
+    def _load_receipt(self, scope: str, digest: str) -> ObservationReceipt:
+        if not _SHA.fullmatch(digest):
+            raise SourceIntegrityError('Identidade de recibo inválida.')
+        try:
+            payload = self.storage.read(f'{self._base(scope)}/receipts/{digest}.json')
+            if sha256_bytes(payload) != digest:
+                raise ValueError
+            receipt = ObservationReceipt.model_validate_json(payload)
+            if receipt.source != self.source or receipt.scope != scope:
+                raise ValueError
+            return receipt
+        except (ValueError, TypeError, ObjectNotFoundError) as exc:
+            raise SourceIntegrityError('Recibo de aquisição inválido.') from exc
+
     def _read_receipt(self, scope: str, pointer: str) -> tuple[ObservationReceipt, str] | None:
         base = self._base(scope)
         try:
@@ -364,24 +373,83 @@ class IncrementalAcquirer:
         try:
             reference = json.loads(data)
             digest = reference['sha256']
-            if not isinstance(digest, str) or not _SHA.fullmatch(digest):
+            if not isinstance(digest, str):
                 raise ValueError
-            payload = self.storage.read(f'{base}/receipts/{digest}.json')
-            if sha256_bytes(payload) != digest:
-                raise ValueError
-            receipt = ObservationReceipt.model_validate_json(payload)
-            if (
-                receipt.source != self.source
-                or receipt.scope != scope
-                or (pointer == 'current' and not receipt.complete)
-                or reference.get('edition_id') != receipt.edition_id
-            ):
+            receipt = self._load_receipt(scope, digest)
+            if (pointer == 'current' and not receipt.complete) or reference.get('edition_id') != receipt.edition_id:
                 raise ValueError
             return receipt, digest
-        except (ValueError, KeyError, TypeError, ObjectNotFoundError) as exc:
-            raise SourceIntegrityError('Ponteiro ou recibo de aquisição inválido.') from exc
+        except (ValueError, KeyError, TypeError) as exc:
+            raise SourceIntegrityError('Ponteiro de aquisição inválido.') from exc
 
-    def _record(self, receipt: ObservationReceipt, pointer: str) -> str:
+    @staticmethod
+    def _official_key(item: AcquisitionItem) -> str:
+        return sha256_bytes(canonical([item.key, unquote(item.url)]))
+
+    @staticmethod
+    def _is_official(observation: Observation) -> bool:
+        original = observation.original
+        return (
+            observation.item.member is None
+            and original.origin == 'oficial'
+            and original.confirmation_valid
+            and unquote(original.url) == unquote(observation.item.url)
+        )
+
+    def _official_index(self, scope: str) -> dict[str, str]:
+        """Última observação oficial por item/URL; reconstitui histórico de recibos anteriores ao índice."""
+        base = self._base(scope)
+        key = f'{base}/official.json'
+        try:
+            index = json.loads(self.storage.read(key))
+        except ObjectNotFoundError:
+            latest: dict[str, tuple[datetime, str]] = {}
+            for stored in self.storage.list_objects(f'{base}/receipts/'):
+                digest = Path(stored.key).stem
+                receipt = self._load_receipt(scope, digest)
+                for result in receipt.results:
+                    observation = result.observation
+                    if observation is None or not self._is_official(observation):
+                        continue
+                    identity = self._official_key(observation.item)
+                    observed = aware(observation.observed_at)
+                    if identity not in latest or observed > latest[identity][0]:
+                        latest[identity] = observed, digest
+            index = {identity: value[1] for identity, value in latest.items()}
+            self.storage.replace(key, canonical(index))
+        except (ValueError, TypeError) as exc:
+            raise SourceIntegrityError('Índice de observações oficiais inválido.') from exc
+        if not isinstance(index, dict) or any(
+            not isinstance(identity, str)
+            or not _SHA.fullmatch(identity)
+            or not isinstance(digest, str)
+            or not _SHA.fullmatch(digest)
+            for identity, digest in index.items()
+        ):
+            raise SourceIntegrityError('Índice de observações oficiais inválido.')
+        return index
+
+    def _official_observation(self, scope: str, item: AcquisitionItem, digest: str) -> Observation:
+        receipt = self._load_receipt(scope, digest)
+        for result in receipt.results:
+            observation = result.observation
+            if (
+                observation is not None
+                and self._is_official(observation)
+                and (self._official_key(observation.item) == self._official_key(item))
+            ):
+                self._verify(observation)
+                return observation
+        raise SourceIntegrityError('Índice oficial aponta para recibo de outro item ou origem.')
+
+    def _record(
+        self,
+        receipt: ObservationReceipt,
+        pointer: str,
+        *,
+        official_index: dict[str, str] | None = None,
+        observation: Observation | None = None,
+    ) -> str:
         data = canonical(receipt.model_dump(mode='json'))
         digest = sha256_bytes(data)
         base = self._base(receipt.scope)
@@ -389,6 +457,9 @@ class IncrementalAcquirer:
         self.storage.create(key, data)
         if self.storage.read(key) != data:
             raise SourceIntegrityError('Recibo imutável diverge dos bytes publicados.')
+        if official_index is not None and observation is not None and self._is_official(observation):
+            official_index[self._official_key(observation.item)] = digest
+            self.storage.replace(f'{base}/official.json', canonical(official_index))
         self.storage.replace(f'{base}/{pointer}.json', canonical({'sha256': digest, 'edition_id': receipt.edition_id}))
         return digest
 
@@ -438,11 +509,8 @@ class IncrementalAcquirer:
         else:
             if not _SHA.fullmatch(receipt_sha256):
                 raise ValueError('SHA-256 de recibo inválido.')
-            data = self.storage.read(f'{self._base(scope)}/receipts/{receipt_sha256}.json')
-            if sha256_bytes(data) != receipt_sha256:
-                raise SourceIntegrityError('Recibo fixado diverge do hash.')
-            receipt = ObservationReceipt.model_validate_json(data)
-            if receipt.source != self.source or receipt.scope != scope or not receipt.complete:
+            receipt = self._load_receipt(scope, receipt_sha256)
+            if not receipt.complete:
                 raise SourceIntegrityError('Recibo fixado não representa uma coleção completa.')
         for result in receipt.results:
             assert result.observation is not None
@@ -458,6 +526,7 @@ class IncrementalAcquirer:
         stage = self.workdir / self._base(scope)
         with extraction_lock(stage):
             previous = self._previous(scope)
+            official_index = self._official_index(scope) if not isinstance(self.transport, HttpClient) else {}
             results: dict[str, ItemResult] = {}
             started = aware(self.now())
 
@@ -472,13 +541,23 @@ class IncrementalAcquirer:
 
             with ThreadPoolExecutor(max_workers=self.policy.workers) as pool:
                 futures = {
-                    pool.submit(self._acquire_item, stage / item.key, item, previous.get(item.key), force_refresh): item
+                    pool.submit(
+                        self._acquire_item,
+                        stage / item.key,
+                        scope,
+                        item,
+                        previous.get(item.key),
+                        force_refresh,
+                        official_index.get(self._official_key(item)),
+                    ): item
                     for item in selection
                 }
                 for future in as_completed(futures):
                     result = future.result()
                     results[result.key] = result
-                    self._record(snapshot(), 'checkpoint')
+                    self._record(
+                        snapshot(), 'checkpoint', official_index=official_index, observation=result.observation
+                    )
             receipt = snapshot()
             origins = {r.observation.original.origin for r in receipt.results if r.observation}
             if isinstance(self.transport, AcquisitionSources) and len(origins) > 1:
@@ -494,7 +573,15 @@ class IncrementalAcquirer:
         if not items or len(items) > self.policy.max_items or len({item.key for item in items}) != len(items):
             raise ValueError('Coleção vazia, acima do limite ou com chaves repetidas.')
 
-    def _acquire_item(self, stage: Path, item: AcquisitionItem, old: Observation | None, force: bool) -> ItemResult:
+    def _acquire_item(
+        self,
+        stage: Path,
+        scope: str,
+        item: AcquisitionItem,
+        old: Observation | None,
+        force: bool,
+        official_digest: str | None,
+    ) -> ItemResult:
         if not item.available:
             return ItemResult(key=item.key, state='unavailable', error='not-listed')
         started = aware(self.now())
@@ -514,8 +601,15 @@ class IncrementalAcquirer:
                 if isinstance(self.transport, HttpClient):
                     original, path, proof = self._http(stage, item, old if fresh else None, metrics)
                 else:
+                    official = (
+                        self._official_observation(scope, item, official_digest)
+                        if official_digest is not None
+                        and isinstance(self.transport, AcquisitionSources)
+                        and self.transport.mode != 'oficial'
+                        else None
+                    )
                     original, path, proof = self._transport(
-                        stage, item, self.transport, not fresh or not self.policy.conditional, metrics
+                        stage, item, self.transport, not fresh or not self.policy.conditional, metrics, official
                     )
             _safe_url(original.url)
             if original.byte_size < item.min_bytes or original.byte_size > self.policy.max_bytes:
@@ -598,7 +692,7 @@ class IncrementalAcquirer:
         if item.member is not None:
             raise ValueError('ZIP seletivo exige transporte de faixas de arquivo.')
         headers = {}
-        if old and self.policy.conditional and old.original.validators and _strong(old.original.validators.etag):
+        if old and self.policy.conditional and old.original.validators and _strong_etag(old.original.validators.etag):
             headers['If-None-Match'] = old.original.validators.etag or ''
         metadata = None
         try:
@@ -633,7 +727,7 @@ class IncrementalAcquirer:
             and self.policy.resume
             and total is not None
             and self.policy.range_bytes < total <= self.policy.max_bytes
-            and _strong(tag)
+            and _strong_etag(tag)
             and metadata.headers.get('accept-ranges', '').lower() == 'bytes'
         ):
             assert tag is not None
@@ -670,7 +764,7 @@ class IncrementalAcquirer:
             path,
             max_bytes=self.policy.max_bytes,
             expected_sha256=item.expected_sha256,
-            expected_etag=tag if _strong(tag) else None,
+            expected_etag=tag if _strong_etag(tag) else None,
             expected_version=version,
         )
         metrics.transferred += result.size
@@ -740,6 +834,7 @@ class IncrementalAcquirer:
         transport: Transport | AcquisitionSources,
         force: bool,
         metrics: _Metrics,
+        official: Observation | None,
     ) -> tuple[SourceFile, Path | None, tuple[str, ...]]:
         configured = transport.official if isinstance(transport, AcquisitionSources) else transport
         if unquote(configured.url(item.name)) != unquote(item.url):
@@ -769,7 +864,7 @@ class IncrementalAcquirer:
                     if transport.metadata(item.name) != validators:
                         raise SourceIntegrityError('Edição mudou durante as faixas FTP.')
                     observed = aware(self.now())
-                    official = is_official_url(item.url, item.name)
+                    confirmed = is_official_url(item.url, item.name)
                     original = SourceFile(
                         item.name,
                         item.url,
@@ -777,11 +872,11 @@ class IncrementalAcquirer:
                         observed,
                         total,
                         validators,
-                        origin='oficial' if official else None,
+                        origin='oficial' if confirmed else None,
                         official_url=item.url,
-                        confirmed=official,
-                        confirmed_at=observed if official else None,
-                        confirmation_reason='Obtido do oficial e SHA-256 esperado conferido.' if official else None,
+                        confirmed=confirmed,
+                        confirmed_at=observed if confirmed else None,
+                        confirmation_reason='Obtido do oficial e SHA-256 esperado conferido.' if confirmed else None,
                     )
                     return original, path, ('sha256', 'expected-sha256', 'ftp-range')
                 except SourceIntegrityError:
@@ -792,18 +887,36 @@ class IncrementalAcquirer:
                     # Conservar o prefixo para outra execução se a transferência falhar.
                     metrics.resumed = 0
         metrics.calls += 1
-        started = aware(self.now())
         cache = FileCache(stage / 'cache', transport, max_bytes=self.policy.max_bytes, now=self.now)
-        path, original = cache.acquire(item.name, min_bytes=item.min_bytes, force_transfer=force, require_current=True)
+        if official is not None:
+            source = official.original
+            configured_url = configured.url(source.filename)
+            if source.url != configured_url and unquote(source.url) == unquote(configured_url):
+                source = replace(source, url=configured_url, official_url=configured_url)
+            cache.restore_official(source, lambda: self.storage.open(official.object_key))
+        downloaded = False
+
+        def observe_transfer(size: int) -> None:
+            nonlocal downloaded
+            downloaded = True
+            metrics.transferred += size
+
+        path, original = cache.acquire(
+            item.name,
+            min_bytes=item.min_bytes,
+            force_transfer=force,
+            require_current=True,
+            observe_transfer=observe_transfer,
+        )
         if original.url != item.url and unquote(original.url) == unquote(item.url):
             original = replace(
                 original,
                 url=item.url,
                 official_url=item.url if original.official_url == original.url else original.official_url,
             )
-        if original.downloaded_at >= started:
-            metrics.transferred += original.byte_size
-        elif original.origin != 'espelho' or not original.validators or not _strong(original.validators.etag):
+        if not downloaded and (
+            original.origin != 'espelho' or not original.validators or not _strong_etag(original.validators.etag)
+        ):
             raise SourceIntegrityError('Cópia anterior sem revalidação forte na execução atual.')
         self._discard(stage)
         return original, path, ('sha256', 'file-cache', 'remote-validation')
