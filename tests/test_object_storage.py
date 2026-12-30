@@ -20,6 +20,7 @@ from botocore.exceptions import ClientError, IncompleteReadError
 from moto.server import ThreadedMotoServer
 
 from datasus_gateway_core.errors import GatewayError, ObjectNotFoundError, StorageError
+from datasus_gateway_core.manifest import ScopeV2
 from datasus_gateway_core.object_storage import (
     LayerLayout,
     LocalStorage,
@@ -30,6 +31,16 @@ from datasus_gateway_core.object_storage import (
     storage_options,
 )
 from datasus_gateway_core.settings import load_settings
+
+SCOPE = ScopeV2(
+    fonte='sia',
+    familia='pa',
+    uf='PR',
+    escopo='uf',
+    eixo_temporal='referencia',
+    competencia='202607',
+    periodo_parcial=False,
+)
 
 MIB = 1024 * 1024
 REAL_ENDPOINT = os.environ.get('DATASUS_S3_TESTE_ENDPOINT')
@@ -147,16 +158,16 @@ def publish(storage, layout, content):
     manifest = json.dumps({'originais': [sha]}).encode()
     edition = hashlib.sha256(manifest).hexdigest()
     storage.create(layout.manifest('raw', edition), manifest)
-    storage.replace(layout.current('raw', 'PR/202607'), edition.encode())
+    storage.replace(layout.current('raw', 'pa', SCOPE), edition.encode())
     return edition
 
 
 def test_reading_pinned_by_edition_ignores_a_later_pointer(storage):
     layout = LayerLayout('sia')
     first = publish(storage, layout, b'edicao A')
-    pinned = storage.read(layout.current('raw', 'PR/202607')).decode()
+    pinned = storage.read(layout.current('raw', 'pa', SCOPE)).decode()
     second = publish(storage, layout, b'edicao B')
-    assert pinned == first != second == storage.read(layout.current('raw', 'PR/202607')).decode()
+    assert pinned == first != second == storage.read(layout.current('raw', 'pa', SCOPE)).decode()
     (sha,) = json.loads(storage.read(layout.manifest('raw', pinned)))['originais']
     assert storage.read(layout.original(sha, 'dbc')) == b'edicao A'
 
@@ -450,11 +461,13 @@ def test_specialist_writes_only_in_its_prefix_and_the_central_only_reads(storage
 def test_layout_keys():
     layout = LayerLayout('sia')
     assert layout.original('a' * 64, 'dbc') == f'sia/raw/objects/{"a" * 64}.dbc'
-    assert layout.part('silver', 'pa', '1.0', 'PR/202607', 0) == 'sia/silver/pa/schema=1.0/PR/202607/part-0.parquet'
+    assert layout.part('silver', 'pa', '1.0', SCOPE, 0, 'a' * 64) == (
+        f'sia/silver/pa/schema=1.0/uf=PR/escopo=uf/periodo=202607/edicao={"a" * 64}/part-0.parquet'
+    )
     assert layout.manifest('gold', 'b' * 64) == f'sia/manifests/gold/{"b" * 64}.json'
-    assert layout.current('silver', 'PR/202607') == 'sia/current/silver/PR/202607.json'
+    assert layout.current('silver', 'pa', SCOPE) == 'sia/current/silver/pa/uf=PR/escopo=uf/periodo=202607.json'
     with pytest.raises(StorageError):
-        LayerLayout('sia').current('raw', '../x')
+        LayerLayout('sia').current('raw', '../x', SCOPE)
 
 
 def test_missing_extra_says_what_to_install(monkeypatch):

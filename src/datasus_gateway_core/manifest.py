@@ -307,8 +307,8 @@ class TablePart(ContractModel):
 
     chave: Annotated[str, Field(pattern=r'\.parquet$'), AfterValidator(_object_key)]
     sha256: Sha256
-    bytes: Annotated[int, Field(gt=0)]
-    linhas: Annotated[int, Field(ge=0)]
+    bytes: Annotated[int, Field(gt=0), BeforeValidator(_whole)]
+    linhas: Annotated[int, Field(ge=0), BeforeValidator(_whole)]
     digest_logico: Sha256
     escritor: Annotated[str, Field(pattern=r'^[a-z][a-z0-9_-]* [0-9]+(\.[0-9]+)+$')]
 

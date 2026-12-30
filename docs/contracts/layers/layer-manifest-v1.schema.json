@@ -1,0 +1,590 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Extent": {
+      "maxLength": 17,
+      "pattern": "^(uf|nacional|municipio-[0-9]{7})$",
+      "type": "string"
+    },
+    "LayerSpecialist": {
+      "additionalProperties": false,
+      "description": "Identificação do pacote que produziu a camada.",
+      "properties": {
+        "repositorio": {
+          "$ref": "#/$defs/Text"
+        },
+        "commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "type": "string"
+        },
+        "artefato_sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "versao": {
+          "$ref": "#/$defs/Token"
+        }
+      },
+      "required": [
+        "repositorio",
+        "commit",
+        "artefato_sha256",
+        "versao"
+      ],
+      "title": "LayerSpecialist",
+      "type": "object"
+    },
+    "Period": {
+      "maxLength": 6,
+      "minLength": 6,
+      "pattern": "^[0-9]{4}(0[1-9]|1[0-2])$",
+      "type": "string"
+    },
+    "ScopeV2": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "uf": {
+              "const": "BR"
+            },
+            "escopo": {
+              "const": "nacional"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "not": {
+                "const": "BR"
+              }
+            },
+            "escopo": {
+              "const": "uf"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "RO"
+            },
+            "escopo": {
+              "pattern": "^municipio-11"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "AC"
+            },
+            "escopo": {
+              "pattern": "^municipio-12"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "AM"
+            },
+            "escopo": {
+              "pattern": "^municipio-13"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "RR"
+            },
+            "escopo": {
+              "pattern": "^municipio-14"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "PA"
+            },
+            "escopo": {
+              "pattern": "^municipio-15"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "AP"
+            },
+            "escopo": {
+              "pattern": "^municipio-16"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "TO"
+            },
+            "escopo": {
+              "pattern": "^municipio-17"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "MA"
+            },
+            "escopo": {
+              "pattern": "^municipio-21"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "PI"
+            },
+            "escopo": {
+              "pattern": "^municipio-22"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "CE"
+            },
+            "escopo": {
+              "pattern": "^municipio-23"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "RN"
+            },
+            "escopo": {
+              "pattern": "^municipio-24"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "PB"
+            },
+            "escopo": {
+              "pattern": "^municipio-25"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "PE"
+            },
+            "escopo": {
+              "pattern": "^municipio-26"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "AL"
+            },
+            "escopo": {
+              "pattern": "^municipio-27"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "SE"
+            },
+            "escopo": {
+              "pattern": "^municipio-28"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "BA"
+            },
+            "escopo": {
+              "pattern": "^municipio-29"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "MG"
+            },
+            "escopo": {
+              "pattern": "^municipio-31"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "ES"
+            },
+            "escopo": {
+              "pattern": "^municipio-32"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "RJ"
+            },
+            "escopo": {
+              "pattern": "^municipio-33"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "SP"
+            },
+            "escopo": {
+              "pattern": "^municipio-35"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "PR"
+            },
+            "escopo": {
+              "pattern": "^municipio-41"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "SC"
+            },
+            "escopo": {
+              "pattern": "^municipio-42"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "RS"
+            },
+            "escopo": {
+              "pattern": "^municipio-43"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "MS"
+            },
+            "escopo": {
+              "pattern": "^municipio-50"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "MT"
+            },
+            "escopo": {
+              "pattern": "^municipio-51"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "GO"
+            },
+            "escopo": {
+              "pattern": "^municipio-52"
+            }
+          }
+        },
+        {
+          "properties": {
+            "uf": {
+              "const": "DF"
+            },
+            "escopo": {
+              "pattern": "^municipio-53"
+            }
+          }
+        }
+      ],
+      "description": "Recorte v2: o período é um mês (`AAAAMM`) ou um ano (`AAAA`), conforme o arquivo da fonte.\n\n`uf` é a abrangência do arquivo: uma das 27 UFs ou `BR`, o arquivo nacional, que não se soma com os delas.\n`escopo` é a parte do arquivo que entrou: `uf` (inteiro de uma UF), `nacional` (inteiro do país,\ncom `uf` igual a `BR`) ou `municipio-<código IBGE de 7 dígitos>` (só um município da `uf`).\n`periodo_parcial` marca o período que a fonte ainda não fechou, como o ano corrente.\n`situacao` só existe para a fonte que publica a mesma edição como preliminar e depois definitiva (SIM).",
+      "properties": {
+        "fonte": {
+          "$ref": "#/$defs/Token"
+        },
+        "familia": {
+          "$ref": "#/$defs/Token"
+        },
+        "uf": {
+          "$ref": "#/$defs/Uf"
+        },
+        "escopo": {
+          "$ref": "#/$defs/Extent"
+        },
+        "eixo_temporal": {
+          "enum": [
+            "referencia",
+            "processamento",
+            "atendimento",
+            "diagnostico",
+            "obito"
+          ],
+          "type": "string"
+        },
+        "competencia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Period"
+            },
+            {
+              "$ref": "#/$defs/Year"
+            }
+          ]
+        },
+        "periodo_parcial": {
+          "type": "boolean"
+        },
+        "situacao": {
+          "default": null,
+          "enum": [
+            "preliminar",
+            "definitivo"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "fonte",
+        "familia",
+        "uf",
+        "escopo",
+        "eixo_temporal",
+        "competencia",
+        "periodo_parcial"
+      ],
+      "title": "ScopeV2",
+      "type": "object"
+    },
+    "Sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "SourceEdition": {
+      "additionalProperties": false,
+      "description": "Referência fixada à camada imediatamente anterior.",
+      "properties": {
+        "camada": {
+          "enum": [
+            "bronze",
+            "silver"
+          ],
+          "type": "string"
+        },
+        "edicao": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "manifesto_sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "geracao_aquisicao": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "camada",
+        "edicao",
+        "manifesto_sha256",
+        "geracao_aquisicao"
+      ],
+      "title": "SourceEdition",
+      "type": "object"
+    },
+    "TablePart": {
+      "additionalProperties": false,
+      "description": "Parte de uma tabela da Silver ou da Gold no manifesto da camada (#46).\n\n`sha256` prova os bytes do arquivo e `digest_logico` identifica as linhas; o `escritor`\nexplica por que os bytes mudam quando as linhas não mudam. A `chave` segue a regra do\narmazenamento: relativa e sem `..`.",
+      "properties": {
+        "chave": {
+          "pattern": "\\.parquet$",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "linhas": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "digest_logico": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "escritor": {
+          "pattern": "^[a-z][a-z0-9_-]* [0-9]+(\\.[0-9]+)+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chave",
+        "sha256",
+        "bytes",
+        "linhas",
+        "digest_logico",
+        "escritor"
+      ],
+      "title": "TablePart",
+      "type": "object"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "Token": {
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+      "type": "string"
+    },
+    "Uf": {
+      "enum": [
+        "BR",
+        "AC",
+        "AL",
+        "AM",
+        "AP",
+        "BA",
+        "CE",
+        "DF",
+        "ES",
+        "GO",
+        "MA",
+        "MG",
+        "MS",
+        "MT",
+        "PA",
+        "PB",
+        "PE",
+        "PI",
+        "PR",
+        "RJ",
+        "RN",
+        "RO",
+        "RR",
+        "RS",
+        "SC",
+        "SE",
+        "SP",
+        "TO"
+      ],
+      "type": "string"
+    },
+    "Year": {
+      "maxLength": 4,
+      "minLength": 4,
+      "pattern": "^[0-9]{4}$",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Uma tabela de Silver ou de Gold, produzida a partir de uma edição fixada.",
+  "properties": {
+    "contract_version": {
+      "const": "1.0",
+      "type": "string"
+    },
+    "camada": {
+      "enum": [
+        "silver",
+        "gold"
+      ],
+      "type": "string"
+    },
+    "fonte": {
+      "$ref": "#/$defs/Token"
+    },
+    "familia": {
+      "$ref": "#/$defs/Token"
+    },
+    "tabela": {
+      "$ref": "#/$defs/Token"
+    },
+    "recorte": {
+      "$ref": "#/$defs/ScopeV2"
+    },
+    "schema_version": {
+      "$ref": "#/$defs/Token"
+    },
+    "edicao": {
+      "$ref": "#/$defs/Sha256"
+    },
+    "partes": {
+      "items": {
+        "$ref": "#/$defs/TablePart"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "origem": {
+      "$ref": "#/$defs/SourceEdition"
+    },
+    "estado_observado": {
+      "enum": [
+        "adquirido",
+        "sem_mudanca",
+        "vazio_valido"
+      ],
+      "type": "string"
+    },
+    "especialista": {
+      "$ref": "#/$defs/LayerSpecialist"
+    }
+  },
+  "required": [
+    "contract_version",
+    "camada",
+    "fonte",
+    "familia",
+    "tabela",
+    "recorte",
+    "schema_version",
+    "edicao",
+    "partes",
+    "origem",
+    "estado_observado",
+    "especialista"
+  ],
+  "title": "Manifesto de camada Silver ou Gold v1",
+  "type": "object"
+}
