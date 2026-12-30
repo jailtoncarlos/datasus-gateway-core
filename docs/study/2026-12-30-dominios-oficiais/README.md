@@ -55,3 +55,50 @@ As entradas comprimidas `.json.gz` são o dado de pacote. `SHA256SUMS` registra 
 ## CA04 e definição de pronto
 
 A adoção do padrão nas gravações Silver e o registro nos manifestos dependem da coordenação da evolução do manifesto (#51). As referências ainda precisam de aprovação explícita para uso produtivo e de homologação pelos especialistas em suas famílias/fontes. A tag `v0.2.0` aponta para `c2d17a903412a453508db459969e65826fedbb3d` e contém a merge commit `f76a4358a03ae7128027f073ecdbeffc7ef88eaf` do [PR #28](https://github.com/jailtoncarlos/datasus-gateway-core/pull/28), conferida por `git merge-base --is-ancestor`.
+
+## #65 — Representação gzip reproduzível entre versões Python
+
+Em 30/12/2026, a conferência do PR #64 observou divergência do byte OS
+(posição 10 do cabeçalho) em `gzip.compress(payload, mtime=0)`. O Python 3.12
+pode delegar essa chamada diretamente ao zlib, que grava OS=3 no Linux;
+os Python 3.13/3.14 registraram OS=255. O JSON, inclusive a proveniência,
+e todos os demais bytes do gzip já eram idênticos.
+
+A geração utiliza `gzip.GzipFile` em memória, com filename vazio, mtime=0,
+modo `wb` e nível de compressão 9. Essa API grava o cabeçalho gzip com OS=255,
+sem nome de arquivo e sem data de geração. Preserva os bytes da representação
+publicada pelo PR #64. Os artefatos e [SHA256SUMS](SHA256SUMS) existentes
+continuam correspondendo às dez referências.
+
+| Python | zlib runtime | Geração anterior igual aos arquivos do pacote | OS anterior | Nova geração igual aos arquivos do pacote | OS novo |
+|---|---|---:|---:|---:|---:|
+| 3.12.13 | 1.2.11 | 0/10 | 3 | 10/10 | 255 |
+| 3.13.14 | 1.2.11 | 10/10 | 255 | 10/10 | 255 |
+| 3.14.6 | 1.2.11 | 10/10 | 255 | 10/10 | 255 |
+
+Para reproduzir a divergência anterior, descomprimir cada edição publicada e
+aplicar `gzip.compress(payload, mtime=0)` no runtime testado. A comparação
+dos bytes com a edição publicada, retirando apenas o byte OS, é idêntica
+nas dez referências dos três runtimes.
+
+A nova geração foi executada integralmente a partir dos originais locais
+hash-verificados, em três diretórios de saída e ambientes com dependências
+congeladas (Pydantic 2.14.4). A comparação `cmp` de 30 arquivos regenerados
+com os dez artefatos existentes foi aprovada, bem como os SHA-256 de
+`SHA256SUMS`. O JSON descomprimido, hashes de origem/registro, versões,
+conteúdo e estados de aprovação são os mesmos. Não houve alteração de hash
+físico dos artefatos publicados. O ensaio caracteriza o zlib 1.2.11 nos três
+Python testados; o teste de igualdade byte a byte também acusa eventual
+mudança futura de implementação da compressão.
+
+O novo teste `test_official_reference_generator_reproduces_packaged_gzip`
+carrega e valida cada uma das dez referências e chama o gerador real com
+suas tabelas; exige OS=255 e igualdade de bytes com o recurso empacotado.
+O conjunto focal de referências/domínios/glossário teve 86 testes verdes
+em 3.13 e 3.14. A regressão integral em 3.12 (inclui o conjunto focal) teve
+1.074 aprovados, um skip previsto e sete testes network desmarcados.
+Ruff, formato e mypy aprovados. Um wheel construído localmente contém os
+dez recursos byte a byte iguais; importação a partir do próprio wheel
+carregou e validou todas as edições com `study=True`, mantendo
+`source.approved=False` em todas as tabelas. O uso produtivo e a aprovação
+metodológica continuam sujeitos à #40.

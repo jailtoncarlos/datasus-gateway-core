@@ -49,7 +49,11 @@ def write(output: Path, name: str, tables: list[ReferenceTable]) -> None:
     """Emite JSON compacto com gzip determinístico e contagem sem valores de entrada."""
     standard = DomainStandard(standard_version=f'1.0.0-{name}', tables=tuple(tables))
     payload = standard.model_dump_json(exclude_defaults=True).encode('utf-8')
-    (output / f'{name}.json.gz').write_bytes(gzip.compress(payload, mtime=0))
+    compressed = io.BytesIO()
+    # GzipFile fixa OS=255; gzip.compress(mtime=0) no Python 3.12 pode usar OS=3.
+    with gzip.GzipFile(filename='', mode='wb', compresslevel=9, fileobj=compressed, mtime=0) as stream:
+        stream.write(payload)
+    (output / f'{name}.json.gz').write_bytes(compressed.getvalue())
     print(name, [(ref.dimension, len(ref.rows), ref.records_sha256) for ref in tables], flush=True)
 
 
