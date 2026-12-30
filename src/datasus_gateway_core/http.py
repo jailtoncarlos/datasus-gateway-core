@@ -570,6 +570,9 @@ class HttpClient:
             updated = _cache_entry(response, self.policy) if response.url == url else None
             with self._cache_lock:
                 existing = self._cache.get(key)
+                # O 304 confirma somente a representação usada na consulta condicional.
+                if response.freshness == 'revalidated' and existing is not entry:
+                    return response
                 if existing is None or existing.response.validated_at <= response.validated_at:
                     self._cache.pop(key, None)
                     if updated:

@@ -492,6 +492,43 @@ def test_invalid_304_keeps_newer_concurrent_cache_entry(make_client, monkeypatch
     assert len(pool.calls) == 3
 
 
+def test_delayed_valid_304_keeps_newer_concurrent_cache_entry(make_client, monkeypatch):
+    now = datetime(2026, 12, 30, tzinfo=UTC)
+    monkeypatch.setattr(http, '_now', lambda: now)
+    client, pool, _ = make_client(
+        public(b'old'), public(b'new', ETag='"strong-2"'), Response(status=304, headers={'ETag': ETAG})
+    )
+    assert client.get(URL, use_cache=True).body == b'old'
+    started = threading.Event()
+    proceed = threading.Event()
+    original = client._small
+
+    def delay_first_revalidation(*args):
+        if not started.is_set():
+            started.set()
+            assert proceed.wait(5)
+        return original(*args)
+
+    monkeypatch.setattr(client, '_small', delay_first_revalidation)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        delayed = executor.submit(client.get, URL, use_cache=True, refresh=True)
+        try:
+            assert started.wait(5)
+            now += timedelta(seconds=1)
+            newer = client.get(URL, use_cache=True, refresh=True)
+            assert newer.body == b'new'
+            now += timedelta(seconds=1)
+        finally:
+            proceed.set()
+        revalidated = delayed.result(timeout=5)
+    assert revalidated.body == b'old' and revalidated.freshness == 'revalidated'
+    assert revalidated.validated_at > newer.validated_at
+    fresh = client.get(URL, use_cache=True)
+    assert fresh.body == b'new' and fresh.freshness == 'cache'
+    assert fresh.headers['etag'] == '"strong-2"' and fresh.validated_at == newer.validated_at
+    assert len(pool.calls) == 3
+
+
 def test_redirected_resource_does_not_populate_cache_for_original(make_client):
     client, pool, _ = make_client(
         Response(status=302, headers={'Location': '/other'}),
