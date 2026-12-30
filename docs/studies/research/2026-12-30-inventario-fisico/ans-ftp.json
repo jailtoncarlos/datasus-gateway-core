@@ -1,0 +1,26 @@
+{
+  "url": "ftp://ftp.dadosabertos.ans.gov.br/FTP/PDA/operadoras_de_plano_de_saude_ativas/",
+  "method": "list",
+  "sha256": "13cd45dae84a8de6d90ac0cc00480043303ae284844d9f12b7337f34f5993ecb",
+  "original": "ans-ftp.original",
+  "bytes": 180,
+  "captured_at": "2026-12-30T12:27:59.310095+00:00",
+  "parameters": {},
+  "headers": {},
+  "connection_address": "191.238.223.106",
+  "selection_pattern": "*.csv",
+  "selected_names": [
+    "Relatorio_cadop.csv"
+  ],
+  "validated_file": {
+    "name": "Relatorio_cadop.csv",
+    "validators": {
+      "modified": "20261230093007",
+      "size": 344378,
+      "etag": null,
+      "version_id": null,
+      "integrity_method": null,
+      "crc32": null
+    }
+  }
+}
