@@ -1,4 +1,4 @@
-"""Contrato do manifesto Bronze (#44). Todos os manifestos daqui são sintéticos."""
+"""Contrato Bronze (#44): exemplos sintéticos e metadados históricos G1."""
 
 import inspect
 import json
@@ -23,6 +23,7 @@ from datasus_gateway_core.manifest import (
     validate_bronze_manifest,
     validate_table_parts,
 )
+from datasus_gateway_core.storage import sha256_bytes
 
 CONTRACTS = Path(__file__).resolve().parents[1] / 'docs/contracts/bronze'
 FORMATS = FormatChecker()
@@ -104,6 +105,22 @@ def test_edition_keeps_the_hash_already_recorded():
         },
     ]
     assert edition_id(cnes) == 'ba1917c8311db387ad05f9258a60ec633fffd58e4f031061fd5177d2c6b73dec'
+
+
+def test_g1_cnes_historical_edition_and_manifest_are_preserved():
+    """Candidato G1 já preservado pela central, sem valores do arquivo original."""
+    fixture = Path(__file__).with_name('fixtures') / 'bronze/g1-cnes-202607.json'
+    payload = fixture.read_bytes()
+    assert sha256_bytes(payload) == '61864c3244ef50d29468177b5b8fcdd7f51b43c0bce415e8d90d93e5c0b644e2'
+    manifest = json.loads(payload)
+    assert manifest['edicao'] == '33d03a79b90b0f496585c6bb045abce8c72a0c32d48e168c6962fe254e018457'
+    assert manifest['recorte']['fonte'] == 'CNES'
+    assert manifest['recorte']['competencia'] == '202607'
+    assert manifest['proveniencia']['sintetico'] is False
+    validate_bronze_manifest(manifest)
+    assert edition_id(manifest) == manifest['edicao']
+    schema = json.loads(json_schema('bronze-manifest-v1.schema.json'))
+    Draft202012Validator(schema, format_checker=FORMATS).validate(manifest)
 
 
 def test_edition_ignores_order_attempt_and_transport():
