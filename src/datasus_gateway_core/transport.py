@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import BinaryIO, Protocol
 from urllib.parse import urlparse
 
+from datasus_gateway_core._network_metrics import record_network
 from datasus_gateway_core.errors import (
     GatewayError,
     SourceConnectionError,
@@ -275,6 +276,7 @@ class FtpTransport:
         return f'ftp://{self.host}{self.directory.rstrip("/")}/{name}'
 
     def _connect(self) -> FTP:
+        record_network('ftp')
         ftp = FTP(self.connection_address or self.host, timeout=self.timeout)
         try:
             if ftp.sock is not None:

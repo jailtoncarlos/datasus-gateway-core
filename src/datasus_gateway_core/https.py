@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 
 import urllib3
 
+from datasus_gateway_core._network_metrics import record_network
 from datasus_gateway_core.errors import (
     GatewayError,
     SourceConnectionError,
@@ -119,6 +120,7 @@ class HttpsTransport:
     ) -> urllib3.response.BaseHTTPResponse:
         try:
             pool = self._listing_pool if url == self.listing_url and self._listing_pool is not None else self.pool
+            record_network('http')
             response = pool.request(
                 method,
                 url,
