@@ -7,6 +7,7 @@ Pacote comum de aquisição dos dados públicos do DATASUS, feito para os especi
 O pacote oferece o que é comum aos sistemas do DATASUS:
 
 - transporte FTP parametrizável por servidor e diretório, com limite de bytes, cache por SHA-256 e escrita atômica;
+- cliente HTTP(S) comum para consultas de leitura e originais de fontes públicas;
 - descompactação DBC e leitura DBF com teto de tamanho e checagem de truncamento;
 - manifesto e proveniência (URL, hash, data de aquisição e versão de esquema);
 - schema declarado, dicionário, perfil agregado, domínios versionados e contratos.
@@ -22,6 +23,7 @@ Fica fora o que é de cada sistema: famílias de arquivo, leiautes, modelos, reg
 | `storage` | JSON canônico, escrita atômica, trava, `verify_object` e `FileCache` (original por SHA-256, ponteiro `current.json` e manifesto de lote) | `extractor/storage.py` e `source.py` do sia-sus-datasource (na época sia-sus-gateway); `store.py` do cnes-datasource (na época cnes-gateway) |
 | `zipremote` | índice do ZIP remoto, CRC-32 por membro, busca de um membro e plano por CRC | `bulk.py` e `extractor/acquisition.py` do cnes-datasource (na época cnes-gateway) |
 | `provenance` | `SourceFile`, `Listing` e `Batch`: o que o adaptador de cada gateway precisa para montar o manifesto | `Provenance` do sia-sus-datasource (na época sia-sus-gateway) |
+| `http` | `HttpClient`, `HttpPolicy`, consultas e downloads HTTP(S) com pool, retry, verificação de versão e cache de respostas explícito | [Task #52: API e matriz](docs/studies/analysis/2026-12-30-http-comum.md) |
 | `https`, `sources`, `confirm` | origem provisória por HTTPS quando o FTP oficial cai, e a confirmação posterior contra o FTP | próprio do core |
 | `schema`, `dictionary`, `dictionary_cli`, `profile` | schema declarado em pydantic, dicionário gerado e conferido (também por linha de comando) e perfil agregado | próprio do core |
 | `domains`, `contracts`, `glossary` | busca em tabela de referência versionada, contrato ODCS e glossário para o OpenMetadata; nenhuma tabela oficial vem no pacote | próprio do core |
