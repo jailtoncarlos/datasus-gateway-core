@@ -427,5 +427,88 @@
     },
     "first_attempt_observed_at": "2026-12-30T17:00:55.011335+00:00",
     "network_counter": "not instrumented in this earlier ZIP run; logical operations measured"
+  },
+  "datasus_collection": {
+    "complete": true,
+    "cold_workdir": true,
+    "oficial": {
+      "complete": true,
+      "edition_id": "e926aae717bde22f1657a18faffd55f9b22d3dfe87d107ad217918e4fd6a31ec",
+      "metrics": {
+        "selected": 2,
+        "observed": 2,
+        "unavailable": 0,
+        "failed": 0,
+        "transferred_bytes": 1457674,
+        "resumed_bytes": 0,
+        "calls": 2,
+        "http_requests": 0,
+        "ftp_sessions": 6,
+        "item_seconds": 5.508510263985954,
+        "objects_created": 2,
+        "objects_reused": 0,
+        "discarded_objects_created": 0,
+        "discarded_objects_reused": 0,
+        "zero_transfer_reuses": 0
+      },
+      "observations": [
+        {
+          "file": "STPR0801.dbc",
+          "state": "new",
+          "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+          "size": 728019,
+          "origin": "oficial",
+          "confirmed": true
+        },
+        {
+          "file": "STPR0802.dbc",
+          "state": "new",
+          "sha256": "1c18a9ecc35e85dd55a42e733336d527a6bd8d714b77cb9e2ae5670658ac8663",
+          "size": 729655,
+          "origin": "oficial",
+          "confirmed": true
+        }
+      ]
+    },
+    "espelho": {
+      "complete": true,
+      "edition_id": "e926aae717bde22f1657a18faffd55f9b22d3dfe87d107ad217918e4fd6a31ec",
+      "metrics": {
+        "selected": 2,
+        "observed": 2,
+        "unavailable": 0,
+        "failed": 0,
+        "transferred_bytes": 1457674,
+        "resumed_bytes": 0,
+        "calls": 2,
+        "http_requests": 4,
+        "ftp_sessions": 0,
+        "item_seconds": 2.47062195201579,
+        "objects_created": 0,
+        "objects_reused": 2,
+        "discarded_objects_created": 0,
+        "discarded_objects_reused": 0,
+        "zero_transfer_reuses": 0
+      },
+      "observations": [
+        {
+          "file": "STPR0801.dbc",
+          "state": "validated_reused",
+          "sha256": "d59c93983e99c7528287d6e51d09482a02c5a99252de49b243a3381bb0e378c3",
+          "size": 728019,
+          "origin": "espelho",
+          "confirmed": true
+        },
+        {
+          "file": "STPR0802.dbc",
+          "state": "validated_reused",
+          "sha256": "1c18a9ecc35e85dd55a42e733336d527a6bd8d714b77cb9e2ae5670658ac8663",
+          "size": 729655,
+          "origin": "espelho",
+          "confirmed": true
+        }
+      ]
+    },
+    "observed_at": "2026-12-30T17:33:05.074298+00:00"
   }
 }

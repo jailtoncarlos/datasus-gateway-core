@@ -179,6 +179,8 @@ class ItemResult(BaseModel):
     failed_http_requests: int = Field(default=0, ge=0)
     failed_ftp_sessions: int = Field(default=0, ge=0)
     failed_seconds: float = Field(default=0, ge=0)
+    discarded_objects_created: int = Field(default=0, ge=0)
+    discarded_objects_reused: int = Field(default=0, ge=0)
 
     @model_validator(mode='after')
     def _validate_state(self) -> 'ItemResult':
@@ -256,9 +258,14 @@ class ObservationReceipt(BaseModel):
             'item_seconds': sum(o.elapsed_seconds for o in observations) + sum(r.failed_seconds for r in self.results),
             'objects_created': sum(o.object_created for o in observations),
             'objects_reused': sum(not o.object_created for o in observations),
+            'discarded_objects_created': sum(r.discarded_objects_created for r in self.results),
+            'discarded_objects_reused': sum(r.discarded_objects_reused for r in self.results),
             'zero_transfer_reuses': sum(
-                not o.object_created and o.original.byte_size > 0 and not (o.transferred_bytes or o.resumed_bytes)
-                for o in observations
+                not r.observation.object_created
+                and r.observation.original.byte_size > 0
+                and not (r.observation.transferred_bytes or r.observation.resumed_bytes or r.failed_bytes)
+                for r in self.results
+                if r.observation is not None
             ),
         }
 
@@ -648,6 +655,7 @@ class IncrementalAcquirer:
                     # já registrada e o custo da tentativa interrompida.
                     discarded = results.copy()
                     results.clear()
+                    official_terminal_failure = False
                     for item in selection:
                         result = acquire_item(item, selected)
                         prior = discarded.get(item.key)
@@ -670,11 +678,20 @@ class IncrementalAcquirer:
                                     'failed_seconds': result.failed_seconds
                                     + prior.failed_seconds
                                     + (observation.elapsed_seconds if observation else 0),
+                                    'discarded_objects_created': result.discarded_objects_created
+                                    + prior.discarded_objects_created
+                                    + int(observation is not None and observation.object_created),
+                                    'discarded_objects_reused': result.discarded_objects_reused
+                                    + prior.discarded_objects_reused
+                                    + int(observation is not None and not observation.object_created),
                                 }
                             )
                         record(result)
-                        if result.error == 'connection' and selected.origin == 'oficial' and sources.mode == 'auto':
-                            raise SourceConnectionError('Conexão oficial interrompida durante a coleção.')
+                        if selected.origin == 'oficial' and result.error is not None:
+                            if result.error != 'connection':
+                                official_terminal_failure = True
+                            elif sources.mode == 'auto' and not official_terminal_failure:
+                                raise SourceConnectionError('Conexão oficial interrompida durante a coleção.')
 
                 sources.run(operation)
             else:

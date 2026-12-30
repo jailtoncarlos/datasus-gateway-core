@@ -144,6 +144,46 @@ def main() -> None:
                 'complete': first['complete'] and second['complete'],
             }
 
+        def datasus_collection() -> dict[str, Any]:
+            """Confere uma coleção real de dois originais em cada origem homogênea."""
+            names = ('STPR0801.dbc', 'STPR0802.dbc')
+            reports = {}
+            for mode in ('oficial', 'espelho'):
+                sources = datasus_sources('ftp.datasus.gov.br', CNES_DIR, mode=mode, timeout=45, retry=RETRY)
+                items = [AcquisitionItem(key=name, name=name, url=sources.official.url(name)) for name in names]
+                acquirer = engine('datasus-collection', sources, 2 * 1024**2, work=f'work-{mode}-collection')
+                receipt = acquirer.acquire('publico', items)
+                if receipt.complete:
+                    assert acquirer.replay('publico').receipt == receipt
+                reports[mode] = {
+                    'complete': receipt.complete,
+                    'edition_id': receipt.edition_id,
+                    'metrics': receipt.metrics,
+                    'observations': [
+                        {
+                            'file': result.key,
+                            'state': result.state,
+                            'sha256': result.observation.original.sha256,
+                            'size': result.observation.original.byte_size,
+                            'origin': result.observation.original.origin,
+                            'confirmed': result.observation.original.confirmation_valid,
+                        }
+                        if result.observation is not None
+                        else {'file': result.key, 'state': result.state, 'error': result.error}
+                        for result in receipt.results
+                    ],
+                }
+            complete = (
+                all(report['complete'] for report in reports.values())
+                and (reports['oficial']['edition_id'] == reports['espelho']['edition_id'])
+                and all(
+                    observation['origin'] == mode and observation['confirmed']
+                    for mode, report in reports.items()
+                    for observation in report['observations']
+                )
+            )
+            return {'complete': complete, 'cold_workdir': True, **reports}
+
         def zip_member() -> dict[str, Any]:
             ftp = FtpTransport(
                 'ftp2.datasus.gov.br',
@@ -163,6 +203,7 @@ def main() -> None:
             'ans_ftp': ans_ftp,
             'ans_https': ans_http,
             'datasus_ftp_mirror': datasus,
+            'datasus_collection': datasus_collection,
             'zip_member': zip_member,
             'sidra': lambda: public_http('ibge', SIDRA, 'sidra.json', 1024**2),
             'vigitel': lambda: public_http('vigitel', VIGITEL, 'vigitel.zip', 128 * 1024**2),

@@ -405,11 +405,16 @@ def test_auto_fallback_restarts_entire_collection_even_without_cooldown(tmp_path
     sources = AcquisitionSources(official, mirror, mode='auto', cooldown=0)
     acq = engine(tmp_path, sources)
 
-    for expected_bytes in (len(b'official-a' + b'mirror-a' + b'mirror-b'), len(b'official-a')):
+    for attempt, expected_bytes in enumerate((len(b'official-a' + b'mirror-a' + b'mirror-b'), len(b'official-a'))):
         receipt = acq.acquire('r', items)
         assert receipt.complete and acq.replay('r').receipt == receipt
         assert receipt.metrics['transferred_bytes'] == expected_bytes
         assert receipt.metrics['calls'] == 4
+        assert receipt.metrics['zero_transfer_reuses'] == attempt
+        assert receipt.metrics['objects_created'] == (2 if attempt == 0 else 0)
+        assert receipt.metrics['objects_reused'] == (0 if attempt == 0 else 2)
+        assert receipt.metrics['discarded_objects_created'] == (1 if attempt == 0 else 0)
+        assert receipt.metrics['discarded_objects_reused'] == (0 if attempt == 0 else 1)
         for result in receipt.results:
             original = result.observation.original
             assert original.origin == 'espelho' and original.fallback_reason
@@ -449,6 +454,31 @@ def test_auto_does_not_restart_collection_for_non_connection_failure(tmp_path):
     assert not receipt.complete and not mirror.calls
     assert receipt.results[0].observation.original.origin == 'oficial'
     assert receipt.results[1].state == 'unavailable'
+
+
+@pytest.mark.parametrize('terminal', [SourceIntegrityError('invalid'), SourceUnavailableError('missing')])
+def test_terminal_official_error_prevents_later_connection_fallback(tmp_path, terminal):
+    official = Remote('oficial', {'Xa.dbc': b'official-a', 'Xb.dbc': b'official-b', 'Xc.dbc': b'official-c'})
+    mirror = QuotedMirror('espelho', official.files.copy())
+    items = [AcquisitionItem(key=name, name=name, url=official.url(name)) for name in official.files]
+    acq = engine(tmp_path, AcquisitionSources(official, mirror, mode='auto', cooldown=0))
+    assert acq.acquire('r', items).complete
+    before = acq.replay('r')
+    official.failures['metadata', 'Xa.dbc'] = terminal
+    official.failures['metadata', 'Xb.dbc'] = SourceConnectionError('offline')
+    receipt = acq.acquire('r', items)
+    assert not receipt.complete and not mirror.calls
+    assert receipt.results[0].error == (
+        'integrity' if isinstance(terminal, SourceIntegrityError) else 'source-unavailable'
+    )
+    assert receipt.results[1].error == 'connection'
+    assert receipt.results[2].observation.original.origin == 'oficial'
+    assert receipt.metrics['calls'] == 3 and receipt.metrics['transferred_bytes'] == len(b'official-c')
+    assert receipt.metrics['observed'] == 1 and receipt.metrics['discarded_objects_created'] == 0
+    assert receipt.metrics['zero_transfer_reuses'] == 0
+    assert acq.replay('r') == before
+    checkpoint, _ = acq._read_receipt('r', 'checkpoint')
+    assert checkpoint == receipt
 
 
 def test_official_history_protects_cold_workdir_and_survives_newer_mirror(tmp_path):
