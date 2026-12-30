@@ -1,6 +1,6 @@
 # ADR 0001 — Pydantic como origem única do contrato e do dicionário
 
-Estado: proposta implementada para revisão; #9, sem tag publicada.
+Estado: contrato #9 publicado na tag v0.2.0; adoção e homologação por conjunto acompanhadas na Task #38.
 
 ## Decisão
 
@@ -54,7 +54,9 @@ saídas revisadas, sem combinar perfis de recortes sobrepostos arbitrariamente.
 ## Pendências
 
 O exemplo de UF é estrutural, com origem `H`, até reconferir o documento oficial
-na rede e fixar sua edição. Não atende por si a exigência de exemplo real
-homologado do CA01. A matriz gerada por schemas não prova preenchimento real.
-Matriz de todos os consumidores, tag instalável e rastreio de adoção permanecem
-pendentes. Nenhum resultado sintético é apresentado como homologação real.
+na rede e fixar sua edição. O [estudo da Task #38](../studies/analysis/2026-12-30-schema-real/README.md)
+traz a declaração e o perfil real do arquivo PA PR 202607 parte b, com
+descritores físicos conferidos e SHA-256 do original. A matriz gerada do estudo
+inclui as declarações compatíveis dos especialistas e mede o preenchimento
+apenas quando o perfil é da mesma versão. Lacunas de cobertura e representação
+continuam abertas e são apontadas junto da matriz. A tag v0.2.0 contém o PR #24.
