@@ -130,6 +130,22 @@ def test_methods_query_headers_limits_and_transport_options(make_client):
     assert len(pool.calls) == 2
 
 
+def test_bodyless_read_failure_closes_connection(make_client):
+    response = Response(failure=EOFError())
+    client, _, _ = make_client(response, attempts=1)
+    with pytest.raises(SourceConnectionError):
+        client.head(URL)
+    assert response.closed and response.released
+
+
+def test_chunked_304_preserves_metadata_without_reading_chunks(make_client):
+    response = Response(status=304, headers={'Transfer-Encoding': 'chunked'}, failure=EOFError())
+    client, _, _ = make_client(response, attempts=1)
+    result = client.get(URL, headers={'If-None-Match': ETAG})
+    assert result.status == 304 and result.body == b''
+    assert response.closed and response.released
+
+
 @pytest.mark.parametrize(
     'url',
     [
@@ -569,6 +585,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def end_headers(self):
+        self.send_header('X-Client-Port', str(self.client_address[1]))
+        super().end_headers()
+
     def respond(self, body, *, etag=None):
         self.send_response(200)
         self.send_header('Content-Length', str(len(body)))
@@ -579,7 +599,15 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def do_GET(self):
-        if self.path.startswith('/api?'):
+        if self.path == '/no-content':
+            self.send_response(204)
+            self.end_headers()
+        elif self.path == '/ans.csv' and self.headers.get('If-None-Match') == ETAG:
+            self.send_response(304)
+            self.send_header('ETag', ETAG)
+            self.send_header('Content-Length', str(len(BODY)))
+            self.end_headers()
+        elif self.path.startswith('/api?'):
             self.respond(json.dumps(parse_qs(urlsplit(self.path).query)).encode())
         elif self.path == '/form':
             self.respond(b'<form action="/query" method="POST"></form>')
@@ -609,6 +637,25 @@ def server(monkeypatch):
         httpd.shutdown()
         httpd.server_close()
         thread.join()
+
+
+@pytest.mark.parametrize(
+    ('method', 'path', 'headers', 'status'),
+    [
+        ('HEAD', '/ans.csv', {}, 200),
+        ('GET', '/no-content', {}, 204),
+        ('GET', '/ans.csv', {'If-None-Match': ETAG}, 304),
+    ],
+)
+def test_bodyless_response_reuses_connection(server, method, path, headers, status):
+    with HttpClient(HttpPolicy((server,), allow_http=True, pool_size=1)) as client:
+        first = client.get(server + '/ans.csv')
+        empty = client.request(method, server + path, headers=headers)
+        last = client.get(server + '/ans.csv')
+
+    assert empty.status == status and empty.body == b''
+    assert first.body == last.body == BODY
+    assert first.headers['x-client-port'] == empty.headers['x-client-port'] == last.headers['x-client-port']
 
 
 def test_local_source_integration_with_pool_csv_query_and_form(server, tmp_path):

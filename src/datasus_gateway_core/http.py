@@ -473,6 +473,16 @@ class HttpClient:
                 _copy(response, target, received, limit)
             else:
                 _content_length(received)
+                # Uma leitura vazia permite ao urllib3 devolver a conexão ao pool.
+                # Em 204/304 com Transfer-Encoding, http.client pode tentar ler chunks
+                # mesmo sem corpo. Nesse caso, o encerramento em _open descarta a conexão.
+                if method == 'HEAD' or 'transfer-encoding' not in received:
+                    try:
+                        unexpected = response.read(1, decode_content=False)
+                    except (urllib3.exceptions.HTTPError, EOFError) as exc:
+                        raise SourceConnectionError('Leitura HTTP interrompida.') from exc
+                    if unexpected:
+                        raise SourceIntegrityError('Resposta HTTP sem corpo retornou bytes.')
             now = _now()
             return HttpResponse(response.status, received, target.getvalue(), final_url, now, now)
 
