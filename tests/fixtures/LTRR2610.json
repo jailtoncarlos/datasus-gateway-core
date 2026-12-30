@@ -1,0 +1,25 @@
+{
+  "arquivo": "LTRR2610.dbc",
+  "origem": "ftp://ftp.datasus.gov.br/dissemin/publicos/CNES/200508_/Dados/LT/LTRR2610.dbc",
+  "competencia": "202610",
+  "observado_em": "2026-12-30T12:35:55Z",
+  "mdtm": "20261117175713",
+  "bytes": 2371,
+  "sha256": "0b46aa4bbcef886dca7c4cbf22bb4dc7806e8ce3acbeb9546d41c284ab631d28",
+  "bytes_dbf_declarados": 15339,
+  "descritores": 28,
+  "linhas": 131,
+  "totais_leitos": {
+    "QT_EXIST": 1733,
+    "QT_SUS": 1563,
+    "QT_CONTR": 0,
+    "QT_NSUS": 170
+  },
+  "verificacao": {
+    "procedimento": "Duas aquisições independentes do FTP oficial em 30/12/2026 e nova aquisição do arquivo versionado, com SIZE, MDTM e SHA-256 iguais.",
+    "classificacao": "Cadastro público de leitos de estabelecimentos de saúde. Todas as linhas têm PF_PJ=3 (pessoa jurídica); os 131 identificadores de estabelecimento ou mantenedora não vazios são CNPJ de 14 dígitos com dígitos verificadores válidos. Nenhuma linha de paciente.",
+    "cnpj_validos": 131,
+    "layout_oficial": "https://dados.fortaleza.ce.gov.br/dataset/9455b341-b06e-408e-8e10-54b32b3d74ec/resource/20db7cdd-c709-4d08-92e0-3a5397aae035/download/layout_cnes.pdf#page=20",
+    "evidencia": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/34#issuecomment-8221000218"
+  }
+}
