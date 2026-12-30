@@ -1,0 +1,179 @@
+{
+  "files": 23,
+  "families": [
+    "cadop",
+    "diops",
+    "idss",
+    "ressarcimento_sus",
+    "rps",
+    "sib",
+    "tiss_ambulatorial",
+    "tiss_hospitalar",
+    "tuss"
+  ],
+  "catalogs": 15,
+  "bytes": 609012410,
+  "checked": [
+    {
+      "family": "cadop",
+      "catalog_sha256": "89f433903f94e1f255dd81f5d8604cf63f171dc3bbe50d02f560c63ddb73cbdc",
+      "manifest_sha256": "53b1b56c379f616d0d41dd287587c0fd5c154246967379f5c47a3575251fbf62",
+      "bytes": 344378,
+      "entries": 2
+    },
+    {
+      "family": "diops",
+      "catalog_sha256": "9928488d2cbd730196214ac245d31dd10846bf97e539fe6eacecea24b2df28c1",
+      "manifest_sha256": "657df1561c1d7de1dfcb4bfe98af1361f1815dd617b44998eda3b46ab6341d45",
+      "bytes": 8332930,
+      "entries": 4
+    },
+    {
+      "family": "idss",
+      "catalog_sha256": "ebd46a3d4953e1bf3abe3b2befa6f4cfcc5cbefe8ae48eaea0772bf837a0c014",
+      "manifest_sha256": "8c2e201c197109a0f9be8289f333f46fa61619ff222a36f455fe3c81d9ef550a",
+      "bytes": 793151,
+      "entries": 4
+    },
+    {
+      "family": "ressarcimento_sus",
+      "catalog_sha256": "6d555ddddb3c059b0bd02a215e8b3f14eac2db379d2489028cb0bfca9e264189",
+      "manifest_sha256": "d378efb8afd7b040880aa9ec04827e408523a66f533190a97ddc03c6239c854d",
+      "bytes": 251,
+      "entries": 2
+    },
+    {
+      "family": "ressarcimento_sus",
+      "catalog_sha256": "84f304ebab66bb0484b8f3cdcb2d9c2e681023266280aaed90f899741c36059f",
+      "manifest_sha256": "7bfdf36d749876560666ab9940ab4a971a71254f149afd699b0cd157feb03219",
+      "bytes": 7268,
+      "entries": 2
+    },
+    {
+      "family": "ressarcimento_sus",
+      "catalog_sha256": "84f304ebab66bb0484b8f3cdcb2d9c2e681023266280aaed90f899741c36059f",
+      "manifest_sha256": "7fadeb3c1fd6637039de7a50d1631a9d417283a908ad2c0eeacd7994dd835c08",
+      "bytes": 486758510,
+      "entries": 2
+    },
+    {
+      "family": "rps",
+      "catalog_sha256": "0e8c445cfd38a1ae2217c2c90314e455e16badbe4b247248dc29f7ccb0734783",
+      "manifest_sha256": "88c93c5a986e2899d474bb69d333490c18177743243e9ead3425d30255f11ad8",
+      "bytes": 25277174,
+      "entries": 2
+    },
+    {
+      "family": "sib",
+      "catalog_sha256": "6a4e5ba4637eb3ce1e25d91da26765dec9e73432e03b568ad6ce01fb06598d5b",
+      "manifest_sha256": "3553cc9fa7ee30879e0315a4549a52d5fb753a6b36dcd6fd81ffe54bbb1c1ae1",
+      "bytes": 7397,
+      "entries": 1
+    },
+    {
+      "family": "sib",
+      "catalog_sha256": "fd4327ba55f32d94f7f0e343d746200f3e57a7f535938dde938c99f2014940cf",
+      "manifest_sha256": "4bf0ad79eae4d0ac02d656da88479b08f98f222fb6e8e4f2291cf062eb63255d",
+      "bytes": 26929096,
+      "entries": 28
+    },
+    {
+      "family": "sib",
+      "catalog_sha256": "afac34d303f96eeb442135700cfc3c1a23f9075a8212f74aefe4e433c6e90691",
+      "manifest_sha256": "3f04f279f4e67cdf59d1d7ff3f39707c06f433f7b37d3cada2c5b67303d3de76",
+      "bytes": 27651959,
+      "entries": 28
+    },
+    {
+      "family": "sib",
+      "catalog_sha256": "ed70adcb1873d8356ceb34b9d6296cc071efc9c1542b4f3566893202a137b1ae",
+      "manifest_sha256": "e8a5247a2200ab67dcd32f1c68220c3c844f49d3be6164d23dad533925f172bf",
+      "bytes": 27970592,
+      "entries": 28
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "1bd81127b84eb0fceffe0dbc3cfba02bca4341c33e2ca9f76fe1ee882d06deeb",
+      "manifest_sha256": "48bd146eb62e6c47061d31447030dc5561b61c2b44b8e59f9a6d7dcf7c8f9c80",
+      "bytes": 20141,
+      "entries": 3
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "1bd81127b84eb0fceffe0dbc3cfba02bca4341c33e2ca9f76fe1ee882d06deeb",
+      "manifest_sha256": "dca7b2e53adc072afe86e89301123a422c253f1bfd12277831fc3780adcaedf7",
+      "bytes": 17358,
+      "entries": 3
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "27d81789002a2d3ec1d462b4a890afbe71e1dc429bf4c8f4d8ac305fc7f5fd34",
+      "manifest_sha256": "cf0e4ff3b5c33b341c712805efca1b13823210fe5bdb8120374c07c20ed6fa82",
+      "bytes": 1435466,
+      "entries": 1
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "f01cd374adc38daa3a525019e993e1fea151519ef592ac7adfc89f69aa210bb8",
+      "manifest_sha256": "143bf8a837783fd0efa1eb3bd366eae9cceae1eaca2256715f8b58dbfc8185de",
+      "bytes": 523597,
+      "entries": 36
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "f01cd374adc38daa3a525019e993e1fea151519ef592ac7adfc89f69aa210bb8",
+      "manifest_sha256": "26f06f4c48c0cab89ccd9f5494c96a2c4eb961f4d81db9e2345a1132c74f3d61",
+      "bytes": 858723,
+      "entries": 36
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "f01cd374adc38daa3a525019e993e1fea151519ef592ac7adfc89f69aa210bb8",
+      "manifest_sha256": "2e250038a2f1dadac24bc5a5a7d2ead617bcfbcd3097a6716b11b900f7902808",
+      "bytes": 248829,
+      "entries": 36
+    },
+    {
+      "family": "tiss_ambulatorial",
+      "catalog_sha256": "1bd81127b84eb0fceffe0dbc3cfba02bca4341c33e2ca9f76fe1ee882d06deeb",
+      "manifest_sha256": "0fadceba31826c0a915af0a282a9b05ab031b40276a47b9949f648f928c12152",
+      "bytes": 297773,
+      "entries": 3
+    },
+    {
+      "family": "tiss_hospitalar",
+      "catalog_sha256": "f3ebe6c894103bc0156fc780549e1398380c5d2b3223b5611d414113a5bad029",
+      "manifest_sha256": "e3aa44af337cb837a06457900cd71aff45c3fed0d4ef0b6eba1d6b8199ddd630",
+      "bytes": 10445,
+      "entries": 36
+    },
+    {
+      "family": "tiss_hospitalar",
+      "catalog_sha256": "f3ebe6c894103bc0156fc780549e1398380c5d2b3223b5611d414113a5bad029",
+      "manifest_sha256": "5d1d356162d2a388471ba2044fd6fb48ae17b1d3fc2a9509a4f6a75167b4ab7a",
+      "bytes": 41571,
+      "entries": 36
+    },
+    {
+      "family": "tiss_hospitalar",
+      "catalog_sha256": "f3ebe6c894103bc0156fc780549e1398380c5d2b3223b5611d414113a5bad029",
+      "manifest_sha256": "27c3b49d91c4bfdde54105abf20331a9ec06747c81a15926794a6d1eabe7b82f",
+      "bytes": 5045,
+      "entries": 36
+    },
+    {
+      "family": "tuss",
+      "catalog_sha256": "9a9e0dd3a0e7fbbac99aab3a1f8661663b47598466ceed3dbab55fd9976ec839",
+      "manifest_sha256": "7b549654e3c1adaff9bfe0cf9d4e0670e4eb3cef2059d0ef492b4adb8cb558af",
+      "bytes": 10466,
+      "entries": 2
+    },
+    {
+      "family": "tuss",
+      "catalog_sha256": "9a9e0dd3a0e7fbbac99aab3a1f8661663b47598466ceed3dbab55fd9976ec839",
+      "manifest_sha256": "829ad844bb7063ca3da584a4ce8b42aab9f58feb5be974fa963bb1d4cd9b6d0b",
+      "bytes": 1470290,
+      "entries": 2
+    }
+  ]
+}

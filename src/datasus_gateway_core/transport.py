@@ -17,6 +17,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from ftplib import FTP, all_errors, error_perm
+from ipaddress import ip_address
 from pathlib import Path
 from typing import BinaryIO, Protocol
 from urllib.parse import urlparse
@@ -235,6 +236,7 @@ class FtpTransport:
         allowed: Expressão regular que o nome do arquivo precisa casar por inteiro. É do gateway.
         timeout: Segundos de espera de conexão e leitura.
         retry: Política de repetição de listagem, metadados, download e leitura por faixa.
+        connection_address: Endereço IP temporariamente resolvido para a origem declarada.
     """
 
     def __init__(
@@ -245,6 +247,7 @@ class FtpTransport:
         allowed: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
         retry: RetryPolicy | None = None,
+        connection_address: str | None = None,
     ) -> None:
         """Valida a configuração sem abrir conexão."""
         if not host or '/' in host or not directory.startswith('/'):
@@ -256,6 +259,7 @@ class FtpTransport:
         self.allowed = allowed
         self.timeout = timeout
         self.retry = retry or RetryPolicy()
+        self.connection_address = str(ip_address(connection_address)) if connection_address is not None else None
 
     @classmethod
     def from_url(cls, url: str, **options: object) -> tuple['FtpTransport', str]:
@@ -271,7 +275,7 @@ class FtpTransport:
         return f'ftp://{self.host}{self.directory.rstrip("/")}/{name}'
 
     def _connect(self) -> FTP:
-        ftp = FTP(self.host, timeout=self.timeout)
+        ftp = FTP(self.connection_address or self.host, timeout=self.timeout)
         try:
             if ftp.sock is not None:
                 ftp.sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)

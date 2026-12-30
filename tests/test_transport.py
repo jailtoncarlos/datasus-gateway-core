@@ -112,6 +112,16 @@ def test_from_url_splits_server_directory_and_name():
         FtpTransport.from_url('https://x/y.zip')
 
 
+def test_temporary_connection_address_keeps_the_configured_origin(ftp):
+    transport, _ = make(connection_address='192.0.2.1')
+    ftp.script = {'MDTM': '213 20261119184909', 'SIZE': '213 152'}
+    assert transport.metadata('X.csv').size == 152
+    assert ('connect', '192.0.2.1', 30.0) in ftp.log
+    assert transport.url('X.csv') == 'ftp://ftp.datasus.gov.br/dissemin/x/X.csv'
+    with pytest.raises(ValueError):
+        make(connection_address='unverified.example.test')
+
+
 @pytest.mark.parametrize('name', ['', '.', '..', 'a/b', 'a\\b', 'a\x00'])
 def test_names_with_path_are_refused(name):
     with pytest.raises(ValueError):
