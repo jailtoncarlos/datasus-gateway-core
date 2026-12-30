@@ -153,3 +153,21 @@ def test_readme_example():
     readme = (root / 'README.md').read_text(encoding='utf-8')
     key = LayerLayout('sia').part('silver', 'pa', '1.0', scope(), 0, 'a' * 64)
     assert key.replace('a' * 64, '{edition_id}') in readme
+
+
+@pytest.mark.parametrize('number,accepted', [(1.0, True), (1.5, False), (True, False), ('1', False)])
+@pytest.mark.parametrize('field', ['bytes', 'linhas', 'geracao_aquisicao'])
+def test_integer_verdict_matches_json_schema(number, accepted, field):
+    value = manifest()
+    fields = value['origem'] if field == 'geracao_aquisicao' else value['partes'][0]
+    if field == 'bytes' and accepted:
+        number = 100.0
+    fields[field] = number
+    schema = Draft202012Validator(json.loads(json_schema()))
+    assert schema.is_valid(value) is accepted
+    if accepted:
+        assert layer_edition_id(value) == value['edicao']
+        validate_layer_manifest(value)
+    else:
+        with pytest.raises(ManifestError):
+            validate_layer_manifest(value)

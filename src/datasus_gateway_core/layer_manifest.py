@@ -5,7 +5,7 @@ import re
 from collections.abc import Mapping
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, model_validator
+from pydantic import BeforeValidator, Field, model_validator
 from pydantic.json_schema import GenerateJsonSchema
 
 from datasus_gateway_core.errors import ManifestError
@@ -18,6 +18,7 @@ from datasus_gateway_core.manifest import (
     Token,
     _check_model,
     _Generator,
+    _whole,
     validate_table_parts,
 )
 from datasus_gateway_core.object_storage import LayerLayout
@@ -40,7 +41,7 @@ class SourceEdition(ContractModel):
     camada: Literal['bronze', 'silver']
     edicao: Sha256
     manifesto_sha256: Sha256
-    geracao_aquisicao: Annotated[int, Field(ge=0)]
+    geracao_aquisicao: Annotated[int, Field(ge=0), BeforeValidator(_whole)]
 
 
 class LayerSpecialist(Specialist):
@@ -93,7 +94,9 @@ def layer_edition_id(manifest: Mapping[str, Any]) -> str:
     A identidade inclui a origem, a versão do schema e os digests lógicos por número de parte.
     A referência ao manifesto e os hashes físicos são conferidos separadamente.
     """
-    parts = sorted((_part_number(part['chave']), part['digest_logico'], part['linhas']) for part in manifest['partes'])
+    parts = sorted(
+        (_part_number(part['chave']), part['digest_logico'], _whole(part['linhas'])) for part in manifest['partes']
+    )
     identity = {
         'contract_version': manifest['contract_version'],
         'camada': manifest['camada'],
