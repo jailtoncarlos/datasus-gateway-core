@@ -61,11 +61,11 @@ def test_public_ibge_file_with_own_endpoint_and_inventory(tmp_path):
         ('/dissemin/publicos/SIASUS/200801_/Dados', 'PAPR0801.dbc'),
         ('/dissemin/publicos/SIHSUS/200801_/Dados', 'RDPR0801.dbc'),
         ('/dissemin/publicos/SIM/CID10/DORES', 'DOPR2000.dbc'),
-        ('/dissemin/publicos/CNES/200508_/Dados', 'STPR0801.dbc'),
+        ('/dissemin/publicos/CNES/200508_/Dados/ST', 'STPR0801.dbc'),
     ],
 )
 def test_one_public_archive_per_source_then_official_confirmation(tmp_path, directory, name):
-    sources = datasus_sources('ftp.datasus.gov.br', directory, retry=RetryPolicy(attempts=1), timeout=10)
+    sources = datasus_sources('ftp.datasus.gov.br', directory, retry=RetryPolicy(attempts=3), timeout=30)
     store = FileCache(tmp_path, sources, max_bytes=64 * 1024**2)
 
     def part_of(item):
@@ -88,10 +88,10 @@ def test_one_public_archive_per_source_then_official_confirmation(tmp_path, dire
 def test_sppr2310_known_stale_mirror_against_current_official(tmp_path):
     sources = datasus_sources(
         'ftp.datasus.gov.br',
-        '/dissemin/publicos/SIASUS/200801_/Dados',
+        '/dissemin/publicos/SIHSUS/200801_/Dados',
         mode='espelho',
-        retry=RetryPolicy(attempts=1),
-        timeout=10,
+        retry=RetryPolicy(attempts=3),
+        timeout=30,
     )
     store = FileCache(tmp_path, sources, max_bytes=64 * 1024**2)
 
