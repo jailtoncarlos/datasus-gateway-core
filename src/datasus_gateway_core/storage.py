@@ -202,6 +202,7 @@ class FileCache:
         force_transfer: bool = False,
         require_current: bool = False,
         observe_transfer: Callable[[int], None] | None = None,
+        selected: SelectedSource | None = None,
     ) -> tuple[Path, SourceFile]:
         """Baixa a versão atual ou, com `refresh=False`, verifica a cópia local sem rede.
 
@@ -211,6 +212,7 @@ class FileCache:
         `force_transfer` exige os bytes mesmo se a edição forte do espelho já estiver no cache.
         `require_current` recusa espelho anterior à última edição oficial e só revalida cache por ETag forte.
         `observe_transfer` recebe o tamanho de uma transferência concluída, inclusive zero bytes; reuso não chama o observador.
+        `selected` fixa a origem já escolhida por `AcquisitionSources.run` para uma coleção inteira.
         """
         directory = self._directory(filename, key)
         if not refresh:
@@ -231,13 +233,21 @@ class FileCache:
                 observe_transfer=observe_transfer,
             )
 
-        result = (
-            self.sources.run(operation)
-            if self.sources
-            else operation(
+        if selected is not None:
+            if (
+                self.sources is None
+                or selected.origin not in {'oficial', 'espelho'}
+                or selected.transport
+                is not (self.sources.official if selected.origin == 'oficial' else self.sources.mirror)
+            ):
+                raise ValueError('Origem selecionada diverge da configuração do cache.')
+            result = operation(selected)
+        elif self.sources:
+            result = self.sources.run(operation)
+        else:
+            result = operation(
                 SelectedSource(self.transport, 'oficial' if isinstance(self.transport, FtpTransport) else None)
             )
-        )
         self._publish(directory, result[1])
         return result
 

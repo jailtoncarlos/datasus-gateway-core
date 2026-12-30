@@ -28,7 +28,7 @@ from datasus_gateway_core.http import HttpClient, HttpStatusError, _strong_etag
 from datasus_gateway_core.inventory import InventoryPage
 from datasus_gateway_core.object_storage import LayerLayout, ObjectStorage, check_key
 from datasus_gateway_core.provenance import SourceFile, aware, is_official_url
-from datasus_gateway_core.sources import AcquisitionSources
+from datasus_gateway_core.sources import AcquisitionSources, SelectedSource
 from datasus_gateway_core.storage import FileCache, atomic_json, canonical, extraction_lock, sha256_bytes, sha256_file
 from datasus_gateway_core.transport import RemoteValidators, Transport, check_name
 from datasus_gateway_core.zipremote import fetch_member_into, list_members
@@ -625,25 +625,63 @@ class IncrementalAcquirer:
                     observed_at=started,
                 )
 
-            with ThreadPoolExecutor(max_workers=self.policy.workers) as pool:
-                futures = {
-                    pool.submit(
-                        self._acquire_item,
-                        stage / item.key,
-                        scope,
-                        item,
-                        previous.get(item.key),
-                        force_refresh,
-                        official_index.get(self._official_key(item)),
-                    ): item
-                    for item in selection
-                }
-                for future in as_completed(futures):
-                    result = future.result()
-                    results[result.key] = result
-                    self._record(
-                        snapshot(), 'checkpoint', official_index=official_index, observation=result.observation
-                    )
+            def acquire_item(item: AcquisitionItem, selected: SelectedSource | None = None) -> ItemResult:
+                return self._acquire_item(
+                    stage / item.key,
+                    scope,
+                    item,
+                    previous.get(item.key),
+                    force_refresh,
+                    official_index.get(self._official_key(item)),
+                    selected,
+                )
+
+            def record(result: ItemResult) -> None:
+                results[result.key] = result
+                self._record(snapshot(), 'checkpoint', official_index=official_index, observation=result.observation)
+
+            if isinstance(self.transport, AcquisitionSources) and self.transport.mirror is not None:
+                sources = self.transport
+
+                def operation(selected: SelectedSource) -> None:
+                    # Reinicia a seleção ao trocar de origem, preservando a base oficial
+                    # já registrada e o custo da tentativa interrompida.
+                    discarded = results.copy()
+                    results.clear()
+                    for item in selection:
+                        result = acquire_item(item, selected)
+                        prior = discarded.get(item.key)
+                        if prior is not None:
+                            observation = prior.observation
+                            result = result.model_copy(
+                                update={
+                                    'failed_bytes': result.failed_bytes
+                                    + prior.failed_bytes
+                                    + (observation.transferred_bytes if observation else 0),
+                                    'failed_calls': result.failed_calls
+                                    + prior.failed_calls
+                                    + (observation.calls if observation else 0),
+                                    'failed_http_requests': result.failed_http_requests
+                                    + prior.failed_http_requests
+                                    + (observation.http_requests if observation else 0),
+                                    'failed_ftp_sessions': result.failed_ftp_sessions
+                                    + prior.failed_ftp_sessions
+                                    + (observation.ftp_sessions if observation else 0),
+                                    'failed_seconds': result.failed_seconds
+                                    + prior.failed_seconds
+                                    + (observation.elapsed_seconds if observation else 0),
+                                }
+                            )
+                        record(result)
+                        if result.error == 'connection' and selected.origin == 'oficial' and sources.mode == 'auto':
+                            raise SourceConnectionError('Conexão oficial interrompida durante a coleção.')
+
+                sources.run(operation)
+            else:
+                with ThreadPoolExecutor(max_workers=self.policy.workers) as pool:
+                    futures = [pool.submit(acquire_item, item) for item in selection]
+                    for future in as_completed(futures):
+                        record(future.result())
             receipt = snapshot()
             origins = {r.observation.original.origin for r in receipt.results if r.observation}
             if isinstance(self.transport, AcquisitionSources) and len(origins) > 1:
@@ -667,6 +705,7 @@ class IncrementalAcquirer:
         old: Observation | None,
         force: bool,
         official_digest: str | None,
+        selected: SelectedSource | None,
     ) -> ItemResult:
         if not item.available:
             return ItemResult(key=item.key, state='unavailable', error='not-listed')
@@ -695,7 +734,13 @@ class IncrementalAcquirer:
                         else None
                     )
                     original, path, proof = self._transport(
-                        stage, item, self.transport, not fresh or not self.policy.conditional, metrics, official
+                        stage,
+                        item,
+                        self.transport,
+                        not fresh or not self.policy.conditional,
+                        metrics,
+                        official,
+                        selected,
                     )
             _safe_url(original.url)
             if original.byte_size < item.min_bytes or original.byte_size > self.policy.max_bytes:
@@ -921,6 +966,7 @@ class IncrementalAcquirer:
         force: bool,
         metrics: _Metrics,
         official: Observation | None,
+        selected: SelectedSource | None,
     ) -> tuple[SourceFile, Path | None, tuple[str, ...]]:
         configured = transport.official if isinstance(transport, AcquisitionSources) else transport
         if unquote(configured.url(item.name)) != unquote(item.url):
@@ -993,6 +1039,7 @@ class IncrementalAcquirer:
             force_transfer=force,
             require_current=True,
             observe_transfer=observe_transfer,
+            selected=selected,
         )
         if original.url != item.url and unquote(original.url) == unquote(item.url):
             original = replace(

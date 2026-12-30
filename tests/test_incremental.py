@@ -21,7 +21,7 @@ from datasus_gateway_core import (
     SourceIntegrityError,
     inventory_items,
 )
-from datasus_gateway_core.errors import GatewayError, SourceUnavailableError, StorageError
+from datasus_gateway_core.errors import GatewayError, SourceConnectionError, SourceUnavailableError, StorageError
 from datasus_gateway_core.inventory import InventoryEntry, InventoryPage, ListingEvidence
 from datasus_gateway_core.object_storage import LocalStorage
 from datasus_gateway_core.storage import FileCache, extraction_lock, sha256_bytes
@@ -395,6 +395,60 @@ def _datasus_engine(tmp_path, work, official, mirror, mode, **kwargs):
         AcquisitionSources(official, mirror, mode=mode),
         **kwargs,
     )
+
+
+def test_auto_fallback_restarts_entire_collection_even_without_cooldown(tmp_path):
+    official = Remote('oficial', {'Xa.dbc': b'official-a', 'Xb.dbc': b'official-b'})
+    mirror = QuotedMirror('espelho', {'Xa.dbc': b'mirror-a', 'Xb.dbc': b'mirror-b'}, modified='20261223000000')
+    official.failures['metadata', 'Xb.dbc'] = SourceConnectionError('offline')
+    items = [AcquisitionItem(key=name, name=name, url=official.url(name)) for name in official.files]
+    sources = AcquisitionSources(official, mirror, mode='auto', cooldown=0)
+    acq = engine(tmp_path, sources)
+
+    for expected_bytes in (len(b'official-a' + b'mirror-a' + b'mirror-b'), len(b'official-a')):
+        receipt = acq.acquire('r', items)
+        assert receipt.complete and acq.replay('r').receipt == receipt
+        assert receipt.metrics['transferred_bytes'] == expected_bytes
+        assert receipt.metrics['calls'] == 4
+        for result in receipt.results:
+            original = result.observation.original
+            assert original.origin == 'espelho' and original.fallback_reason
+            assert acq.storage.read(result.observation.object_key) == mirror.files[original.filename]
+    assert official.calls['download'] == 2
+    assert mirror.calls['download'] == 2
+    assert mirror.calls['metadata'] == 4
+
+
+def test_auto_fallback_incomplete_mirror_preserves_current_and_official_history(tmp_path):
+    official = Remote('oficial', {'Xa.dbc': b'old-a', 'Xb.dbc': b'old-b'})
+    mirror = QuotedMirror('espelho', {'Xa.dbc': b'new-a'}, modified='20261223000000')
+    items = [AcquisitionItem(key=name, name=name, url=official.url(name)) for name in official.files]
+    sources = AcquisitionSources(official, mirror, mode='auto', cooldown=0)
+    acq = engine(tmp_path, sources)
+    assert acq.acquire('r', items).complete
+    pinned = acq.replay('r')
+
+    official.files['Xa.dbc'] = b'new-a'
+    official.modified = mirror.modified
+    official.failures['metadata', 'Xb.dbc'] = SourceConnectionError('offline')
+    receipt = acq.acquire('r', items)
+    assert not receipt.complete and acq.replay('r') == pinned
+    original = receipt.results[0].observation.original
+    assert original.origin == 'espelho' and original.confirmation_valid
+    assert receipt.results[1].state == 'unavailable'
+
+
+def test_auto_does_not_restart_collection_for_non_connection_failure(tmp_path):
+    official = Remote('oficial', {'Xa.dbc': b'official-a', 'Xb.dbc': b'official-b'})
+    mirror = QuotedMirror('espelho', official.files.copy())
+    official.failures['metadata', 'Xb.dbc'] = SourceUnavailableError('missing')
+    items = [AcquisitionItem(key=name, name=name, url=official.url(name)) for name in official.files]
+    acq = engine(tmp_path, AcquisitionSources(official, mirror, mode='auto', cooldown=0))
+
+    receipt = acq.acquire('r', items)
+    assert not receipt.complete and not mirror.calls
+    assert receipt.results[0].observation.original.origin == 'oficial'
+    assert receipt.results[1].state == 'unavailable'
 
 
 def test_official_history_protects_cold_workdir_and_survives_newer_mirror(tmp_path):
