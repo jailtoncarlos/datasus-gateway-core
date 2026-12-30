@@ -133,8 +133,10 @@ def test_rendered_project_passes_its_actual_lint_and_format_configuration(tmp_pa
     destination = tmp_path / 'new'
     renderer.render_project(destination, 'example-datasource', package=package)
     ruff = str(ROOT / '.venv/bin/ruff')
-    subprocess.run([ruff, 'check', '.'], cwd=destination, check=True, capture_output=True)
-    subprocess.run([ruff, 'format', '--check', '.'], cwd=destination, check=True, capture_output=True)
+    # O diretório temporário pode herdar um gitignore global; confira os arquivos gerados.
+    files = [str(path.relative_to(destination)) for path in destination.rglob('*.py')]
+    subprocess.run([ruff, 'check', *files], cwd=destination, check=True, capture_output=True)
+    subprocess.run([ruff, 'format', '--check', *files], cwd=destination, check=True, capture_output=True)
 
 
 def test_rendered_project_passes_its_actual_type_configuration(tmp_path):

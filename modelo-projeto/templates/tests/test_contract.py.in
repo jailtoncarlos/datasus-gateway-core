@@ -31,5 +31,6 @@ def test_schema_dictionary_and_fixture_agree(tmp_path):
     schema = declared_schema()
     root = Path(__file__).resolve().parents[1]
     dictionary = (root / 'docs/dicionario.md').read_text(encoding='utf-8')
-    check_dictionary(schema, dictionary, 'src/@PACKAGE@/schema.py')
+    reference = 'src/@PACKAGE@/schema.py'
+    check_dictionary(schema, dictionary, reference)
     check_columns(schema, observe_dbf_columns(fixture))
