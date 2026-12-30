@@ -1,0 +1,348 @@
+{
+  "name": "DadosPublicosSaude",
+  "version": "1.0.0-draft.1",
+  "terms": [
+    {
+      "name": "Bronze",
+      "display_name": "Bronze",
+      "description": "Camada que preserva arquivos ou respostas originais, parâmetros, manifesto e as edições sucessivas da fonte.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Arquitetura",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/f283359b6a8d43919a37c70da6063c0a305a6a8b/docs/arquitetura.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/f283359b6a8d43919a37c70da6063c0a305a6a8b/docs/arquitetura.md"
+      }
+    },
+    {
+      "name": "Silver",
+      "display_name": "Silver",
+      "description": "Camada de dados validados e normalizados em esquema explícito, preservando o grão e os vínculos demonstrados da fonte.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Arquitetura",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/f283359b6a8d43919a37c70da6063c0a305a6a8b/docs/arquitetura.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/f283359b6a8d43919a37c70da6063c0a305a6a8b/docs/arquitetura.md"
+      }
+    },
+    {
+      "name": "Gold",
+      "display_name": "Gold",
+      "description": "Camada de indicadores e tabelas temáticas versionadas, submetidas às regras e testes da publicação.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Arquitetura",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/f283359b6a8d43919a37c70da6063c0a305a6a8b/docs/arquitetura.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/f283359b6a8d43919a37c70da6063c0a305a6a8b/docs/arquitetura.md"
+      }
+    },
+    {
+      "name": "Gold da fonte",
+      "display_name": "Gold da fonte",
+      "description": "Produto analítico de um especialista derivado dos dados Silver daquela fonte, em grão e edição declarados.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Camadas por fonte",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/issues/51"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/issues/51"
+      }
+    },
+    {
+      "name": "Gold integrada",
+      "display_name": "Gold integrada",
+      "description": "Produto do integrador construído de contribuições versionadas das fontes, segundo vínculos demonstrados e regras de publicação.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Camadas por fonte",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/issues/51"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/issues/51"
+      }
+    },
+    {
+      "name": "Competência",
+      "display_name": "Competência",
+      "description": "Período de referência em AAAAMM acompanhado do eixo temporal aplicável ao arquivo ou indicador.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    },
+    {
+      "name": "Eixo temporal",
+      "display_name": "Eixo temporal",
+      "description": "Significado do período utilizado na fonte, como referência, processamento ou atendimento.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    },
+    {
+      "name": "Edição Bronze",
+      "display_name": "Edição Bronze",
+      "description": "Identidade determinística associada ao contrato, recorte, leiaute e originais íntegros que compõem a aquisição.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    },
+    {
+      "name": "Grão",
+      "display_name": "Grão",
+      "description": "Descrição da unidade representada por uma linha do conjunto de dados, com seus níveis de detalhe e eixos identificados.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Schema declarado",
+          "url": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/38"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/38"
+      }
+    },
+    {
+      "name": "Chave candidata",
+      "display_name": "Chave candidata",
+      "description": "Conjunto de atributos declarado como candidato a identificar a linha no grão da fonte e submetido à verificação de unicidade e completude.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Schema declarado",
+          "url": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/38"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/38"
+      }
+    },
+    {
+      "name": "Dimensão conformada",
+      "display_name": "Dimensão conformada",
+      "description": "Domínio empregado em diferentes fontes mediante tabela de referência versionada e transformação explícita dos códigos de origem.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Domínios",
+          "url": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/11"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/datasus-gateway-core/issues/11"
+      }
+    },
+    {
+      "name": "Vazio válido",
+      "display_name": "Vazio válido",
+      "description": "Aquisição completa e verificada cuja contagem observada no recorte é zero.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    },
+    {
+      "name": "Cobertura",
+      "display_name": "Cobertura",
+      "description": "Conjunto de recortes, períodos e contribuições da fonte que a publicação efetivamente contém e comprova.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    },
+    {
+      "name": "Denominador",
+      "display_name": "Denominador",
+      "description": "Quantidade ou população de referência explicitada pela regra de cálculo de um indicador quando aplicável.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "MVP câncer de mama",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/94f5717386e1fb97833cecea8742caba445509e6/docs/mvp-cancer-de-mama.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/94f5717386e1fb97833cecea8742caba445509e6/docs/mvp-cancer-de-mama.md"
+      }
+    },
+    {
+      "name": "Unidade de contagem",
+      "display_name": "Unidade de contagem",
+      "description": "Entidade contabilizada pelo indicador conforme seu grão e regra de cálculo declarados.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "MVP câncer de mama",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/94f5717386e1fb97833cecea8742caba445509e6/docs/mvp-cancer-de-mama.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/94f5717386e1fb97833cecea8742caba445509e6/docs/mvp-cancer-de-mama.md"
+      }
+    },
+    {
+      "name": "Indicador",
+      "display_name": "Indicador",
+      "description": "Medida calculada mediante regra versionada, unidade de contagem, fonte, período e denominador quando aplicável.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "MVP câncer de mama",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/94f5717386e1fb97833cecea8742caba445509e6/docs/mvp-cancer-de-mama.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/94f5717386e1fb97833cecea8742caba445509e6/docs/mvp-cancer-de-mama.md"
+      }
+    },
+    {
+      "name": "Release",
+      "display_name": "Release",
+      "description": "Edição publicada e coerente, formada pelas referências validadas dos recortes exigidos e identificada de modo reproduzível.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    },
+    {
+      "name": "Recorte",
+      "display_name": "Recorte",
+      "description": "Identificação do escopo de ingestão por fonte, família, UF, competência e eixo temporal declarados.",
+      "parent": null,
+      "synonyms": [],
+      "related_terms": [],
+      "references": [
+        {
+          "name": "Contrato G0",
+          "url": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+        }
+      ],
+      "status": "Draft",
+      "origin": {
+        "tipo": "D",
+        "referencia": "https://github.com/jailtoncarlos/public-data-analytics/blob/0f7f7a9f50aa54598832bfe191ba1f6835e620da/docs/contrato-ingestao-v1.md"
+      }
+    }
+  ]
+}
